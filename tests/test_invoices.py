@@ -1,0 +1,194 @@
+import re
+from datetime import date
+
+from .conftest import api_headers, invoice_payload, login
+
+
+def _create_client(testapp, token, payload):
+    return testapp.post_json(
+        "/api/clients", payload, headers=api_headers(token), status=201
+    ).json["id"]
+
+
+def test_invoice_lifecycle(testapp, client_payload):
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    # preview: renders, but persists nothing
+    preview = testapp.post_json(
+        "/api/invoices/preview",
+        invoice_payload(client_id),
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert preview["final"]
+    assert preview["output_mime"] == "text/plain"
+    assert testapp.get("/api/invoices", status=200).json["invoices"] == []
+
+    # issue
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    year2 = date.today().strftime("%y")
+    assert re.fullmatch(rf"{year2}-00001", created["number"])
+    assert created["draft"] is False
+    assert created["amount"] == "100.00"
+    assert created["amount_gross"] == "119.00"
+    assert created["vat_abs"] == "19.00"
+    # placeholders were substituted at issue time
+    assert created["salutation"] == "Dear ACME Corp,"
+    assert created["signature"] == "Max Mustermann"
+    invoice_id = created["id"]
+
+    # listing envelope
+    listing = testapp.get("/api/invoices", status=200).json
+    assert listing["year"] == date.today().year
+    assert listing["has_prev"] is False and listing["has_next"] is False
+    assert [i["id"] for i in listing["invoices"]] == [invoice_id]
+    assert "final" not in listing["invoices"][0]
+
+    # user isolation
+    login(testapp, "bob")
+    assert testapp.get("/api/invoices", status=200).json["invoices"] == []
+    testapp.get(f"/api/invoices/{invoice_id}", status=404)
+
+    # mark as paid / undo
+    token = login(testapp)
+    cleared = testapp.patch_json(
+        f"/api/invoices/{invoice_id}",
+        {"date_cleared": date.today().isoformat()},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert cleared["date_cleared"] is not None
+    uncleared = testapp.patch_json(
+        f"/api/invoices/{invoice_id}",
+        {"date_cleared": None},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert uncleared["date_cleared"] is None
+
+    # clients with invoices are protected against deletion
+    testapp.delete(f"/api/clients/{client_id}", headers=api_headers(token), status=409)
+
+
+def test_invoice_with_items_and_cancellation(testapp, client_payload):
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    payload = invoice_payload(
+        client_id,
+        amount="0",
+        vat_perc=None,
+        items=[
+            {"desc": "Consulting", "amount": "100.00", "vat_perc": "19.00"},
+            {"desc": "Hosting", "amount": "50.00", "vat_perc": "7.00"},
+            {"desc": "Donation", "amount": "10.00", "vat_perc": None},
+        ],
+    )
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
+    ).json
+    # net total is computed server-side from the items
+    assert created["amount"] == "160.00"
+    # 19 + 3.5 = multiple VAT rates as dict
+    assert created["vat_abs"] == {"19.00": "19.00", "7.00": "3.50"}
+    assert created["amount_gross"] == "182.50"
+    assert [i["pos"] for i in created["items"]] == [1, 2, 3]
+
+    # cancellation: negated amounts, next number, links both ways
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel",
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert cancellation["amount"] == "-160.00"
+    assert cancellation["cancels"]["id"] == created["id"]
+    assert cancellation["number"] != created["number"]
+
+    original = testapp.get(f"/api/invoices/{created['id']}", status=200).json
+    assert original["cancelled"]["id"] == cancellation["id"]
+
+    # neither cancelling twice nor cancelling a cancellation is allowed
+    testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=409
+    )
+    testapp.post(
+        f"/api/invoices/{cancellation['id']}/cancel",
+        headers=api_headers(token),
+        status=409,
+    )
+
+
+def test_only_last_invoice_deletable(testapp, client_payload):
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    first = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    second = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    assert second["number"].endswith("00002")
+
+    testapp.delete(f"/api/invoices/{first['id']}", headers=api_headers(token), status=409)
+    testapp.delete(f"/api/invoices/{second['id']}", headers=api_headers(token), status=200)
+    testapp.delete(f"/api/invoices/{first['id']}", headers=api_headers(token), status=200)
+
+
+def test_invoice_validation(testapp, client_payload):
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, date_service_end="2000-01-01"),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "date_service_end" in res["errors"]
+
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(9999),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "client_id" in res["errors"]
+
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, template_id="nope"),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "template_id" in res["errors"]
+
+
+def test_client_summary_and_stats(testapp, client_payload):
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, amount="50.00"),
+        headers=api_headers(token), status=201,
+    )
+    testapp.patch_json(
+        f"/api/invoices/{inv['id']}",
+        {"date_cleared": date.today().isoformat()},
+        headers=api_headers(token),
+        status=200,
+    )
+
+    summary = testapp.get(f"/api/clients/{client_id}/summary", status=200).json
+    assert summary == {"issued": "150.00", "paid": "100.00", "outstanding": "50.00"}
+
+    stats = testapp.get("/api/stats/monthly", status=200).json
+    assert sum(stats["issued"]) == 150.0
+    assert sum(stats["cleared"]) == 100.0
