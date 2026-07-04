@@ -328,29 +328,14 @@ Built-in templates: `latex_gbrief` (PDF; German only, see below) and
 `simple_text` (text; language-neutral), both declaring all four
 treatments + multi-rate breakdown.
 
-### String ownership layers (who localizes what)
+### Where the wording lives
 
-Three layers, deliberately distinct - do not merge them:
-
-1. **Core l10n catalogs** (`data/l10n/*.json`, per invoice locale):
-   legal notices (`vat_notice.*`), identifier labels (`tax_id_label.*`),
-   the due-date label, and generic document labels (`doc_label.*` -
-   invoice/cancellation/date/total/service period/VAT line) that
-   language-neutral templates draw from the context
-   (`invoice.labels`, `group.vat_label`, `invoice.vat_label`).
-2. **Plugin-owned defaults** (`features["defaults"]`, keyed by language
-   and entity): editable *prefill suggestions* for the form fields. They
-   ship with the template plugin on purpose - third-party templates must
-   be able to provide their own without touching core catalogs. They are
-   proposals the user edits, never enforced wording.
-3. **Template-fixed wording** (hardcoded strings in the template source,
-   e.g. g-brief's "Gesamtbetrag", "zzgl. ... Umsatzsteuer", subject
-   line): part of the template's identity. A template containing such
-   strings MUST declare `features["languages"]` (g-brief: `["de"]`);
-   the pipeline rejects invoices in other locales with 422 - a
-   mixed-language document must never render. Templates without the key
-   must use only context-provided localized strings and thereby serve
-   any locale (English catalog fallback applies).
+The VAT-relevant strings (notices, identifier labels, generic document
+labels) are layer 1 of the string-ownership model documented in
+ARCHITECTURE.md ("Document localization: string ownership layers") -
+core l10n catalogs, selected by the invoice locale. Template language
+declarations (`features["languages"]`) are enforced in
+`_check_template_capabilities` like every other capability.
 
 ---
 

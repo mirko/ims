@@ -342,6 +342,30 @@ gen1 lived in two locale worlds - POSIX identifiers (`de_DE.UTF-8`, from
 - Two gen1 consumers vanished entirely: the datepicker (native date
   inputs localize themselves) and `setlocale` (replaced by Babel).
 
+## Document localization: string ownership layers
+
+Three layers, deliberately distinct - do not merge them:
+
+1. **Core l10n catalogs** (`data/l10n/*.json`, per invoice locale):
+   legal notices (`vat_notice.*`), identifier labels (`tax_id_label.*`),
+   the due-date label, and generic document labels (`doc_label.*` -
+   invoice/cancellation/date/total/service period/VAT line) that
+   language-neutral templates draw from the context
+   (`invoice.labels`, `group.vat_label`, `invoice.vat_label`).
+2. **Plugin-owned defaults** (`features["defaults"]`, keyed by language
+   and entity): editable *prefill suggestions* for the form fields. They
+   ship with the template plugin on purpose - third-party templates must
+   be able to provide their own without touching core catalogs. They are
+   proposals the user edits, never enforced wording.
+3. **Template-fixed wording** (hardcoded strings in the template source,
+   e.g. g-brief's "Gesamtbetrag", "zzgl. ... Umsatzsteuer", subject
+   line): part of the template's identity. A template containing such
+   strings MUST declare `features["languages"]` (g-brief: `["de"]`);
+   the pipeline rejects invoices in other locales with 422 - a
+   mixed-language document must never render. Templates without the key
+   must use only context-provided localized strings and thereby serve
+   any locale (English catalog fallback applies).
+
 ## UI language: deliberately English-only
 
 The web interface is not internationalized: all UI text (labels, hints,
