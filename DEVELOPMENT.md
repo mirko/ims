@@ -1,0 +1,140 @@
+# Development handbook
+
+How this project is worked on: conventions, hard-won pitfalls, and the
+agreed open items. Complements [ARCHITECTURE.md](ARCHITECTURE.md) (design
+decisions and gen1 review), [VAT.md](VAT.md) (authoritative VAT spec) and
+[CLAUDE.md](CLAUDE.md) (binding working rules). Written so a human or an
+LLM can pick up the project cold and continue with the same priorities.
+
+## Document map
+
+| File | Role |
+|---|---|
+| README.md | Quickstart, run/test/deploy basics |
+| ARCHITECTURE.md | gen1 review, cross-cutting design: numbering integrity, business-year arithmetic, ownership, plugin scoping, payment terms, frontend stack, UI language |
+| VAT.md | **Single point of truth** for VAT treatment: law (with verified links), model, enforcement, rendering contract. Law > VAT.md > code; update in the same commit as any VAT change |
+| CLAUDE.md | Short binding rules for assistant sessions |
+| DEVELOPMENT.md | This file: process, pitfalls, roadmap |
+
+## Mindset and priorities (in order)
+
+1. **Accounting integrity beats everything.** No duplicate invoice
+   numbers, no gaps, no silently incomplete documents. Anything that
+   could corrupt the books fails loudly (422/412/409) *before* a
+   sequence number is claimed. When in doubt, refuse to issue.
+2. **The law is verified, not remembered.** Legal claims cite fetched
+   primary sources (gesetze-im-internet.de, EUR-Lex) with links and a
+   verification date. Product simplifications that go beyond the law are
+   explicitly labeled as design decisions (see VAT.md § 2.2) with their
+   revisit triggers.
+3. **The server is the authority; the frontend is a mirror.** Every rule
+   shown in the UI is re-enforced in `services/issuing.py` or the
+   schemas. UI conveniences (filters, disabled controls, warnings) never
+   substitute for validation.
+4. **Minimal, well-maintained dependencies**; versions checked against
+   the registries and audited (`pip-audit`) before adoption; frontend
+   libraries vendored and integrity-verified, no CDN at runtime, no
+   build step.
+5. **Consistency over islands.** One template engine, one locale
+   vocabulary, one language for the UI (English, until translated
+   wholesale - see ARCHITECTURE.md "UI language").
+
+## Process conventions
+
+- **Commit messages tell the story**: what, why, and - where behaviour
+  deviates from gen1 or from an earlier gen2 decision - an explicit
+  "changed from ..." explanation. The git history doubles as the design
+  log; never squash development history ("greenfield" refers to runtime
+  installations only).
+- **Docs travel in the same commit** as the change they describe
+  (VAT.md especially - its own rule). Pitfall, hit twice: scripted doc
+  patches (`python - <<EOF ... assert old in s`) fail silently on stale
+  anchors while the surrounding shell keeps going and the commit
+  proceeds without the doc. Either chain with `&&` across the heredoc,
+  or verify the patch applied before committing; if it slipped, amend
+  (`git commit --amend`) rather than stacking a fix-up.
+- **Migrations, pre-release**: fold schema changes into the single
+  initial Alembic revision (regenerate against an empty DB). First
+  release flips this to one revision per change.
+- **Tests before commit**, and every found bug gets a pinning test.
+  Assertions go against *rendered documents* (decoded base64 output)
+  where the contract is the document, not just the model.
+- **Verification style**: prefer in-process WebTest
+  (`TestApp(get_app("development.ini"))`) over background `pserve` +
+  curl for smoke checks - the harness reaps background processes and
+  stray servers on port 6543 have produced misleading results twice.
+
+## Pitfall catalog (things that already bit once)
+
+Documented in ARCHITECTURE.md where architectural; listed here so nobody
+re-learns them:
+
+- **marshmallow 4**: validators returning `False` are silently ignored -
+  they must raise `ValidationError` (`schemas/validators.py::member_of`).
+  Schemas validate dicts; views copy explicit `*_WRITABLE` allow-lists
+  onto entities - never build ORM objects in schemas.
+- **Jinja2 on dicts**: attribute lookup beats item lookup, so a dict key
+  named `items` resolves to `dict.items` - render context uses
+  `line_items`/`lines`.
+- **dateutil year arithmetic**: `Feb 29 + 1 year` clamps to Feb 28; a
+  window computed from a clamped date drifts when the leap day returns.
+  All business-year boundaries derive from the anchor via
+  `date.replace(year=...)`; Feb 29 anchors are rejected at input.
+- **JS dates**: `new Date("YYYY-MM-DD")` parses as UTC midnight and
+  displays the previous day west of Greenwich - date-only values are
+  parsed as local (`fmtDate`), calendar math uses UTC accessors
+  (`isoAddDays`/`isoDayBefore`). `money()` guards `toLocaleString` with
+  try/catch; `fmtDate` does not yet (known small gap).
+- **Alpine radios**: `x-model` compares string values, so boolean state
+  never initializes the checked attribute - use `:checked` + `@change`
+  (net/gross radios).
+- **Gross/net asymmetry**: removing VAT is division by `(1 + r/100)`,
+  never multiplication by `(1 - r/100)`. The backend never derives net
+  from gross; gross is derived *additively* (net + quantized VAT) so the
+  printed triple always sums. Typed amounts are *converted* when the
+  entry mode flips - reinterpreting the digits would change what the
+  client is charged.
+- **SQLAlchemy ORM UPDATE in tests**: `Session.execute(update(...))`
+  synchronizes in-memory objects, which can hide the staleness a
+  race-condition test is trying to create - simulate concurrent writers
+  with a separate engine/connection.
+- **SQLite concurrency**: serialization comes from the counter-row
+  UPDATE (write lock) + `busy_timeout` pragma; correctness does not
+  depend on SQLite's global write lock (the code is Postgres-ready).
+- **Locale identifiers, two worlds**: canonical storage is Babel
+  underscore form (`de_DE`), validated at input; the browser is the only
+  consumer needing BCP 47 and gets it via exactly one conversion
+  (`uiLocale()`: `_` -> `-`). Never reintroduce POSIX aliases or
+  `.UTF-8` codesets (gen1's mistake), never scatter per-consumer
+  fallback ladders.
+
+## Known gaps and open items (agreed, prioritized roughly)
+
+- **User management / admin**: the `admin` flag and `role:admin`
+  principal exist but gate nothing; `ims-initialize-db` marks every
+  created user admin; there is **no password reset** (manual
+  `pshell` + `hash_password` today). Natural first admin feature: user
+  list / create / deactivate / reset behind `permission="admin"`, plus
+  first-user-only admin default in the init script.
+- **Dunning / overdue view**: the data basis exists by design
+  (`date_cleared IS NULL AND date_due < today`, due dates stored per
+  invoice, NULL = no due date = never overdue). The list already badges
+  overdue; a dedicated filter view is the next step.
+- **Periodic invoices**: view + issue only (as gen1); no create/edit UI,
+  items unsupported. Periodics are seeded via the database.
+- **Gross aggregation**: dashboard/summary figures are net sums and
+  labeled "(net)"; true gross aggregation needs a stored gross/vat
+  column or an items join - decide when the need is real.
+- **UI translation**: wholesale or not at all (ARCHITECTURE.md "UI
+  language"); the l10n mechanism extends naturally (`ui.*` namespace by
+  `locale_interface`), the bulk of work is the full string surface.
+- **JS test harness**: frontend logic (entry-mode conversion, due-date
+  prefill, treatment filtering) is review-and-smoke verified only. If
+  form logic keeps growing, add a small JS test setup.
+- **VAT roadmap**: further treatments (intra-community supply of goods,
+  export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
+  and W-IdNr watch are recorded in VAT.md.
+- **Deployment**: TLS/rate limiting/login throttling belong to the
+  reverse proxy; Alpine needs `unsafe-eval` if a CSP is ever added
+  (swap to `@alpinejs/csp`); PDF rendering needs latexmk/pdflatex plus
+  the `draftwatermark` package at runtime.
