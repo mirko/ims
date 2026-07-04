@@ -43,6 +43,19 @@ def update_current(request):
             errors={"invoice_nr_generator_id": ["Unknown number generator"]},
         )
 
+    # KNOWN RESIDUAL RACE (accepted): this freeze is a read-then-write
+    # check, unlike the numbering itself (see services/issuing.py, which
+    # serializes on the invoice_sequences row). If this settings update
+    # runs concurrently with the issuance of the FIRST invoice of a
+    # business year, businessyear_active can read False here while the
+    # invoice commits in parallel, and a frozen field (e.g. the number
+    # generator) changes although the year just became active. Both
+    # requests must come from the same account within the same instant;
+    # the numbering stays gap-free and duplicate-free either way, because
+    # the counter row - not these settings - is the source of truth for
+    # sequence positions. If this ever needs to be airtight, claim the
+    # write lock first by UPDATEing the user's current invoice_sequences
+    # row before evaluating businessyear_active.
     if user.businessyear_active:
         frozen = [
             f for f in FROZEN_WHEN_ACTIVE if data.get(f) != getattr(user, f)
