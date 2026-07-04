@@ -1,5 +1,6 @@
 from pyramid.view import view_config
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ...models import Client, Periodic
 from ...plugins import PluginError
@@ -42,13 +43,18 @@ def issue_periodic(request):
         return json_error(request, 409, error="periodic references an unknown client")
 
     invoice = issuing.make_from_periodic(periodic)  # before times_issued changes
-    periodic.times_issued += 1
+    # conditional increment: a plain `times_issued += 1` loses the update
+    # when two requests race and the same period would be billed twice
+    if not issuing.claim_periodic_run(request.dbsession, periodic):
+        return json_error(request, 409, error="periodic was issued concurrently")
     try:
         issuing.issue(request.dbsession, request.identity, client, invoice)
+        request.dbsession.add(invoice)
+        request.dbsession.flush()
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
-    request.dbsession.add(invoice)
-    request.dbsession.flush()
+    except IntegrityError:
+        return json_error(request, 409, error="numbering conflict, please retry")
     return {
         "periodic": PeriodicSchema().dump(periodic),
         "invoice": InvoiceSchema(exclude=("final",)).dump(invoice),

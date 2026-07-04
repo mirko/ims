@@ -95,14 +95,21 @@ class User(Base):
     def set_up(self) -> bool:
         return all(getattr(self, f) is not None for f in self.SETUP_FIELDS)
 
-    @property
-    def date_current_businessyear_start(self) -> date | None:
-        """Start of the business year we are currently in (handles business
+    def businessyear_start_for(self, day: date) -> date | None:
+        """Start of the business year that contains `day` (handles business
         years not aligned to calendar years)."""
         if not self.date_businessyear_start:
             return None
-        delta_years = relativedelta(date.today(), self.date_businessyear_start).years
-        return self.date_businessyear_start + relativedelta(years=delta_years)
+        delta_years = relativedelta(day, self.date_businessyear_start).years
+        candidate = self.date_businessyear_start + relativedelta(years=delta_years)
+        if candidate > day:
+            # day lies before this year's anniversary
+            candidate -= relativedelta(years=1)
+        return candidate
+
+    @property
+    def date_current_businessyear_start(self) -> date | None:
+        return self.businessyear_start_for(date.today())
 
     @property
     def businessyear_active(self) -> bool:

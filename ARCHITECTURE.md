@@ -113,6 +113,48 @@ the issuing pipeline itself re-checks availability, so stored references
 (a periodic's template, a user's configured generator) that get restricted
 later fail with a clean 412 instead of silently rendering.
 
+### Numbering and transactional integrity
+
+Invoice numbers must be duplicate-free and gap-free - gen1's central worry
+(allocate a number, fail to produce the invoice, and the numbering scheme
+has a hole). gen2 guarantees both with a counter table plus the request
+transaction:
+
+- `invoice_sequences` holds one row per user and business year. Issuing an
+  invoice claims the next position with an `UPDATE ... SET last_seq =
+  last_seq + 1` **inside the same transaction** as the invoice `INSERT`.
+  - *No gaps*: if anything after the claim fails (template error, crash,
+    4xx/5xx via `commit_veto`), the rollback reverts counter and invoice
+    together; the next attempt receives the same number.
+  - *No duplicates*: the `UPDATE` takes the write lock (row lock on
+    PostgreSQL, database write lock on SQLite, `busy_timeout` set), so
+    concurrent issuers serialize *before* any number is computed. This
+    also closes the subtle case the count-based scheme (gen1 and early
+    gen2) could not: a generator whose output varies per client would let
+    two racing requests consume the same sequence position with
+    textually different numbers.
+  - Counter rows are created lazily, initialised from the invoices already
+    present, so pre-counter databases continue seamlessly and no
+    migration backfill is needed.
+- Previews read the counter without claiming (`peek`), so they never
+  consume a number - and still show the number the invoice would get.
+- Deleting an invoice is only allowed for the most recent one (as in
+  gen1) and now *returns its position to the counter*: the number is
+  reused by the next invoice instead of leaving a gap.
+- The partial unique index on issued `(user_id, number)` remains as a
+  second line of defence; violations surface as 409, never as a stored
+  duplicate.
+- Cancellations: `cancels_id` is unique, so an invoice can be cancelled
+  exactly once even when two cancel requests race past the
+  application-level check; the loser gets 409.
+- Periodics: the next run is claimed with a conditional
+  `UPDATE ... WHERE times_issued = <expected>` (optimistic locking). Two
+  racing "issue" clicks can no longer bill the same period twice; the
+  loser gets 409.
+
+tests/test_numbering.py pins each of these, including a two-thread race
+that asserts distinct, consecutive numbers.
+
 ## Frontend: replaced
 
 gen1's frontend was a single-page application built on Backbone 1.3 with

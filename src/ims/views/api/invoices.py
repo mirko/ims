@@ -70,6 +70,9 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
         issuing.issue(request.dbsession, request.identity, client, invoice)
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
+    except IntegrityError:
+        # concurrent first claim of a business year's numbering counter
+        return json_error(request, 409, error="numbering conflict, please retry")
     return invoice
 
 
@@ -175,6 +178,9 @@ def delete_invoice(request):
         # deleting from the middle would corrupt the numbering sequence
         return json_error(request, 409, error="only the last invoice can be deleted")
     request.dbsession.delete(invoice)
+    # give the position back to the numbering counter: the number of a
+    # deleted last invoice is reused, so no gap appears
+    issuing.release_last_seq(request.dbsession, request.identity, invoice)
     return {}
 
 
@@ -190,9 +196,17 @@ def cancel_invoice(request):
     client = _owned_client(request, invoice.client_id)
     cancellation = issuing.make_cancellation(invoice)
     request.dbsession.add(cancellation)
-    request.dbsession.flush()  # so the cancels relation resolves for rendering
     try:
+        # flush also so the cancels relation resolves for rendering; the
+        # unique constraint on cancels_id stops a concurrent second cancel
+        # that passed the check above before we committed
+        request.dbsession.flush()
         issuing.issue(request.dbsession, request.identity, client, cancellation)
+        request.dbsession.flush()
+    except IntegrityError:
+        return json_error(
+            request, 409, error="invoice is already cancelled or is a cancellation"
+        )
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
     return InvoiceSchema().dump(cancellation)

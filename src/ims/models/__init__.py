@@ -8,6 +8,7 @@ from .user import User
 from .client import Client
 from .invoice import Invoice, InvoiceItem
 from .periodic import Periodic
+from .sequence import InvoiceSequence
 
 __all__ = [
     "Base",
@@ -15,6 +16,7 @@ __all__ = [
     "Client",
     "Invoice",
     "InvoiceItem",
+    "InvoiceSequence",
     "Periodic",
     "get_engine",
     "get_session_factory",
@@ -23,13 +25,17 @@ __all__ = [
 
 
 @event.listens_for(Engine, "connect")
-def _enable_sqlite_foreign_keys(dbapi_connection, connection_record):
-    # SQLite ships with foreign key enforcement disabled per connection.
+def _sqlite_pragmas(dbapi_connection, connection_record):
     import sqlite3
 
     if isinstance(dbapi_connection, sqlite3.Connection):
         cursor = dbapi_connection.cursor()
+        # foreign key enforcement is off by default in SQLite
         cursor.execute("PRAGMA foreign_keys=ON")
+        # concurrent writers (e.g. two invoice issuers serializing on the
+        # numbering counter) wait for the write lock instead of failing
+        # immediately with SQLITE_BUSY
+        cursor.execute("PRAGMA busy_timeout=15000")
         cursor.close()
 
 
