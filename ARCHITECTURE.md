@@ -206,7 +206,17 @@ Enforcement (fail before a number is claimed, never render incompletely):
 - Identification: every invoice needs the issuer's tax number or VAT ID
   (§ 14 Abs. 4 Nr. 2) - part of `set_up`, printed via `tax_lines`. New
   fields: `users.tax_number`, `users.vat_id`, `clients.vat_id` (optional
-  on the client until a treatment needs it).
+  on the client until a treatment needs it). Verified against the
+  statutes (2026-07): the requirement holds for regular invoices
+  (§ 14 Abs. 4 Nr. 2 UStG), for simplified small-business invoices
+  (§ 34a UStDV, since 2025: Steuernummer, USt-IdNr or the new
+  Kleinunternehmer-IdNr), and reverse charge/intra-community supplies
+  demand specifically the USt-IdNr of both parties (§ 14a Abs. 1, 3, 7).
+  The only exceptions are small-amount invoices up to 250 EUR
+  (§ 33 UStDV) and tickets (§ 34 UStDV), which this tool does not
+  produce - it always issues full invoices, and stating more than
+  required is always permitted. Possible future field: the
+  Kleinunternehmer-Identifikationsnummer as a third issuer identifier.
 - Template capabilities are load-bearing, not decorative: an invoice whose
   treatment is not in the template's `vat_treatments`, whose items the
   template cannot render, or whose multiple rates need a breakdown
