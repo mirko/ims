@@ -18,6 +18,7 @@ def _current_settings(testapp) -> dict:
         "email": user["email"],
         "tax_number": user["tax_number"],
         "vat_id": user["vat_id"],
+        "ku_id": user["ku_id"],
         "default_payment_days": user["default_payment_days"],
         "default_due_notice": user["default_due_notice"],
         "date_businessyear_start": user["date_businessyear_start"],

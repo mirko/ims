@@ -9,8 +9,8 @@ from ims import l10n
 
 def test_language_catalog_is_used():
     assert (
-        l10n.document_string("tax_line.tax_number", Locale.parse("de_DE"))
-        == "Steuernummer: {value}"
+        l10n.document_string("tax_id_label.tax_number", Locale.parse("de_DE"))
+        == "Steuernummer"
     )
     assert (
         l10n.document_string("payment_due", "de")
@@ -20,8 +20,8 @@ def test_language_catalog_is_used():
 
 def test_unknown_language_falls_back_to_english():
     assert (
-        l10n.document_string("tax_line.vat_id", Locale.parse("fr_FR"))
-        == "VAT ID: {value}"
+        l10n.document_string("tax_id_label.vat_id", Locale.parse("fr_FR"))
+        == "VAT ID"
     )
     assert (
         l10n.document_string("vat_notice.exempt", "nl")

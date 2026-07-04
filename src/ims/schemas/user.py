@@ -28,9 +28,11 @@ class UserSchema(Schema):
     )
     email = fields.Email(allow_none=True)
 
-    # § 14 Abs. 4 Nr. 2 UStG: one of the two must appear on every invoice
+    # issuer tax identifiers; exactly one appears on each invoice,
+    # resolved by treatment (see issuing.resolve_issuer_tax_ids)
     tax_number = fields.String(allow_none=True, validate=validate.Length(max=32))
     vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
+    ku_id = fields.String(allow_none=True, validate=validate.Length(max=32))
 
     # Zahlungsziel default in days (0 = due immediately)
     default_payment_days = fields.Integer(
@@ -113,6 +115,7 @@ USER_WRITABLE = (
     "email",
     "tax_number",
     "vat_id",
+    "ku_id",
     "default_payment_days",
     "default_due_notice",
     "date_businessyear_start",
