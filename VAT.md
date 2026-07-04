@@ -234,12 +234,17 @@ declares a treatment in `features.vat_treatments` **must print**:
 
 - `invoice.vat_notice` (string, possibly empty) - the mandatory
   treatment notice.
-- `invoice.tax_ids` - list of `{kind, label, value}`; normally one
-  entry, two for reverse charge. Structured on purpose: templates decide
-  formatting and placement (e.g. `label: value`, footer block,
-  letterhead). Raw fields (`invoice.user.vat_id`, `.tax_number`,
-  `.ku_id`, `invoice.client.vat_id`) are also in the context for full
-  control.
+- `invoice.tax_ids` - list of `{kind, label, value}`. This is the
+  pipeline's **resolved selection** (§ 3.2), not the set of configured
+  identifiers: exactly one entry, or the supplier/customer pair for
+  reverse charge - iterating over it is safe and is why the built-in
+  templates loop. Structured on purpose: templates decide formatting and
+  placement (e.g. `label: value`, footer block, letterhead). Raw fields
+  (`invoice.user.vat_id`, `.tax_number`, `.ku_id`,
+  `invoice.client.vat_id`) are also in the context, but ONLY for
+  placement freedom - a template must never print them as a set; the
+  exactly-one rule is asserted on the rendered output of both built-in
+  templates.
 - Under `standard` with items: the per-rate breakdown
   (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
   what `features.vat_breakdown_multi_rate` asserts.

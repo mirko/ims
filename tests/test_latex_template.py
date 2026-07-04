@@ -111,3 +111,40 @@ def test_gbrief_cancellation_subject(render_context, monkeypatch):
     render_context["invoice"]["cancels"] = {"number": "26-00001"}
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
     assert "Stornorechnung" in source
+
+
+def test_gbrief_prints_exactly_one_identifier(monkeypatch):
+    """The template loops over invoice.tax_ids, which LOOKS like "print
+    everything" - but the list is the pipeline's resolved selection:
+    exactly one entry even when the issuer has all three identifiers
+    configured (the pair only for reverse charge)."""
+    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+
+    load_builtin_plugins()
+    monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
+    user = User(
+        username="a", password_hash="x", name="Max", entity=0,
+        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
+        currency="EUR", locale_invoices="de_DE",
+        tax_number="12/345/67890", vat_id="DE123456789", ku_id="DE123456789-KU",
+    )
+    client = Client(
+        name="ACME", entity=0, street="S", house_nr="2", zip_code="2",
+        city="H", country_id="DE", vat_id="FR40303265045",
+    )
+    invoice = Invoice(
+        template_id="bc70dee1", vat_treatment="standard", number="26-00001",
+        amount=Decimal("100.00"), vat_perc=Decimal("19.00"),
+        salutation="s", body="b", footer="f", valediction="v", signature="sig",
+        date_issued=datetime(2026, 7, 4), date_service_start=date(2026, 6, 1),
+        date_service_end=date(2026, 6, 30), draft=False,
+    )
+    ctx = build_render_context(
+        user, client, invoice, date(2026, 1, 1),
+        resolve_issuer_tax_ids(user, client, invoice),
+    )
+    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(ctx)
+    assert "USt-IdNr.: DE123456789" in source  # the resolution winner
+    assert "Steuernummer:" not in source
+    assert "Kleinunternehmer-IdNr.:" not in source
+    assert "FR40303265045" not in source  # client id only on reverse charge
