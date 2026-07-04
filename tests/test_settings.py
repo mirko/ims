@@ -79,7 +79,7 @@ def test_essentials_frozen_in_active_business_year(testapp, client_payload):
 def test_username_uniqueness(testapp):
     token = login(testapp)
     body = _current_settings(testapp)
-    body["username"] = "bob"
+    body["username"] = "bobby"
     res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
     assert "username" in res["errors"]
 

@@ -11,7 +11,7 @@ from ...schemas import InvoiceTemplateSchema, NumberGeneratorSchema
 def get_refdata(request):
     """All static reference data in one response (gen1 spread this over
     seven endpoints the settings page had to fetch individually)."""
-    userid = request.authenticated_userid
+    user = request.identity
     return {
         "countries": sorted(refdata.countries().values(), key=lambda c: c["name"]),
         "currencies": sorted(refdata.currencies().values(), key=lambda c: c["id"]),
@@ -19,9 +19,9 @@ def get_refdata(request):
         "locales": refdata.locales(),
         "langs_interface": refdata.LANGS_INTERFACE,
         "number_generators": NumberGeneratorSchema(many=True).dump(
-            available_to(NUMBER_GENERATORS, userid)
+            available_to(NUMBER_GENERATORS, user)
         ),
         "invoice_templates": InvoiceTemplateSchema(many=True).dump(
-            available_to(INVOICE_TEMPLATES, userid)
+            available_to(INVOICE_TEMPLATES, user)
         ),
     }

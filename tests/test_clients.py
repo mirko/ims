@@ -23,7 +23,7 @@ def test_client_crud_and_isolation(testapp, client_payload):
     assert updated["city"] == "Bremen"
 
     # another user must not see or touch alice's client
-    token_bob = login(testapp, "bob")
+    token_bob = login(testapp, "bobby")
     assert testapp.get("/api/clients", status=200).json == []
     testapp.get(f"/api/clients/{client_id}", status=404)
     testapp.put_json(

@@ -51,7 +51,7 @@ def test_invoice_lifecycle(testapp, client_payload):
     assert "final" not in listing["invoices"][0]
 
     # user isolation
-    login(testapp, "bob")
+    login(testapp, "bobby")
     assert testapp.get("/api/invoices", status=200).json["invoices"] == []
     testapp.get(f"/api/invoices/{invoice_id}", status=404)
 

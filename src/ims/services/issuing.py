@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from .. import refdata
 from ..models import Client, Invoice, InvoiceItem, User
 from ..models.user import utcnow
-from ..plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, PluginError
+from ..plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, PluginError, is_available
 
 PLACEHOLDER_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
 
@@ -122,12 +122,18 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
     """
     if not user.set_up:
         raise PluginError("User profile is not fully configured yet")
+    # defence in depth: the API views check availability too, but stored
+    # references (periodics, user settings) may point at plugins that were
+    # restricted after the fact
     template = INVOICE_TEMPLATES.get(invoice.template_id)
-    if template is None:
-        raise PluginError(f"Unknown invoice template {invoice.template_id!r}")
+    if template is None or not is_available(template, user):
+        raise PluginError(
+            f"Invoice template {invoice.template_id!r} is unknown or not "
+            "available to this user"
+        )
     generator = NUMBER_GENERATORS.get(user.invoice_nr_generator_id)
-    if generator is None:
-        raise PluginError("No invoice number generator configured")
+    if generator is None or not is_available(generator, user):
+        raise PluginError("No usable invoice number generator configured")
 
     replace_placeholders(invoice, user, client)
     if invoice.items:

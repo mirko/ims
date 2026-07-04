@@ -107,6 +107,20 @@ class Invoice(Base):
     # -- derived values ----------------------------------------------------
 
     @property
+    def template(self):
+        """The template plugin used for this invoice (None if the plugin is
+        no longer registered)."""
+        from ..plugins import INVOICE_TEMPLATES
+
+        return INVOICE_TEMPLATES.get(self.template_id)
+
+    @property
+    def nr_generator(self):
+        from ..plugins import NUMBER_GENERATORS
+
+        return NUMBER_GENERATORS.get(self.nr_generator_id)
+
+    @property
     def no_vat(self) -> bool:
         if self.items:
             return all(item.no_vat for item in self.items)
