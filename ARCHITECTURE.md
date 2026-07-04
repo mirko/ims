@@ -356,11 +356,14 @@ Three layers, deliberately distinct - do not merge them:
    and entity): editable *prefill suggestions* for the form fields. They
    ship with the template plugin on purpose - third-party templates must
    be able to provide their own without touching core catalogs. They are
-   proposals the user edits, never enforced wording.
+   proposals the user edits, never enforced wording. Lookup follows the
+   same chain as the catalogs: full locale ("de_DE") -> language ("de")
+   -> English.
 3. **Template-fixed wording** (hardcoded strings in the template source,
    e.g. g-brief's "Gesamtbetrag", "zzgl. ... Umsatzsteuer", subject
    line): part of the template's identity. A template containing such
-   strings MUST declare `features["languages"]` (g-brief: `["de"]`);
+   strings MUST declare `features["languages"]` (g-brief: `["de", "en"]`,
+   bounded by the g-brief class's own text sets);
    the pipeline rejects invoices in other locales with 422 - a
    mixed-language document must never render. Templates without the key
    must use only context-provided localized strings and thereby serve

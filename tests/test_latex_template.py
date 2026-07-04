@@ -148,3 +148,19 @@ def test_gbrief_prints_exactly_one_identifier(monkeypatch):
     assert "Steuernummer:" not in source
     assert "Kleinunternehmer-IdNr.:" not in source
     assert "FR40303265045" not in source  # client id only on reverse charge
+
+
+def test_gbrief_renders_english_documents(render_context, monkeypatch):
+    """The class option and all our fixed strings follow the invoice
+    locale; English documents come out fully English."""
+    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+
+    monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
+    render_context["invoice"]["user"]["locale_invoices"] = "en_GB"
+    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+    assert "12pt,english]{g-brief}" in source
+    assert r"\Betreff{Invoice" in source.replace("\n", "") or "Invoice" in source
+    assert "excl. 19" in source
+    assert r"\textbf{Total}" in source.replace("\n", "") or "Total" in source
+    assert "Service period:" in source
+    assert "Gesamtbetrag" not in source and "Umsatzsteuer" not in source

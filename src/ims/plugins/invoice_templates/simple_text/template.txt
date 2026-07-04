@@ -40,7 +40,7 @@
 {% endif %}
 
 ===================
-{{ invoice.labels.total }}: {{ invoice.amount_gross }} {{ invoice.user.currency }}
+{{ invoice.labels.total | upper }}: {{ invoice.amount_gross }} {{ invoice.user.currency }}
 ===================
 
 {{ invoice.labels.service_period }}: {{ invoice.date_service | join(' - ') }}

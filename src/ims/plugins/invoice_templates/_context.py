@@ -93,19 +93,23 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
             item["vat_perc"] = _perc(item["vat_perc"], loc)
 
     vat_added = l10n.document_string("doc_label.vat_added", loc)
+    vat_excl = l10n.document_string("doc_label.vat_excluded_hint", loc)
     for group in groups:
         group["perc"] = _perc(group["perc"], loc)
         group["vat_abs"] = _money(group["vat_abs"], loc)
         group["vat_label"] = escape(vat_added.format(perc=group["perc"]))
+        group["vat_excl_hint"] = escape(vat_excl.format(perc=group["perc"]))
     inv["vat_groups"] = groups
 
     inv["amount"] = _money(inv["amount"], loc)
     inv["amount_gross"] = _money(inv["amount_gross"], loc)
     inv["vat_label"] = ""
+    inv["vat_excl_hint"] = ""
     if not inv["line_items"]:
         if inv["vat_perc"] is not None:
             inv["vat_perc"] = _perc(inv["vat_perc"], loc)
             inv["vat_label"] = escape(vat_added.format(perc=inv["vat_perc"]))
+            inv["vat_excl_hint"] = escape(vat_excl.format(perc=inv["vat_perc"]))
         if inv["vat_abs"] is not None:
             inv["vat_abs"] = _money(inv["vat_abs"], loc)
 

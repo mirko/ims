@@ -11,7 +11,8 @@
     "doc_label.invoice": "Rechnung",
     "doc_label.cancellation": "Stornorechnung",
     "doc_label.date": "Datum",
-    "doc_label.total": "GESAMTBETRAG",
+    "doc_label.total": "Gesamtbetrag",
     "doc_label.service_period": "Leistungszeitraum",
-    "doc_label.vat_added": "zzgl. {perc}% USt."
+    "doc_label.vat_added": "zzgl. {perc}% USt.",
+    "doc_label.vat_excluded_hint": "exkl. {perc}% USt."
 }
