@@ -1,0 +1,180 @@
+# IMS gen2 - architecture notes
+
+This document records the review of the original code base ("gen1", kept on
+the `master` branch) and the decisions behind the rewrite on this branch.
+Date of review: 2026-07-04.
+
+## Framework choice: Pyramid stays
+
+gen1 was built on Pyramid, and the question was whether that is still a
+sound choice. It is: Pyramid 2.1 was released on 2026-03-11, supports
+Python 3.10-3.14 and is classified "Development Status: 6 - Mature" on
+PyPI. Development is slow but deliberate - the framework is feature-complete
+rather than abandoned. For a small, self-hosted, form-plus-JSON application
+there is no technical reason to pay the migration cost to Flask, FastAPI or
+Django; the things that were wrong with gen1 were wrong independently of the
+framework. See:
+
+- <https://pypi.org/project/pyramid/>
+- <https://docs.pylonsproject.org/projects/pyramid/en/latest/whatsnew-2.1.html>
+
+## What was wrong in gen1, and what gen2 does instead
+
+### Security
+
+| gen1 | gen2 |
+|---|---|
+| Session and authentication secrets hard-coded in `__init__.py` | Secrets from the ini file (development) or environment variables `IMS_AUTH_SECRET` / `IMS_SESSION_SECRET` (production); the app refuses to start without them |
+| Passwords hashed with a single unsalted SHA-512 round | Argon2id via `argon2-cffi` (per-hash salt, memory-hard) |
+| `GET /json/clients` returned **every user's** clients; `PUT /json/client/{id}` did not check ownership; gen1's own braindump.txt lists this as an open problem | Every query filters on the authenticated user id; cross-user access returns 404 (verified by tests) |
+| `REST_User.update` compared user ids with `is not`, which is an identity check on integers and therefore unreliable | Plain value comparison; username uniqueness checked |
+| Cross-site request forgery (CSRF) checked manually in exactly two views, with a homegrown single-use token dance | `config.set_default_csrf_options(require_csrf=True)`: every state-changing request must carry the session token |
+| Jinja2 page templates lived inside the `static/` directory and were served as downloadable files | Templates live in `ims/templates/`, outside any static view |
+| Deny-by-default missing: views without an explicit permission were public | `config.set_default_permission("view")`; public views must opt out explicitly |
+
+### Correctness
+
+| gen1 | gen2 |
+|---|---|
+| Money stored as `Float` | `Numeric(12, 2)` / `decimal.Decimal` end to end; JSON serialises amounts as strings |
+| `default=datetime.now(tzutc())` evaluated **once at import time**, so every row got the process start time | Callable defaults (`default=utcnow`); all timestamps naive UTC |
+| `UniqueConstraint(number, draft)` declared inside the class body never reached the schema (gen1 comment: "THIS IS IMPORTANT!") | Partial unique index on `(user_id, number)` where `draft = false`, present in schema and migration |
+| Invoice creation: `DBSession.add(invoice)` sat in an unreachable `else:` branch after `return`; invoices were persisted only as a side effect of the relationship backref cascade | Explicit pipeline: validate, build transient object, render, `add()`, `flush()`; previews never touch the session |
+| Periodic invoices copied the service period verbatim from the template invoice, so every recurring invoice claimed the same period | Service period derived from the periodic's schedule |
+| `locale.setlocale()` per request for currency/date formatting - process-global and not thread safe (gen1 knew: see braindump.txt) | Babel, which formats against explicit locale objects |
+| "Business essentials" (number generator, VAT scheme, currency, business-year start) only frozen client-side once the year was active | Enforced server-side (422 on attempts to change them) |
+| Transaction abort by hand (`req.tm.abort()`) scattered through views, sometimes forgotten | `tm.commit_veto = pyramid_tm.default_commit_veto`: any 4xx/5xx response aborts the transaction |
+
+### Maintainability
+
+- **Python 2 to Python 3.11+.** gen1 used `except X, e`, `dict.has_key`,
+  `unicode()` and other constructs that no longer parse.
+- **Packaging**: `setup.py` replaced by `pyproject.toml`; `src/` layout.
+- **SQLAlchemy 2.0**: typed `Mapped[...]` declarative models; the global
+  `scoped_session` with `ZopeTransactionExtension` (an API removed from
+  zope.sqlalchemy years ago) replaced by request-scoped sessions via
+  `zope.sqlalchemy.register()` and `pyramid_tm`, following the current
+  pyramid-cookiecutter-starter pattern.
+- **Migrations**: Alembic (`ims:migrations`), instead of a
+  create-all-and-hope script. `ims-initialize-db` runs `upgrade head` and
+  creates the first user.
+- **marshmallow 4**: gen1 used a pre-1.0 API (`dump().data`, error tuples).
+  Two marshmallow-4 pitfalls found by tests are worth recording: validators
+  must raise `ValidationError` (merely returning `False` no longer fails
+  validation), and schemas no longer build ORM objects here - views copy an
+  explicit allow-list of fields onto entities instead of `DBSession.merge()`
+  on client-supplied objects.
+- **One template engine.** gen1 shipped four (Chameleon, Mako, Jinja2,
+  Cheetah). gen2 uses Jinja2 everywhere: web pages, the plain-text invoice
+  template, and the LaTeX invoice template (with `\VAR{}`/`\BLOCK{}`
+  delimiters so template syntax cannot collide with LaTeX). Dict keys named
+  like dict methods (`invoice.items`) are a known Jinja2 trap; the render
+  context therefore uses `line_items`.
+- **Plugins**: the metaclass "mount point" plus `from plugins import *`
+  replaced by explicit registries (`NUMBER_GENERATORS`,
+  `INVOICE_TEMPLATES`). Same extension points, no import-order magic. The
+  abandoned `tex` package (and Cheetah) replaced by a `subprocess` call to
+  `latexmk`/`pdflatex` in a scratch directory.
+- **Tests**: gen1 had none (an empty scaffold file). gen2 has a
+  pytest/WebTest suite covering login, CSRF, per-user isolation, the full
+  invoice lifecycle (preview, issue, numbering, multi-rate VAT, cancel,
+  delete-only-last), settings freezing and LaTeX source generation.
+
+## Frontend: replaced
+
+gen1's frontend was a single-page application built on Backbone 1.3 with
+five extension libraries (stickit for two-way binding, deepmodel, paginator,
+relational), jQuery, Underscore templates, Bootstrap **4 alpha 5**,
+bootstrap-datepicker, Font Awesome, pdf.js, and three charting libraries of
+which one was used. Backbone and its plugin ecosystem have been effectively
+unmaintained for years; Bootstrap 4 alpha was a pre-release even in 2016.
+
+gen2 is a multi-page application: Pyramid/Jinja2 renders one shell per page,
+and one [Alpine.js](https://alpinejs.dev/) component per page talks to the
+JSON API with `fetch()`. Alpine (~46 KB minified) covers exactly what
+Backbone+stickit was used for - declarative two-way binding and small
+reactive view models - without a build step, which keeps the "no Node.js
+toolchain" property of gen1 while dropping seven libraries.
+
+| gen1 | gen2 | Why |
+|---|---|---|
+| Backbone + stickit + deepmodel + paginator + relational + jQuery + Underscore | Alpine.js 3.15 | minimal, actively maintained, no build step |
+| Bootstrap 4 alpha 5 + Font Awesome | Bootstrap 5.3 (CSS + bundle only) | current stable; no jQuery dependency; icons dropped |
+| Chart.js 2.1 (+ unused canvasjs, chartist) | Chart.js 4.5 | one maintained chart library |
+| pdf.js canvas rendering for previews, `data:` URI iframes for documents | Blob URLs in an `<iframe>`; the browser's native PDF viewer | removes a ~2 MB dependency |
+| bootstrap-datepicker | `<input type="date">` | native, localised by the browser |
+| Client-side revenue/summary aggregation over all invoices | `GET /api/stats/monthly` and `GET /api/clients/{id}/summary` (SQL `SUM`) | the database is the right place to add numbers |
+
+Vendoring policy: the three libraries are committed under
+`ims/static/vendor/` with the version in the file name. They were downloaded
+as npm registry tarballs and verified against the registry's SHA-512
+`dist.integrity` value - no CDN at runtime, no npm toolchain, no exposure to
+npm post-install scripts. Given the state of npm supply-chain attacks in
+2025/26 (Shai-Hulud worm, axios and @redhat-cloud-services compromises; see
+<https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/>),
+pinned-and-verified vendoring is the conservative choice for three files.
+None of the chosen libraries appear in the documented compromise campaigns.
+
+## API surface (was `/json/*`, now `/api/*`)
+
+- `GET/PUT /api/user` - current user profile/settings
+- `GET /api/refdata` - countries, currencies, VAT schemes, locales, number
+  generators, invoice templates (gen1 spread this over seven endpoints)
+- `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`,
+  `GET /api/clients/{id}/summary`
+- `GET /api/invoices?year=` (envelope with `has_prev`/`has_next` - the
+  "page" is a business rule here: one page per calendar year, as in gen1),
+  `POST /api/invoices`, `POST /api/invoices/preview`,
+  `GET/PATCH/DELETE /api/invoices/{id}`, `POST /api/invoices/{id}/cancel`
+- `GET /api/periodics`, `POST /api/periodics/{id}/issue`
+- `GET /api/stats/monthly?year=`
+
+Error contract (kept from gen1, made consistent): `422` with
+`{"errors": {field: [messages]}}` for validation, `412` with
+`{"exception": ...}` for template/renderer failures, `409` for conflicts
+(cancel twice, delete non-last invoice, delete client with invoices, number
+collision).
+
+## Deliberate behaviour changes
+
+- A cancellation invoice is issued **at cancellation time**; gen1 copied the
+  original issue date, which distorts the numbering sequence across business
+  years.
+- Minimum password length is 8 (was 6); postal-code and house-number
+  validation no longer assumes German formats.
+- The invoice number is unique per user; a rare concurrent collision returns
+  409 instead of persisting a duplicate.
+- Dropped because they were dead in gen1: the users-list/admin stubs, the
+  inert e-mail settings section, the unused interface-translation endpoint.
+  Periodic invoices can be viewed and issued, as in gen1; creating them
+  still has no user interface (they can be inserted via the database).
+
+## Known limitations
+
+- SQLite implies a single writer; fine for the intended single-household /
+  freelancer use. The SQLAlchemy layer is dialect-agnostic (the partial
+  index carries a `sqlite_where`; add a `postgresql_where` when moving).
+- PDF output needs a LaTeX toolchain (`latexmk` or `pdflatex`) plus the
+  `g-brief` class and the `draftwatermark` package at runtime; without it,
+  the plain-text template still works and PDF requests fail with a clean 412.
+- Login throttling and rate limiting are left to the reverse proxy.
+- If a Content-Security-Policy header is added later, Alpine's standard
+  build needs `unsafe-eval`; swap in `@alpinejs/csp` in that case.
+
+## Dependency baseline (2026-07-04, `pip-audit`: no known vulnerabilities)
+
+| Package | Version | Released |
+|---|---|---|
+| pyramid | 2.1 | 2026-03-11 |
+| SQLAlchemy | 2.0.51 | - |
+| alembic | 1.18.5 | - |
+| marshmallow | 4.3.0 | - |
+| waitress | 3.0.2 | - |
+| zope.sqlalchemy | 4.1 | - |
+| pyramid-tm | 2.6 | - |
+| pyramid-jinja2 | 2.10.1 | - |
+| argon2-cffi | 25.1.0 | - |
+| babel | 2.18.0 | - |
+| bootstrap | 5.3.8 | 2025-08-26 |
+| alpinejs | 3.15.12 | 2026-04-30 |
+| chart.js | 4.5.1 | 2025-10-13 |
