@@ -56,7 +56,7 @@ def app(settings):
     with transaction.manager:
         dbsession = get_tm_session(session_factory, transaction.manager)
         dbsession.add(make_user("alice"))
-        dbsession.add(make_user("bob"))
+        dbsession.add(make_user("bobby"))
         dbsession.add(make_user("newbie", set_up=False))
     return wsgi_app
 
@@ -64,6 +64,21 @@ def app(settings):
 @pytest.fixture
 def testapp(app):
     return TestApp(app)
+
+
+@pytest.fixture
+def db(settings, app):
+    """Run a callable inside a committed transaction against the test
+    database - for seeding data that has no API (e.g. periodics)."""
+
+    def run(fn):
+        engine = get_engine(settings)
+        session_factory = get_session_factory(engine)
+        with transaction.manager:
+            dbsession = get_tm_session(session_factory, transaction.manager)
+            return fn(dbsession)
+
+    return run
 
 
 def csrf_token_from(response) -> str:

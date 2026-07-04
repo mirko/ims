@@ -78,7 +78,40 @@ framework. See:
 - **Tests**: gen1 had none (an empty scaffold file). gen2 has a
   pytest/WebTest suite covering login, CSRF, per-user isolation, the full
   invoice lifecycle (preview, issue, numbering, multi-rate VAT, cancel,
-  delete-only-last), settings freezing and LaTeX source generation.
+  delete-only-last), settings freezing, plugin scoping and LaTeX source
+  generation.
+
+### Ownership enforcement
+
+gen1 left "ensure when getting all results, only results for the currently
+logged in user are returned" as an open item in braindump.txt. gen2 enforces
+it with one deliberate pattern rather than framework machinery: **every**
+query in the API views filters on `request.identity.id` (the authenticated
+user), foreign or unknown resources uniformly return 404, and `user_id` is
+`dump_only` in every schema so a request body can never reassign ownership.
+The alternative - Pyramid route factories that load the resource and attach
+a per-object access-control list - would let the framework do the 404/403
+distinction, but for four resource types the explicit filter is easier to
+audit; the isolation tests (clients, invoices, periodics, summaries) pin the
+behaviour either way.
+
+### Plugin scoping
+
+Invoice templates and number generators are available to everybody by
+default; setting a `users` attribute on the plugin restricts it to the
+listed user ids and/or usernames (one entry for a single user, several for a
+group):
+
+    class HouseTemplate:
+        id = "ab12cd34"
+        users = ["alice", 7]
+
+Enforcement happens at three layers: `GET /api/refdata` only lists plugins
+available to the requesting user; the invoice and settings endpoints reject
+an unavailable plugin id as *unknown* (422 - existence is not leaked); and
+the issuing pipeline itself re-checks availability, so stored references
+(a periodic's template, a user's configured generator) that get restricted
+later fail with a clean 412 instead of silently rendering.
 
 ## Frontend: replaced
 

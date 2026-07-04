@@ -3,7 +3,7 @@ from pyramid.view import view_config
 from sqlalchemy import select
 
 from ...models import User
-from ...plugins import NUMBER_GENERATORS
+from ...plugins import NUMBER_GENERATORS, is_available
 from ...schemas import UserSchema
 from ...schemas.user import USER_WRITABLE
 from ...security import hash_password
@@ -33,7 +33,10 @@ def update_current(request):
     except ValidationError as err:
         return validation_error(request, err)
 
-    if data["invoice_nr_generator_id"] not in NUMBER_GENERATORS:
+    # an existing but user-restricted generator is reported as unknown on
+    # purpose: its existence is nobody else's business
+    generator = NUMBER_GENERATORS.get(data["invoice_nr_generator_id"])
+    if generator is None or not is_available(generator, user):
         return json_error(
             request,
             422,

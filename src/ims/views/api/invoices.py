@@ -6,7 +6,7 @@ from sqlalchemy import extract, func, select
 from sqlalchemy.exc import IntegrityError
 
 from ...models import Client, Invoice, InvoiceItem
-from ...plugins import INVOICE_TEMPLATES, PluginError
+from ...plugins import INVOICE_TEMPLATES, PluginError, is_available
 from ...schemas import InvoiceSchema
 from ...schemas.invoice import INVOICE_WRITABLE
 from ...services import issuing
@@ -60,7 +60,9 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     client = _owned_client(request, data["client_id"])
     if client is None:
         return json_error(request, 422, errors={"client_id": ["unknown client"]})
-    if data["template_id"] not in INVOICE_TEMPLATES:
+    # existing but user-restricted templates are reported as unknown
+    template = INVOICE_TEMPLATES.get(data["template_id"])
+    if template is None or not is_available(template, request.identity):
         return json_error(request, 422, errors={"template_id": ["unknown template"]})
     invoice = _build_invoice(request, data)
     invoice.draft = draft

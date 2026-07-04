@@ -5,6 +5,20 @@ gen1 collected plugins through a metaclass mount point and wildcard imports
 explicitly: a plugin is an object with an `id`, added to one of the module
 level registries below. Third-party plugins can register themselves in the
 application factory.
+
+Per-user availability: a plugin without a `users` attribute (or with
+`users = None`) is available to everybody. To restrict it, set `users` to a
+collection of user ids and/or usernames:
+
+    class HouseTemplate:
+        id = "ab12cd34"
+        users = ["alice", 7]   # alice, and whoever has user id 7
+
+Availability is enforced in three places: the reference-data listing (the
+frontend only offers what the user may use), the API views (a request naming
+an unavailable plugin id is rejected as unknown), and the issuing pipeline
+itself (defence in depth, e.g. for periodics whose stored template was
+restricted after the fact).
 """
 
 from typing import Any
@@ -32,14 +46,20 @@ def register_invoice_template(plugin) -> None:
     _register(INVOICE_TEMPLATES, plugin)
 
 
-def available_to(registry: dict, userid) -> list:
-    """Plugins visible to a user: everything without a `users` allowlist,
-    plus whatever lists the user."""
-    return [
-        p
-        for p in registry.values()
-        if getattr(p, "users", None) is None or userid in p.users
-    ]
+def is_available(plugin, user) -> bool:
+    """True if the plugin has no `users` allowlist, or if it lists the
+    user's id or username."""
+    allowed = getattr(plugin, "users", None)
+    if allowed is None:
+        return True
+    if user is None:
+        return False
+    return user.id in allowed or user.username in allowed
+
+
+def available_to(registry: dict, user) -> list:
+    """Plugins visible to a user (a User object, not an id)."""
+    return [p for p in registry.values() if is_available(p, user)]
 
 
 def load_builtin_plugins() -> None:
