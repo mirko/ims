@@ -36,7 +36,7 @@
               <span class="badge fs-6"
                     :class="summary.outstanding === '0.00' || summary.outstanding === '0' ? 'text-bg-success' : 'text-bg-warning'">
                 <span x-text="money(summary.paid)"></span> paid /
-                <span x-text="money(summary.issued)"></span> issued
+                <span x-text="money(summary.issued)"></span> issued (net)
               </span>
             </p>
           </template>

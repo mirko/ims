@@ -307,3 +307,37 @@ def test_client_vat_id_roundtrip(testapp, client_payload):
     assert created["vat_id"] == "ATU99999999"
     fetched = testapp.get(f"/api/clients/{created['id']}", status=200).json
     assert fetched["vat_id"] == "ATU99999999"
+
+def test_gross_equals_net_plus_vat_structurally():
+    """The printed invoice states net, VAT and gross; the three MUST sum
+    exactly. Gross is therefore derived additively from the quantized VAT,
+    never as an independent net*(1+rate) rounding - and the awkward-rate
+    cases below would expose any regression. Also guards the direction:
+    the backend only ever adds VAT to net; it never derives net from
+    gross."""
+    from decimal import Decimal
+
+    from ims.models import Invoice, InvoiceItem
+
+    rates = [Decimal("19.00"), Decimal("7.00"), Decimal("8.25"), Decimal("16.00")]
+    amounts = [Decimal(x) for x in ("0.01", "0.05", "0.50", "1.50", "33.33", "99.99", "-0.05", "-1.50")]
+
+    for rate in rates:
+        for amount in amounts:
+            inv = Invoice(amount=amount, vat_perc=rate, draft=False)
+            assert inv.amount_gross == amount + inv.vat_abs, (amount, rate)
+
+    # with items: total gross == total net + the sum of the per-rate
+    # VAT breakdown shown on the document
+    items = [
+        InvoiceItem(pos=1, desc="a", amount=Decimal("0.05"), vat_perc=Decimal("19.00")),
+        InvoiceItem(pos=2, desc="b", amount=Decimal("1.50"), vat_perc=Decimal("19.00")),
+        InvoiceItem(pos=3, desc="c", amount=Decimal("33.33"), vat_perc=Decimal("7.00")),
+        InvoiceItem(pos=4, desc="d", amount=Decimal("2.22"), vat_perc=Decimal("0.00")),
+    ]
+    inv = Invoice(amount=sum(i.amount for i in items), draft=False, items=items)
+    assert inv.amount_gross == inv.amount + sum(inv.vat_abs.values())
+    # every item's own triple sums as well
+    for item in items:
+        expected = item.amount + (item.vat_abs or Decimal("0"))
+        assert item.amount_gross == expected

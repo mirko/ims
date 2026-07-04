@@ -269,7 +269,14 @@ declares a treatment in `features.vat_treatments` **must print**:
   what `features.vat_breakdown_multi_rate` asserts.
 - Amounts: `invoice.amount` (net), `invoice.amount_gross`,
   `invoice.vat_abs` (single value or absent), all pre-formatted for the
-  invoice locale (Babel; never `locale.setlocale`).
+  invoice locale (Babel; never `locale.setlocale`). Arithmetic contract:
+  gross is derived **additively** (net + quantized VAT, per item and per
+  invoice), never as an independent `net * (1 + rate)` rounding - the
+  three figures printed on a document always sum exactly. The backend
+  never derives net from gross; the only gross->net conversion in the
+  system is the frontend entry mode's division by `(1 + rate/100)`
+  (subtracting `rate%` of the gross would be wrong - adding and removing
+  VAT are not the same operation mirrored).
 
 Built-in templates: `latex_gbrief` (PDF) and `simple_text` (text), both
 declaring all four treatments + multi-rate breakdown.
