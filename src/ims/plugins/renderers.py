@@ -33,6 +33,18 @@ _LATEX_ESCAPE = {
 }
 
 
+# babel language names, keyed by ISO language code - LaTeX-generic, not
+# template-specific: any LaTeX template plugin maps its invoice locale to
+# a class/babel option through this. Extend alongside new l10n catalogs.
+LATEX_BABEL_LANGUAGES = {"de": "ngerman", "en": "english"}
+
+
+def latex_language(locale_ident: str | None, default: str = "english") -> str:
+    """The babel language name for an invoice locale ("de_AT" -> "ngerman")."""
+    language = (locale_ident or "en").replace("-", "_").split("_")[0]
+    return LATEX_BABEL_LANGUAGES.get(language, default)
+
+
 def escape_latex(value: str) -> str:
     return "".join(_LATEX_ESCAPE.get(c, c) for c in value)
 
