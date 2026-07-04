@@ -66,10 +66,11 @@ def load_builtin_plugins() -> None:
     if NUMBER_GENERATORS:  # already loaded
         return
     from . import number_generators
-    from .invoice_templates import latex_gbrief, latex_gbrief2, simple_text
+    from .invoice_templates import latex_gbrief, latex_gbrief2, latex_scrlttr2, simple_text
 
     register_number_generator(number_generators.YearPaddedSequence())
     register_number_generator(number_generators.YearBase64Fibonacci())
     register_invoice_template(latex_gbrief.LatexGBrief())
     register_invoice_template(latex_gbrief2.LatexGBrief2())
+    register_invoice_template(latex_scrlttr2.LatexScrlttr2())
     register_invoice_template(simple_text.SimpleText())
