@@ -1,0 +1,57 @@
+from marshmallow import Schema, fields, validate
+
+from .. import refdata
+from .validators import member_of
+
+
+class ClientSchema(Schema):
+    id = fields.Integer(dump_only=True)
+    user_id = fields.Integer(dump_only=True)
+
+    # 0 = organisation, 1 = male, 2 = female
+    entity = fields.Integer(
+        load_default=0, validate=validate.Range(min=0, max=2)
+    )
+    name = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    name_first = fields.String(
+        allow_none=True, validate=validate.Length(max=64)
+    )
+    street = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    # gen1 enforced digits-only zip codes and "12a"-style house numbers;
+    # both are wrong outside Germany.
+    house_nr = fields.String(required=True, validate=validate.Length(min=1, max=8))
+    zip_code = fields.String(required=True, validate=validate.Length(min=1, max=8))
+    city = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    country_id = fields.String(
+        required=True, validate=member_of(refdata.countries, "country")
+    )
+    phone = fields.String(
+        allow_none=True, validate=validate.Regexp(r"^\+?[0-9 /-]*$")
+    )
+    mobile = fields.String(
+        allow_none=True, validate=validate.Regexp(r"^\+?[0-9 /-]*$")
+    )
+    email = fields.Email(allow_none=True)
+    notes = fields.String(allow_none=True)
+
+    date_created = fields.DateTime(dump_only=True)
+    name_full = fields.String(dump_only=True)
+    country = fields.Function(
+        lambda obj: refdata.countries().get(obj.country_id), dump_only=True
+    )
+
+
+CLIENT_WRITABLE = (
+    "entity",
+    "name",
+    "name_first",
+    "street",
+    "house_nr",
+    "zip_code",
+    "city",
+    "country_id",
+    "phone",
+    "mobile",
+    "email",
+    "notes",
+)

@@ -1,0 +1,113 @@
+from base64 import b64encode
+
+from marshmallow import Schema, ValidationError, fields, validate, validates_schema
+
+from .client import ClientSchema
+from .plugin import InvoiceTemplateSchema, NumberGeneratorSchema
+
+
+def _vat_abs_repr(obj):
+    """`vat_abs` is either None, a Decimal, or {vat_perc: Decimal}."""
+    value = obj.vat_abs
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return {str(k): str(v) for k, v in value.items()}
+    return str(value)
+
+
+class _RelatedInvoiceSchema(Schema):
+    """Minimal view of a cancelled/cancelling invoice."""
+
+    id = fields.Integer(dump_only=True)
+    number = fields.String(dump_only=True)
+    date_issued = fields.DateTime(dump_only=True)
+    amount = fields.Decimal(places=2, as_string=True, dump_only=True)
+
+
+class InvoiceItemSchema(Schema):
+    pos = fields.Integer(dump_only=True)  # server renumbers on save
+    desc = fields.String(required=True, validate=validate.Length(min=1))
+    amount = fields.Decimal(places=2, as_string=True, required=True)
+    vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
+
+    no_vat = fields.Boolean(dump_only=True)
+    vat_abs = fields.Decimal(places=2, as_string=True, dump_only=True)
+    amount_gross = fields.Decimal(places=2, as_string=True, dump_only=True)
+
+
+class InvoiceSchema(Schema):
+    id = fields.Integer(dump_only=True)
+    user_id = fields.Integer(dump_only=True)
+    draft = fields.Boolean(dump_only=True)
+    number = fields.String(dump_only=True)
+    nr_generator_id = fields.String(dump_only=True)
+    date_created = fields.DateTime(dump_only=True)
+
+    client_id = fields.Integer(required=True, validate=validate.Range(min=1))
+    template_id = fields.String(required=True)  # existence checked in the view
+    date_issued = fields.DateTime(required=True)
+    date_service_start = fields.Date(required=True)
+    date_service_end = fields.Date(required=True)
+    date_cleared = fields.DateTime(allow_none=True)
+    amount = fields.Decimal(places=2, as_string=True, required=True)
+    vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
+    salutation = fields.String(allow_none=True)
+    body = fields.String(allow_none=True)
+    footer = fields.String(allow_none=True)
+    valediction = fields.String(allow_none=True)
+    signature = fields.String(allow_none=True)
+    items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
+
+    # derived / related, dump only
+    no_vat = fields.Boolean(dump_only=True)
+    amount_gross = fields.Decimal(places=2, as_string=True, dump_only=True)
+    vat_abs = fields.Function(_vat_abs_repr, dump_only=True)
+    final = fields.Function(
+        lambda obj: b64encode(obj.final).decode("ascii") if obj.final else None,
+        dump_only=True,
+    )
+    client = fields.Nested(ClientSchema, dump_only=True)
+    template = fields.Nested(InvoiceTemplateSchema, dump_only=True)
+    nr_generator = fields.Nested(NumberGeneratorSchema, dump_only=True)
+    cancels = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
+    cancelled = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
+
+    @validates_schema
+    def check_service_period(self, data, **kwargs):
+        start, end = data.get("date_service_start"), data.get("date_service_end")
+        if start and end and end < start:
+            raise ValidationError(
+                "Date of service can't end before it started", "date_service_end"
+            )
+
+    @validates_schema
+    def check_date_cleared(self, data, **kwargs):
+        issued, cleared = data.get("date_issued"), data.get("date_cleared")
+        if issued and cleared and cleared < issued:
+            raise ValidationError(
+                "Invoice can't be cleared before it has been issued", "date_cleared"
+            )
+
+    @validates_schema
+    def check_vat_consistency(self, data, **kwargs):
+        # invoice-level VAT only applies when there are no items
+        if data.get("items") and data.get("vat_perc") is not None:
+            data["vat_perc"] = None
+
+
+INVOICE_WRITABLE = (
+    "client_id",
+    "template_id",
+    "date_issued",
+    "date_service_start",
+    "date_service_end",
+    "date_cleared",
+    "amount",
+    "vat_perc",
+    "salutation",
+    "body",
+    "footer",
+    "valediction",
+    "signature",
+)
