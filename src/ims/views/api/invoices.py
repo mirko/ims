@@ -67,7 +67,13 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     invoice = _build_invoice(request, data)
     invoice.draft = draft
     try:
-        issuing.issue(request.dbsession, request.identity, client, invoice)
+        issuing.issue(
+            request.dbsession,
+            request.identity,
+            client,
+            invoice,
+            with_due_date=data.get("with_due_date"),
+        )
     except issuing.InvoiceValidationError as exc:
         return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:

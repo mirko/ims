@@ -225,6 +225,14 @@ bis:" / "Payment due by:", localized like the VAT notices), and is NULL
 on cancellations - there is nothing to pay. The invoice list already
 badges unpaid invoices past their due date as overdue.
 
+An invoice may also deliberately state no due date at all: the creation
+payload carries a load-only tri-state `with_due_date` (true = explicit or
+computed date, false = none - supplying a date alongside is a 422
+contradiction, absent = the profile default `default_due_notice`
+decides). `date_due = NULL` is the single representation of "no due
+date"; templates check it (via the ready `payment_due_line`) and omit the
+notice, and such invoices can never become overdue.
+
 ### Business-year arithmetic
 
 Business years may start on any day (`date_businessyear_start` is the

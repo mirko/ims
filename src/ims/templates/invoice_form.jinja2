@@ -60,8 +60,13 @@
         <div class="col-md-3">
           <label class="form-label">Due date</label>
           <input class="form-control" type="date" x-model="inv.date_due"
-                 :min="inv.date_issued" @change="dueTouched = true">
-          <small class="text-body-secondary">Default: + <span x-text="paymentDays"></span> days</small>
+                 :min="inv.date_issued" :disabled="!dueEnabled" @change="dueTouched = true">
+          <div class="form-check mt-1">
+            <input class="form-check-input" type="checkbox" id="due_enabled" x-model="dueEnabled">
+            <label class="form-check-label" for="due_enabled">
+              <small>state a due date (default: + <span x-text="paymentDays"></span> days)</small>
+            </label>
+          </div>
           <div class="field-error" x-text="(errors.date_due || []).join(', ')"></div>
         </div>
         <div class="col-md-3">

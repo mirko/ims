@@ -75,6 +75,67 @@ def test_payment_days_range_validated(testapp):
     assert "default_payment_days" in res["errors"]
 
 
+def test_invoice_without_any_due_date(testapp, client_payload):
+    """with_due_date=false issues an invoice that deliberately states no
+    due date; templates check and omit the notice, and the invoice can
+    never become overdue (date_due stays NULL)."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, with_due_date=False, date_due=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert created["date_due"] is None
+    assert "Zahlbar bis" not in b64decode(created["final"]).decode()
+
+    # contradiction: no due date wanted, but a date supplied
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client_id,
+            with_due_date=False,
+            date_due=(date.today() + timedelta(days=5)).isoformat(),
+        ),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "date_due" in res["errors"]
+
+
+def test_user_default_due_notice(testapp, client_payload):
+    """default_due_notice=false makes 'no due date' the profile default;
+    an explicit with_due_date=true still wins per invoice."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    body = _current_settings(testapp)
+    body["default_due_notice"] = False
+    updated = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=200
+    ).json
+    assert updated["default_due_notice"] is False
+
+    # payload leaves the decision to the profile default
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, with_due_date=None, date_due=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert created["date_due"] is None
+
+    # per-invoice override back to a due date
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, with_due_date=True, date_due=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    issued = date.fromisoformat(created["date_issued"][:10])
+    assert created["date_due"] == (issued + timedelta(days=14)).isoformat()
+
+
 def test_cancellation_has_no_due_date(testapp, client_payload):
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)

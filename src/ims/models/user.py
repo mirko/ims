@@ -55,6 +55,9 @@ class User(Base):
     # Zahlungsziel: default payment term in days; each invoice stores its
     # resolved due date and may override this
     default_payment_days: Mapped[int] = mapped_column(SmallInteger, default=14)
+    # whether new invoices carry a due date at all by default; per invoice
+    # overridable (an invoice without one is never "overdue")
+    default_due_notice: Mapped[bool] = mapped_column(Boolean, default=True)
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(

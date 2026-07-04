@@ -282,11 +282,20 @@ def _check_template_capabilities(template, invoice: Invoice) -> None:
         )
 
 
-def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
+def issue(
+    dbsession,
+    user: User,
+    client: Client,
+    invoice: Invoice,
+    with_due_date: bool | None = None,
+) -> None:
     """Assign an invoice number and render the final document.
 
     The invoice is NOT added to the session here; previews stay transient.
     `invoice.draft` decides whether templates render a draft watermark.
+    `with_due_date` is the caller's tri-state due-date decision: True
+    forces one (explicit or computed), False forbids one, None falls back
+    to the user's default_due_notice setting.
     """
     if not user.set_up:
         raise PluginError("User profile is not fully configured yet")
@@ -324,18 +333,31 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
             f"({lo} up to, not including, {hi})"
         )
 
-    # Zahlungsziel: resolve the due date. An explicit date wins; otherwise
-    # the user's default payment term applies. Cancellations state no due
-    # date - there is nothing to pay.
+    # Zahlungsziel: resolve the due date. Cancellations never state one
+    # (nothing to pay). Otherwise the caller's tri-state decision applies,
+    # falling back to the user's default_due_notice setting; with a due
+    # date wanted, an explicit date wins over date_issued + default days.
+    # Templates render the notice only when a due date exists.
     if invoice.cancels_id:
         invoice.date_due = None
-    elif invoice.date_due is None:
-        days = user.default_payment_days if user.default_payment_days is not None else 14
-        invoice.date_due = when + timedelta(days=days)
-    elif invoice.date_due < when:
-        raise InvoiceValidationError(
-            "date_due", "The due date cannot lie before the date of invoice"
-        )
+    else:
+        include = with_due_date
+        if include is None:
+            include = user.default_due_notice if user.default_due_notice is not None else True
+        if not include:
+            if invoice.date_due is not None:
+                raise InvoiceValidationError(
+                    "date_due",
+                    "A due date was supplied although the invoice is to be "
+                    "issued without one",
+                )
+        elif invoice.date_due is None:
+            days = user.default_payment_days if user.default_payment_days is not None else 14
+            invoice.date_due = when + timedelta(days=days)
+        elif invoice.date_due < when:
+            raise InvoiceValidationError(
+                "date_due", "The due date cannot lie before the date of invoice"
+            )
 
     replace_placeholders(invoice, user, client)
     if invoice.items:
