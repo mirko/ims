@@ -128,6 +128,14 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
         if inv["vat_abs"] is not None:
             inv["vat_abs"] = _money(inv["vat_abs"], loc)
 
+    # Zahlungsziel as a ready display line; cancellations have no due date
+    if inv.get("date_due"):
+        due = format_date(inv["date_due"], format="dd.MM.y", locale=loc)
+        label = "Zahlbar bis: " if loc.language == "de" else "Payment due by: "
+        inv["payment_due_line"] = escape(label + due)
+    else:
+        inv["payment_due_line"] = ""
+
     # legally required statements: the VAT notice for the treatment and
     # the tax identifier lines - localized and escaped centrally, so
     # templates only have to print them (and their features declare that

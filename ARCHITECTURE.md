@@ -212,6 +212,19 @@ template select filtered by treatment, VAT inputs hidden for no-VAT
 treatments, client-VAT-ID warning) - but the server-side checks in
 `services/issuing.py` are the enforcement.
 
+### Payment terms (Zahlungsziel)
+
+`users.default_payment_days` (default 14) is the profile-level payment
+term; each invoice stores its resolved `date_due` - an explicit override,
+or `date_issued + default` computed at issue time. A concrete date is
+stored rather than the delta so that unpaid-and-due invoices can be
+filtered with a plain `date_cleared IS NULL AND date_due < today` (a
+dunning view can build on this later). The due date must not precede the
+date of invoice (422), is printed on the rendered documents ("Zahlbar
+bis:" / "Payment due by:", localized like the VAT notices), and is NULL
+on cancellations - there is nothing to pay. The invoice list already
+badges unpaid invoices past their due date as overdue.
+
 ### Business-year arithmetic
 
 Business years may start on any day (`date_businessyear_start` is the
