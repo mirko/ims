@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ims"
+version = "2.0.0.dev0"
+description = "IMS - a small self-hosted invoice management system"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyramid>=2.1",
+    "pyramid-jinja2>=2.10",
+    "Jinja2>=3.1",
+    "pyramid-tm>=2.6",
+    "waitress>=3.0.2",
+    "SQLAlchemy>=2.0",
+    "alembic>=1.18",
+    "zope.sqlalchemy>=4.1",
+    "transaction>=5.0",
+    "marshmallow>=4.0",
+    "argon2-cffi>=25.1",
+    "python-dateutil>=2.9",
+    "babel>=2.18",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "webtest>=3",
+    "pip-audit",
+]
+
+[project.entry-points."paste.app_factory"]
+main = "ims:main"
+
+[project.scripts]
+ims-initialize-db = "ims.scripts.initialize_db:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ims = [
+    "data/*.json",
+    "templates/*.jinja2",
+    "static/**/*",
+    "plugins/invoice_templates/**/*",
+    "migrations/env.py",
+    "migrations/script.py.mako",
+    "migrations/versions/*.py",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
