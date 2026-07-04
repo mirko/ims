@@ -2,7 +2,7 @@ from marshmallow import Schema, ValidationError, fields, validate, validates_sch
 
 from .. import refdata
 from .invoice import _RelatedInvoiceSchema
-from .validators import member_of
+from .validators import member_of, normalized_bic, normalized_iban
 
 
 class UserSchema(Schema):
@@ -39,6 +39,11 @@ class UserSchema(Schema):
     )
     vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
     ku_id = fields.String(allow_none=True, validate=validate.Length(max=32))
+
+    # payment details, printed on invoices when set
+    bank_name = fields.String(allow_none=True, validate=validate.Length(max=64))
+    iban = fields.String(allow_none=True)
+    bic = fields.String(allow_none=True)
 
     # Zahlungsziel default in days (0 = due immediately)
     default_payment_days = fields.Integer(
@@ -95,6 +100,19 @@ class UserSchema(Schema):
                 raise ValidationError(f"Unknown locale: {value}", field)
 
     @validates_schema
+    def check_bank_details(self, data, **kwargs):
+        try:
+            if data.get("iban"):
+                data["iban"] = normalized_iban(data["iban"])
+        except ValidationError as err:
+            raise ValidationError(err.messages, "iban")
+        try:
+            if data.get("bic"):
+                data["bic"] = normalized_bic(data["bic"])
+        except ValidationError as err:
+            raise ValidationError(err.messages, "bic")
+
+    @validates_schema
     def check_eu_identifier(self, data, **kwargs):
         if data.get("vat_id") and data.get("ku_id"):
             raise ValidationError(
@@ -138,6 +156,9 @@ USER_WRITABLE = (
     "tax_number",
     "vat_id",
     "ku_id",
+    "bank_name",
+    "iban",
+    "bic",
     "default_payment_days",
     "default_due_notice",
     "date_businessyear_start",

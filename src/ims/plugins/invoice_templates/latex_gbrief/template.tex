@@ -19,6 +19,15 @@
 \Ort{\VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
 \Land{\VAR{invoice.user.country.name}}
 \Unterschrift{\VAR{invoice.signature}}
+\BLOCK{if invoice.user.bank_name}
+\Bank{\VAR{invoice.user.bank_name}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.iban}
+\IBAN{\VAR{invoice.user.iban}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.bic}
+\BIC{\VAR{invoice.user.bic}}
+\BLOCK{endif}
 
 \Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.number}}
 

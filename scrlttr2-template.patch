@@ -1,0 +1,301 @@
+From cfbccfa919a13c406ed4d6b1e8c947d236fd3671 Mon Sep 17 00:00:00 2001
+From: Mirko Vogt <mirko-openwrt@nanl.de>
+Date: Sat, 4 Jul 2026 23:35:39 +0000
+Subject: [PATCH] templates: scrlttr2-based invoice letter (KOMA-Script, DIN
+ 5008)
+
+New built-in PDF template on the maintained successor of the g-brief
+generation. No class fork was needed - scrlttr2 is built for
+configuration: komavars carry sender/backaddress/subject/signature, the
+class's predefined `invoice` reference field holds the number (localized
+caption via babel), and the DIN LCO does the layout. Language support is
+bounded only by the shared babel mapping (renderers.LATEX_BABEL_LANGUAGES)
+rather than by class text sets; `provide=*` makes babel use its bundled
+locale ini files, avoiding the legacy .ldf dependency that minimal TeX
+Live installs lack.
+
+Same rendering contract as the other templates: catalog-driven labels,
+vat_notice, structured tax_ids, payment_due, per-rate breakdown, draft
+watermark, cancellation subject. Verified by real compilation to PDF in
+de and en (test skips without a toolchain).
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ VAT.md                                        |   3 +-
+ src/ims/plugins/__init__.py                   |   3 +-
+ .../latex_scrlttr2/__init__.py                | 105 ++++++++++++++++++
+ .../latex_scrlttr2/template.tex               |  89 +++++++++++++++
+ tests/test_latex_template.py                  |  22 ++++
+ 5 files changed, 220 insertions(+), 2 deletions(-)
+ create mode 100644 src/ims/plugins/invoice_templates/latex_scrlttr2/__init__.py
+ create mode 100644 src/ims/plugins/invoice_templates/latex_scrlttr2/template.tex
+
+diff --git a/VAT.md b/VAT.md
+index 011b713..9a9a906 100644
+--- a/VAT.md
++++ b/VAT.md
+@@ -325,7 +325,8 @@ declares a treatment in `features.vat_treatments` **must print**:
+   VAT are not the same operation mirrored).
+ 
+ Built-in templates: `latex_gbrief` (PDF; de/en, bounded by the g-brief
+-class's text sets) and `simple_text` (text; language-neutral), both
++class's text sets), `latex_scrlttr2` (PDF; KOMA-Script/DIN 5008, all
++babel-mapped languages) and `simple_text` (text; language-neutral), all
+ declaring all four treatments + multi-rate breakdown.
+ 
+ ### Where the wording lives
+diff --git a/src/ims/plugins/__init__.py b/src/ims/plugins/__init__.py
+index 4ba8ced..cebcf1e 100644
+--- a/src/ims/plugins/__init__.py
++++ b/src/ims/plugins/__init__.py
+@@ -66,9 +66,10 @@ def load_builtin_plugins() -> None:
+     if NUMBER_GENERATORS:  # already loaded
+         return
+     from . import number_generators
+-    from .invoice_templates import latex_gbrief, simple_text
++    from .invoice_templates import latex_gbrief, latex_scrlttr2, simple_text
+ 
+     register_number_generator(number_generators.YearPaddedSequence())
+     register_number_generator(number_generators.YearBase64Fibonacci())
+     register_invoice_template(latex_gbrief.LatexGBrief())
++    register_invoice_template(latex_scrlttr2.LatexScrlttr2())
+     register_invoice_template(simple_text.SimpleText())
+diff --git a/src/ims/plugins/invoice_templates/latex_scrlttr2/__init__.py b/src/ims/plugins/invoice_templates/latex_scrlttr2/__init__.py
+new file mode 100644
+index 0000000..b24eff9
+--- /dev/null
++++ b/src/ims/plugins/invoice_templates/latex_scrlttr2/__init__.py
+@@ -0,0 +1,105 @@
++from pathlib import Path
++
++from jinja2 import Environment, FileSystemLoader, StrictUndefined
++from jinja2 import TemplateError as JinjaTemplateError
++
++from ... import PluginError
++from ...renderers import (
++    LATEX_BABEL_LANGUAGES,
++    escape_latex,
++    latex_language,
++    latex_to_pdf,
++)
++from .._context import formatted_context
++
++HERE = Path(__file__).parent
++
++_env = Environment(
++    loader=FileSystemLoader(HERE),
++    block_start_string=r"\BLOCK{",
++    block_end_string="}",
++    variable_start_string=r"\VAR{",
++    variable_end_string="}",
++    comment_start_string=r"\COMMENT{",
++    comment_end_string="}",
++    trim_blocks=True,
++    autoescape=False,
++    undefined=StrictUndefined,
++)
++
++
++class LatexScrlttr2:
++    """Invoice letter on KOMA-Script's scrlttr2 - the maintained,
++    DIN-5008-conformant successor of the g-brief generation. No class
++    fork needed: scrlttr2 is built for customization (komavars, babel
++    localization incl. the predefined `invoice` reference field), so the
++    template configures rather than patches it. Language support is
++    bounded only by our babel mapping, not by the class."""
++
++    id = "scrlttr2"
++    version = "0.1"
++    name = "LaTeX scrlttr2 (KOMA, DIN 5008)"
++    desc = (
++        "Modern DIN 5008 business letter (KOMA-Script scrlttr2): items, "
++        "multiple VAT rates, all treatments, cancellations, drafts with "
++        "watermark."
++    )
++    output_mime = "application/pdf"
++    features = {
++        "preview": True,
++        "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],
++        "vat_breakdown_multi_rate": True,
++        # scrlttr2/babel are language-agnostic; the shared babel mapping
++        # is the only bound
++        "languages": sorted(LATEX_BABEL_LANGUAGES),
++        "salutation": True,
++        "body": True,
++        "items": {"pos": True, "desc": True, "amount": True, "vat": True},
++        "multi_page": True,
++        "cancellation": True,
++        "footer": True,
++        "defaults": {
++            "salutation": {
++                "en": [
++                    "To whom it may concern,",
++                    "Dear Mr. ::client_name::,",
++                    "Dear Mrs. ::client_name::,",
++                ],
++                "de": [
++                    "Sehr geehrte Damen und Herren der Firma ::client_name-full::,",
++                    "Sehr geehrter Herr ::client_name::,",
++                    "Sehr geehrte Frau ::client_name::,",
++                ],
++            },
++            "body": {
++                "en": ["I hereby allow myself to charge for the following services:"],
++                "de": ["Hiermit erlaube ich mir folgende Posten in Rechnung zu stellen:"],
++            },
++            "footer": {
++                "en": [
++                    "Please wire the stated amount to the bank account "
++                    "mentioned below."
++                ],
++                "de": [
++                    "Bitte überweisen Sie den genannten Gesamtbetrag auf "
++                    "unten stehendes Konto."
++                ],
++            },
++            "valediction": {
++                "en": ["Best regards"],
++                "de": ["Mit freundlichen Grüßen"],
++            },
++            "signature": "::user_name-full::",
++        },
++    }
++
++    def render(self, ctx: dict) -> tuple[str, bytes]:
++        prepared = formatted_context(ctx, escape=escape_latex)
++        prepared["invoice"]["latex_language"] = latex_language(
++            ctx["invoice"]["user"]["locale_invoices"]
++        )
++        try:
++            source = _env.get_template("template.tex").render(**prepared)
++        except JinjaTemplateError as exc:
++            raise PluginError(f"Template rendering failed: {exc}") from exc
++        return source, latex_to_pdf(source, resource_dir=HERE)
+diff --git a/src/ims/plugins/invoice_templates/latex_scrlttr2/template.tex b/src/ims/plugins/invoice_templates/latex_scrlttr2/template.tex
+new file mode 100644
+index 0000000..57cf76b
+--- /dev/null
++++ b/src/ims/plugins/invoice_templates/latex_scrlttr2/template.tex
+@@ -0,0 +1,89 @@
++\documentclass[a4paper,fontsize=11pt,DIN,parskip=half,fromalign=right]{scrlttr2}
++\usepackage[utf8]{inputenc}
++\usepackage[\VAR{invoice.latex_language}, provide=*]{babel}
++\usepackage{textcomp}
++\BLOCK{if invoice.draft}
++\usepackage{draftwatermark}
++\SetWatermarkText{DRAFT}
++\SetWatermarkScale{8}
++\SetWatermarkColor[rgb]{0.7,0,0}
++\BLOCK{endif}
++
++\setkomavar{fromname}{\VAR{invoice.user.name_full}}
++\setkomavar{fromaddress}{\VAR{invoice.user.street} \VAR{invoice.user.house_nr}\\\VAR{invoice.user.zip_code} \VAR{invoice.user.city}\\\VAR{invoice.user.country.name}}
++\setkomavar{backaddress}{\VAR{invoice.user.name_full}, \VAR{invoice.user.street} \VAR{invoice.user.house_nr}, \VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
++\setkomavar{subject}{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \VAR{invoice.number}}
++\setkomavar{date}{\VAR{invoice.date_issued}}
++\setkomavar{invoice}{\VAR{invoice.number}}
++\setkomavar{signature}{\VAR{invoice.signature}}
++
++\begin{document}
++\begin{letter}{%
++\VAR{invoice.client.name_full}\\
++\VAR{invoice.client.street} \VAR{invoice.client.house_nr}\\
++\VAR{invoice.client.zip_code} \VAR{invoice.client.city}\\
++\VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}}
++\opening{\VAR{invoice.salutation}}
++
++\VAR{invoice.body}
++
++\begin{flushright}
++\begin{tabular}{l r c r}
++\BLOCK{if invoice.line_items and not invoice.no_vat}
++\BLOCK{for group in invoice.vat_groups}
++\hline
++\BLOCK{for item in group.lines}
++\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
++\BLOCK{endfor}
++\hline
++\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
++\hline
++\BLOCK{endfor}
++\BLOCK{endif}
++\BLOCK{if invoice.line_items and invoice.no_vat}
++\hline
++\BLOCK{for item in invoice.line_items}
++\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
++\BLOCK{endfor}
++\BLOCK{endif}
++\BLOCK{if not invoice.line_items and not invoice.no_vat}
++\hline
++ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{invoice.vat_excl_hint})} \\
++\hline
++\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
++\hline
++\BLOCK{endif}
++\BLOCK{if not invoice.line_items and invoice.no_vat}
++\hline
++ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \\
++\BLOCK{endif}
++\hline
++\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
++\hline
++\end{tabular}
++\end{flushright}
++
++\VAR{invoice.labels.service_period}:
++\BLOCK{if invoice.date_service|length == 2}
++\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
++\BLOCK{else}
++\VAR{invoice.date_service[0]}
++\BLOCK{endif}
++
++\BLOCK{if invoice.payment_due}
++\VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
++\BLOCK{endif}
++
++\BLOCK{if invoice.vat_notice}
++\VAR{invoice.vat_notice}
++\BLOCK{endif}
++
++\BLOCK{for tid in invoice.tax_ids}
++\VAR{tid.label}: \VAR{tid.value}\BLOCK{if not loop.last}\\\BLOCK{endif}
++\BLOCK{endfor}
++
++\VAR{invoice.footer}
++
++\closing{\VAR{invoice.valediction}}
++\end{letter}
++\end{document}
+diff --git a/tests/test_latex_template.py b/tests/test_latex_template.py
+index 3bb2b42..4a7b3a2 100644
+--- a/tests/test_latex_template.py
++++ b/tests/test_latex_template.py
+@@ -164,3 +164,25 @@ def test_gbrief_renders_english_documents(render_context, monkeypatch):
+     assert r"\textbf{Total}" in source.replace("\n", "") or "Total" in source
+     assert "Service period:" in source
+     assert "Gesamtbetrag" not in source and "Umsatzsteuer" not in source
++
++
++def test_scrlttr2_template_compiles(render_context):
++    """The scrlttr2 plugin configures the maintained KOMA class instead of
++    forking it; compiles real PDFs for de and en (babel provide=* avoids
++    the legacy .ldf dependency). Skipped without a LaTeX toolchain."""
++    from ims.plugins import PluginError
++
++    render_context["invoice"]["tax_ids"] = [
++        {"kind": "tax_number", "value": "12/345/67890"}
++    ]
++    for locale, marker in (("de_DE", "Steuernummer"), ("en_GB", "Tax number")):
++        render_context["invoice"]["user"]["locale_invoices"] = locale
++        try:
++            source, pdf = INVOICE_TEMPLATES["scrlttr2"].render(render_context)
++        except PluginError as exc:
++            if "LaTeX" in str(exc):
++                pytest.skip("no LaTeX toolchain")
++            raise
++        assert pdf.startswith(b"%PDF")
++        assert "scrlttr2" in source and "provide=*" in source
++        assert marker in source
+-- 
+2.47.3
+

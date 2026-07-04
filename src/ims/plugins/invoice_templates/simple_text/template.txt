@@ -54,6 +54,11 @@
 {% for tid in invoice.tax_ids %}
 {{ tid.label }}: {{ tid.value }}
 {% endfor %}
+{% if invoice.user.iban %}
+{% if invoice.user.bank_name %}{{ invoice.labels.bank }}: {{ invoice.user.bank_name }}{% endif %}
+{{ invoice.labels.iban }}: {{ invoice.user.iban }}
+{% if invoice.user.bic %}{{ invoice.labels.bic }}: {{ invoice.user.bic }}{% endif %}
+{% endif %}
 
 {{ invoice.footer }}
 

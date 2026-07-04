@@ -14,5 +14,8 @@
     "doc_label.total": "Gesamtbetrag",
     "doc_label.service_period": "Leistungszeitraum",
     "doc_label.vat_added": "zzgl. {perc}% USt.",
-    "doc_label.vat_excluded_hint": "exkl. {perc}% USt."
+    "doc_label.vat_excluded_hint": "exkl. {perc}% USt.",
+    "doc_label.bank": "Bank",
+    "doc_label.iban": "IBAN",
+    "doc_label.bic": "BIC"
 }

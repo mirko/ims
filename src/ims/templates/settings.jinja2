@@ -200,6 +200,13 @@
               <div class="field-error" x-text="(errors.currency || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
+              <label class="form-label">Bank account (printed on invoices, optional)</label>
+              <input class="form-control mb-1" type="text" x-model="form.bank_name" placeholder="Bank name">
+              <input class="form-control mb-1" type="text" x-model="form.iban" placeholder="IBAN">
+              <input class="form-control" type="text" x-model="form.bic" placeholder="BIC (optional - SEPA is IBAN-only)">
+              <div class="field-error" x-text="(errors.iban || []).concat(errors.bic || []).concat(errors.bank_name || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
               <label class="form-label">Payment term (Zahlungsziel, days)</label>
               <input class="form-control" type="number" min="0" max="365"
                      x-model.number="form.default_payment_days" :disabled="!form.default_due_notice">

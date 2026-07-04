@@ -27,6 +27,9 @@ PARTY_FIELDS = (
     "vat_id",
     "tax_number",
     "ku_id",
+    "bank_name",
+    "iban",
+    "bic",
 )
 
 
@@ -116,7 +119,8 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     # generic document labels for language-neutral templates
     inv["labels"] = {
         key: escape(l10n.document_string(f"doc_label.{key}", loc))
-        for key in ("invoice", "cancellation", "date", "total", "service_period")
+        for key in ("invoice", "cancellation", "date", "total",
+                    "service_period", "bank", "iban", "bic")
     }
 
     # Zahlungsziel, structured: templates compose label and date
