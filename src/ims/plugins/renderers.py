@@ -1,0 +1,82 @@
+"""Document renderers.
+
+The LaTeX renderer shells out to `latexmk` (or `pdflatex`) instead of using
+the abandoned `tex` PyPI package gen1 depended on.
+"""
+
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from . import PluginError
+
+# LaTeX escaping table, ported from gen1
+_LATEX_ESCAPE = {
+    "$": r"\$",
+    "%": r"\%",
+    "&": r"\&",
+    "#": r"\#",
+    "_": r"\_",
+    "{": r"\{",
+    "}": r"\}",
+    "[": "{[}",
+    "]": "{]}",
+    '"': "{''}",
+    "\\": r"\textbackslash{}",
+    "~": r"\textasciitilde{}",
+    "<": r"\textless{}",
+    ">": r"\textgreater{}",
+    "^": r"\textasciicircum{}",
+    "`": "{}`",  # avoid ?` and !` ligatures
+    "\n": "~\\\\",
+}
+
+
+def escape_latex(value: str) -> str:
+    return "".join(_LATEX_ESCAPE.get(c, c) for c in value)
+
+
+def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
+    """Compile LaTeX source to PDF in a scratch directory.
+
+    `resource_dir` may hold class/style files the document needs.
+    """
+    with tempfile.TemporaryDirectory(prefix="ims-latex-") as tmp:
+        tmpdir = Path(tmp)
+        if resource_dir is not None:
+            for res in resource_dir.glob("*.cls"):
+                shutil.copy(res, tmpdir / res.name)
+            for res in resource_dir.glob("*.sty"):
+                shutil.copy(res, tmpdir / res.name)
+        (tmpdir / "invoice.tex").write_text(source, encoding="utf-8")
+
+        if shutil.which("latexmk"):
+            cmds = [["latexmk", "-pdf", "-interaction=nonstopmode", "invoice.tex"]]
+        elif shutil.which("pdflatex"):
+            # run twice for stable references
+            cmds = [
+                ["pdflatex", "-interaction=nonstopmode", "invoice.tex"],
+                ["pdflatex", "-interaction=nonstopmode", "invoice.tex"],
+            ]
+        else:
+            raise PluginError(
+                "No LaTeX toolchain found (install latexmk or pdflatex)"
+            )
+
+        for cmd in cmds:
+            proc = subprocess.run(
+                cmd,
+                cwd=tmpdir,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            if proc.returncode != 0:
+                tail = "\n".join(proc.stdout.splitlines()[-30:])
+                raise PluginError(f"LaTeX compilation failed:\n{tail}")
+
+        pdf = tmpdir / "invoice.pdf"
+        if not pdf.exists():
+            raise PluginError("LaTeX compilation produced no PDF")
+        return pdf.read_bytes()
