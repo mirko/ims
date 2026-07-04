@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 869f5994d783
+Revision ID: ef4dd8bfb67a
 Revises: 
-Create Date: 2026-07-04 14:04:06.327757
+Create Date: 2026-07-04 14:39:11.221919
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '869f5994d783'
+revision = 'ef4dd8bfb67a'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -37,6 +37,8 @@ def upgrade():
     sa.Column('city', sa.Unicode(length=64), nullable=True),
     sa.Column('country_id', sa.Unicode(length=2), nullable=True),
     sa.Column('email', sa.Unicode(length=64), nullable=True),
+    sa.Column('tax_number', sa.Unicode(length=32), nullable=True),
+    sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
     sa.Column('defaults', sa.JSON(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.Column('date_businessyear_start', sa.Date(), nullable=True),
@@ -57,6 +59,7 @@ def upgrade():
     sa.Column('phone', sa.Unicode(length=64), nullable=True),
     sa.Column('mobile', sa.Unicode(length=64), nullable=True),
     sa.Column('email', sa.Unicode(length=64), nullable=True),
+    sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
     sa.Column('notes', sa.UnicodeText(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_clients_user_id_users')),
@@ -78,6 +81,7 @@ def upgrade():
     sa.Column('number', sa.String(length=64), nullable=True),
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=True),
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
+    sa.Column('vat_treatment', sa.String(length=32), nullable=False),
     sa.Column('salutation', sa.UnicodeText(), nullable=True),
     sa.Column('body', sa.UnicodeText(), nullable=True),
     sa.Column('footer', sa.UnicodeText(), nullable=True),

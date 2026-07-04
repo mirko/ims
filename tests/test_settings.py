@@ -16,6 +16,8 @@ def _current_settings(testapp) -> dict:
         "city": user["city"],
         "country_id": user["country_id"],
         "email": user["email"],
+        "tax_number": user["tax_number"],
+        "vat_id": user["vat_id"],
         "date_businessyear_start": user["date_businessyear_start"],
         "invoice_nr_generator_id": user["invoice_nr_generator_id"],
         "currency": user["currency"],
@@ -92,6 +94,7 @@ def test_refdata(testapp):
         "currencies",
         "vat_rates",
         "locales",
+        "vat_treatments",
         "number_generators",
         "invoice_templates",
     ):

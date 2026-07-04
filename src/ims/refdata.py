@@ -88,3 +88,68 @@ LANGS_INTERFACE = [
     {"id": "en-GB", "name": "English (GB)"},
     {"id": "en-US", "name": "English (US)"},
 ]
+
+
+# VAT treatments. The *reason* VAT is absent decides which notice an
+# invoice must carry (§ 14 Abs. 4 UStG), so it is an explicit enum on the
+# invoice rather than derived from missing rates. One treatment per
+# invoice; genuinely mixed supplies belong on separate invoices.
+#
+#   with_vat          VAT rates/amounts appear on the invoice
+#   issuer            "regular" (VAT scheme configured), "small_business"
+#                     (no VAT scheme, § 19 UStG or equivalent), or "any"
+#   requires_vat_ids  both parties' VAT IDs must exist and be printed
+#   notice            mandatory invoice wording, by language
+VAT_TREATMENTS = {
+    "standard": {
+        "id": "standard",
+        "name": "Standard (with VAT)",
+        "with_vat": True,
+        "issuer": "regular",
+        "requires_vat_ids": False,
+        "notice": {},
+    },
+    "small_business": {
+        "id": "small_business",
+        "name": "Small business - no VAT (§ 19 UStG)",
+        "with_vat": False,
+        "issuer": "small_business",
+        "requires_vat_ids": False,
+        "notice": {
+            "de": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+            "en": "No VAT charged pursuant to the small business scheme "
+                  "(§ 19 UStG).",
+        },
+    },
+    "exempt": {
+        "id": "exempt",
+        "name": "VAT-exempt supply (e.g. § 4 UStG)",
+        "with_vat": False,
+        "issuer": "regular",
+        "requires_vat_ids": False,
+        "notice": {
+            "de": "Die Leistung ist umsatzsteuerfrei.",
+            "en": "This supply is exempt from VAT.",
+        },
+    },
+    "reverse_charge": {
+        "id": "reverse_charge",
+        "name": "Reverse charge (recipient owes the VAT)",
+        "with_vat": False,
+        "issuer": "any",
+        "requires_vat_ids": True,
+        "notice": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers "
+                  "(Reverse-Charge-Verfahren).",
+            "en": "Reverse charge: VAT to be accounted for by the "
+                  "recipient (Art. 196 of the EU VAT Directive).",
+        },
+    },
+}
+
+
+def vat_notice(treatment_id: str, language: str) -> str:
+    """The mandatory notice for a treatment in the given language,
+    falling back to English; empty for treatments without one."""
+    notice = VAT_TREATMENTS[treatment_id]["notice"]
+    return notice.get(language) or notice.get("en") or ""

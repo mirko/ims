@@ -87,7 +87,9 @@ def test_invoice_with_items_and_cancellation(testapp, client_payload):
         items=[
             {"desc": "Consulting", "amount": "100.00", "vat_perc": "19.00"},
             {"desc": "Hosting", "amount": "50.00", "vat_perc": "7.00"},
-            {"desc": "Donation", "amount": "10.00", "vat_perc": None},
+            # explicit zero rate; rate-less items are only allowed under
+            # the no-VAT treatments
+            {"desc": "Donation", "amount": "10.00", "vat_perc": "0.00"},
         ],
     )
     created = testapp.post_json(

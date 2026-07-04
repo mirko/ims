@@ -28,6 +28,10 @@ class UserSchema(Schema):
     )
     email = fields.Email(allow_none=True)
 
+    # § 14 Abs. 4 Nr. 2 UStG: one of the two must appear on every invoice
+    tax_number = fields.String(allow_none=True, validate=validate.Length(max=32))
+    vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
+
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
     invoice_nr_pattern_per_client = fields.Boolean(load_default=False)
@@ -100,6 +104,8 @@ USER_WRITABLE = (
     "city",
     "country_id",
     "email",
+    "tax_number",
+    "vat_id",
     "date_businessyear_start",
     "invoice_nr_generator_id",
     "invoice_nr_pattern_per_client",

@@ -54,6 +54,12 @@
               </div>
             </template>
             <dt class="col-6">Total</dt><dd class="col-6 fw-bold" x-text="money(inv.amount_gross)"></dd>
+            <template x-if="treatmentLabel">
+              <div class="row gx-0">
+                <dt class="col-6">VAT treatment</dt>
+                <dd class="col-6" x-text="treatmentLabel"></dd>
+              </div>
+            </template>
             <dt class="col-6">Template</dt><dd class="col-6" x-text="inv.template ? inv.template.name : inv.template_id"></dd>
           </dl>
 

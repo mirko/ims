@@ -66,6 +66,9 @@ class Invoice(Base):
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     # invoice-level VAT; only used when there are no items
     vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # why VAT appears or is absent (see refdata.VAT_TREATMENTS); decides
+    # the mandatory notice the rendered invoice must carry
+    vat_treatment: Mapped[str] = mapped_column(String(32), default="standard")
 
     salutation: Mapped[str | None] = mapped_column(UnicodeText)
     body: Mapped[str | None] = mapped_column(UnicodeText)

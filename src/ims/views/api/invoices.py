@@ -68,8 +68,8 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     invoice.draft = draft
     try:
         issuing.issue(request.dbsession, request.identity, client, invoice)
-    except issuing.OutOfBusinessYearError as exc:
-        return json_error(request, 422, errors={"date_issued": [str(exc)]})
+    except issuing.InvoiceValidationError as exc:
+        return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
     except IntegrityError:
@@ -222,6 +222,10 @@ def cancel_invoice(request):
         return json_error(
             request, 409, error="invoice is already cancelled or is a cancellation"
         )
+    except issuing.InvoiceValidationError as exc:
+        # e.g. the client's VAT ID was removed after a reverse-charge
+        # invoice was issued; the cancellation must state it too
+        return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
     return InvoiceSchema().dump(cancellation)

@@ -48,6 +48,10 @@ class User(Base):
     city: Mapped[str | None] = mapped_column(Unicode(64))
     country_id: Mapped[str | None] = mapped_column(Unicode(2))
     email: Mapped[str | None] = mapped_column(Unicode(64))
+    # § 14 Abs. 4 Nr. 2 UStG: every invoice must carry the issuer's tax
+    # number or VAT ID - at least one is required before issuing
+    tax_number: Mapped[str | None] = mapped_column(Unicode(32))
+    vat_id: Mapped[str | None] = mapped_column(Unicode(32))
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(
@@ -101,7 +105,10 @@ class User(Base):
 
     @property
     def set_up(self) -> bool:
-        return all(getattr(self, f) is not None for f in self.SETUP_FIELDS)
+        if not all(getattr(self, f) is not None for f in self.SETUP_FIELDS):
+            return False
+        # one of the two is mandatory on every invoice (§ 14 Abs. 4 UStG)
+        return bool(self.tax_number or self.vat_id)
 
     # Business-year arithmetic. All boundaries derive from the anchor
     # (date_businessyear_start) via explicit anniversaries - never from a

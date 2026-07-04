@@ -42,9 +42,20 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
         setattr(invoice, field, value)
 
 
-class OutOfBusinessYearError(Exception):
-    """date_issued falls outside the current business year (reported as a
-    422 validation error by the views)."""
+class InvoiceValidationError(Exception):
+    """The invoice violates a domain rule the user can fix; reported as a
+    422 validation error against a specific field by the views."""
+
+    def __init__(self, field: str, message: str):
+        super().__init__(message)
+        self.errors = {field: [message]}
+
+
+class OutOfBusinessYearError(InvoiceValidationError):
+    """date_issued falls outside the current business year."""
+
+    def __init__(self, message: str):
+        super().__init__("date_issued", message)
 
 
 def _sequence_where(user: User, start: date):
@@ -139,6 +150,7 @@ def _party_context(party) -> dict:
         "house_nr": party.house_nr,
         "zip_code": party.zip_code,
         "city": party.city,
+        "vat_id": getattr(party, "vat_id", None),
         "country": refdata.countries().get(party.country_id, {"id": party.country_id, "name": party.country_id}),
     }
 
@@ -151,12 +163,14 @@ def build_render_context(
     user_ctx = _party_context(user)
     user_ctx["currency"] = user.currency
     user_ctx["locale_invoices"] = user.locale_invoices
+    user_ctx["tax_number"] = user.tax_number
     return {
         "invoice": {
             "draft": invoice.draft,
             "number": invoice.number,
             # number generators derive their year prefix from this
             "businessyear_start": businessyear_start,
+            "vat_treatment": invoice.vat_treatment or "standard",
             "date_issued": invoice.date_issued,
             "date_service_start": invoice.date_service_start,
             "date_service_end": invoice.date_service_end,
@@ -188,6 +202,85 @@ def build_render_context(
     }
 
 
+def _check_vat_consistency(user: User, client: Client, invoice: Invoice) -> None:
+    """The invoice's VAT treatment must fit the issuer, the recipient and
+    the invoice data. Failing here (422, before a number is claimed) beats
+    rendering an invoice that silently lacks a legally required element."""
+    treatment = refdata.VAT_TREATMENTS.get(invoice.vat_treatment or "standard")
+    if treatment is None:
+        raise InvoiceValidationError("vat_treatment", "Unknown VAT treatment")
+
+    issuer_small = user.vats_id is None
+    if treatment["issuer"] == "regular" and issuer_small:
+        raise InvoiceValidationError(
+            "vat_treatment",
+            "This treatment requires a configured VAT scheme; your profile "
+            "is set up as a small business (no VAT scheme)",
+        )
+    if treatment["issuer"] == "small_business" and not issuer_small:
+        raise InvoiceValidationError(
+            "vat_treatment",
+            "The small business treatment is only available when no VAT "
+            "scheme is configured in your profile",
+        )
+
+    rated_items = [item for item in invoice.items if item.vat_perc is not None]
+    if treatment["with_vat"]:
+        if invoice.items and len(rated_items) != len(invoice.items):
+            raise InvoiceValidationError(
+                "items",
+                "Every item needs a VAT rate under this treatment; use a "
+                "separate invoice for exempt supplies",
+            )
+        if not invoice.items and invoice.vat_perc is None:
+            raise InvoiceValidationError(
+                "vat_perc", "A VAT rate is required under this treatment"
+            )
+    else:
+        if invoice.vat_perc is not None or rated_items:
+            raise InvoiceValidationError(
+                "vat_perc", "VAT rates must not be set under this treatment"
+            )
+
+    if treatment["requires_vat_ids"]:
+        if not user.vat_id:
+            raise InvoiceValidationError(
+                "vat_treatment",
+                "Your own VAT ID is required for this treatment - add it "
+                "in the settings",
+            )
+        if not client.vat_id:
+            raise InvoiceValidationError(
+                "vat_treatment",
+                "The client's VAT ID is required for this treatment - add "
+                "it to the client",
+            )
+
+
+def _check_template_capabilities(template, invoice: Invoice) -> None:
+    """Templates declare what they can render (features); an invoice that
+    needs more must be rejected, never rendered incompletely."""
+    features = getattr(template, "features", {}) or {}
+    treatment = invoice.vat_treatment or "standard"
+    if treatment not in features.get("vat_treatments", ()):
+        raise InvoiceValidationError(
+            "template_id",
+            f"Template {template.name!r} does not support the "
+            f"{treatment!r} VAT treatment",
+        )
+    if invoice.items and not features.get("items"):
+        raise InvoiceValidationError(
+            "template_id", f"Template {template.name!r} does not support items"
+        )
+    rates = {item.vat_perc for item in invoice.items if item.vat_perc is not None}
+    if len(rates) > 1 and not features.get("vat_breakdown_multi_rate"):
+        raise InvoiceValidationError(
+            "template_id",
+            f"Template {template.name!r} cannot render a breakdown of "
+            "multiple VAT rates on one invoice",
+        )
+
+
 def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
     """Assign an invoice number and render the final document.
 
@@ -208,6 +301,9 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
     generator = NUMBER_GENERATORS.get(user.invoice_nr_generator_id)
     if generator is None or not is_available(generator, user):
         raise PluginError("No usable invoice number generator configured")
+
+    _check_vat_consistency(user, client, invoice)
+    _check_template_capabilities(template, invoice)
 
     # date_issued must fall inside the current business year. gen1 decided
     # (and documented in models.py) that issuing for a previous business
@@ -255,6 +351,7 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         template_id=invoice.template_id,
         amount=-invoice.amount if invoice.amount is not None else None,
         vat_perc=invoice.vat_perc,
+        vat_treatment=invoice.vat_treatment,
         salutation=invoice.salutation,
         body=invoice.body,
         footer=invoice.footer,
@@ -289,6 +386,7 @@ def make_from_periodic(periodic) -> Invoice:
         template_id=template_invoice.template_id,
         amount=template_invoice.amount,
         vat_perc=template_invoice.vat_perc,
+        vat_treatment=template_invoice.vat_treatment,
         salutation=template_invoice.salutation,
         body=template_invoice.body,
         footer=template_invoice.footer,

@@ -230,6 +230,7 @@ def test_concurrent_issuing_yields_distinct_consecutive_numbers(
                     client_id=client_id,
                     template_id="3460dc0e",
                     amount=Decimal("10.00"),
+                    vat_perc=Decimal("19.00"),
                     date_issued=utcnow(),
                     date_service_start=date.today(),
                     date_service_end=date.today(),

@@ -8,6 +8,7 @@ leap day returns.
 """
 
 from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import select
@@ -137,6 +138,7 @@ def test_cancellation_only_year_does_not_freeze_settings(testapp, db, client_pay
                     template_id="3460dc0e",
                     number=number,
                     amount=100,
+                    vat_perc=Decimal("19.00"),
                     date_issued=utcnow().replace(year=THIS_YEAR - 1),
                     date_service_start=date(THIS_YEAR - 1, 1, 1),
                     date_service_end=date(THIS_YEAR - 1, 1, 31),

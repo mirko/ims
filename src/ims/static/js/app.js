@@ -189,6 +189,7 @@ document.addEventListener("alpine:init", () => {
       return {
         client_id: t.client_id,
         template_id: t.template_id,
+        vat_treatment: t.vat_treatment || "standard",
         amount: t.amount,
         vat_perc: t.vat_perc,
         salutation: t.salutation,
@@ -270,6 +271,12 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ----------------------------------------------------- invoice detail */
+  const VAT_TREATMENT_LABELS = {
+    small_business: "Small business (§ 19 UStG) - no VAT",
+    exempt: "VAT-exempt supply",
+    reverse_charge: "Reverse charge (recipient owes the VAT)",
+  };
+
   Alpine.data("invoiceDetailPage", (invoiceId) => ({
     inv: null,
     user: null,
@@ -302,6 +309,10 @@ document.addEventListener("alpine:init", () => {
 
     get isLast() {
       return this.user && this.user.last_invoice && this.inv && this.user.last_invoice.id === this.inv.id;
+    },
+
+    get treatmentLabel() {
+      return (this.inv && VAT_TREATMENT_LABELS[this.inv.vat_treatment]) || "";
     },
 
     get vatLines() {
@@ -369,6 +380,7 @@ document.addEventListener("alpine:init", () => {
     user: IMSUser(),
     clients: [],
     templates: [],
+    treatments: [],
     inv: {
       client_id: "",
       template_id: "",
@@ -384,7 +396,7 @@ document.addEventListener("alpine:init", () => {
       items: [],
       amount: "",
     },
-    noVat: false,
+    treatment: "standard", // VAT treatment (see refdata.VAT_TREATMENTS)
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
     errors: {},
@@ -397,12 +409,13 @@ document.addEventListener("alpine:init", () => {
       try {
         const [refdata, clients] = await Promise.all([api("/api/refdata"), api("/api/clients")]);
         this.templates = refdata.invoice_templates;
+        this.treatments = refdata.vat_treatments;
         this.clients = clients;
       } catch (err) {
         this.alert = parseError(err).message;
         return;
       }
-      this.noVat = !this.user.vats_id;
+      this.treatment = this.user.vats_id ? "standard" : "small_business";
       const defaults = this.user.defaults || {};
       if (defaults.template_id) this.inv.template_id = defaults.template_id;
       if (fromId) {
@@ -422,13 +435,24 @@ document.addEventListener("alpine:init", () => {
             date_service_end: isoDay(src.date_service_end),
             items: src.items.map((i) => ({ desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
           });
-          this.noVat = src.no_vat;
+          this.treatment = src.vat_treatment || "standard";
         } catch (err) {
           this.alert = parseError(err).message;
         }
       }
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
+      this.$watch("treatment", () => {
+        if (!this.withVat) {
+          this.vatIncl = false;
+          this.inv.vat_perc = "";
+          this.inv.items.forEach((item) => (item.vat_perc = ""));
+        }
+        // a template that cannot render the treatment must not stay selected
+        if (this.inv.template_id && !this.templatesForTreatment.some((t) => t.id === this.inv.template_id)) {
+          this.inv.template_id = "";
+        }
+      });
       this.$watch("inv.date_service_start", (v) => {
         if (v && (!this.inv.date_service_end || this.inv.date_service_end < v)) {
           this.inv.date_service_end = v;
@@ -445,6 +469,34 @@ document.addEventListener("alpine:init", () => {
     },
     get vats() {
       return this.user.vats || [];
+    },
+    get treatmentDef() {
+      return this.treatments.find((t) => t.id === this.treatment) || null;
+    },
+    get withVat() {
+      return this.treatmentDef ? this.treatmentDef.with_vat : this.treatment === "standard";
+    },
+    /* treatments the issuer may use: small-business ones for issuers
+     * without a VAT scheme, regular ones for the others */
+    get availableTreatments() {
+      const smallBusiness = !this.user.vats_id;
+      return this.treatments.filter(
+        (t) => t.issuer === "any" || (t.issuer === "small_business") === smallBusiness
+      );
+    },
+    /* only offer templates that declare support for the treatment */
+    get templatesForTreatment() {
+      return this.templates.filter((t) =>
+        ((t.features && t.features.vat_treatments) || []).includes(this.treatment)
+      );
+    },
+    get clientMissingVatId() {
+      return !!(
+        this.treatmentDef &&
+        this.treatmentDef.requires_vat_ids &&
+        this.client &&
+        !this.client.vat_id
+      );
     },
     get minIssueDate() {
       // whichever is later: the last issued invoice or the start of the
@@ -465,10 +517,12 @@ document.addEventListener("alpine:init", () => {
       const client = this.client;
       const entity = client ? client.entity : 0;
       const defaults = this.user.defaults || {};
-      if (client && defaults.vat_incl !== undefined && defaults.vat_incl !== 0) {
-        this.vatIncl = defaults.vat_incl === 2;
-      } else if (client) {
-        this.vatIncl = entity > 0; // private person: gross; company: net
+      if (this.withVat) {
+        if (client && defaults.vat_incl !== undefined && defaults.vat_incl !== 0) {
+          this.vatIncl = defaults.vat_incl === 2;
+        } else if (client) {
+          this.vatIncl = entity > 0; // private person: gross; company: net
+        }
       }
       const locale = (this.user.locale_invoices || "en").split(/[-_]/)[0];
       const tmplDefaults = (this.template && this.template.features && this.template.features.defaults) || {};
@@ -503,7 +557,7 @@ document.addEventListener("alpine:init", () => {
     },
     netOf(entered, vatPerc) {
       const n = this.parseAmount(entered);
-      if (this.vatIncl && !this.noVat && vatPerc) {
+      if (this.vatIncl && this.withVat && vatPerc) {
         return n / (1 + this.parseAmount(vatPerc) / 100);
       }
       return n;
@@ -518,7 +572,7 @@ document.addEventListener("alpine:init", () => {
       return this.netOf(this.inv.amount, this.inv.vat_perc);
     },
     get totalVat() {
-      if (this.noVat) return 0;
+      if (!this.withVat) return 0;
       if (this.inv.items.length) {
         return this.inv.items.reduce(
           (sum, item) => sum + (item.vat_perc ? this.itemNet(item) * this.parseAmount(item.vat_perc) / 100 : 0),
@@ -532,23 +586,17 @@ document.addEventListener("alpine:init", () => {
     },
 
     addItem() {
-      this.inv.items.push({ desc: "", amount: "", vat_perc: this.noVat ? "" : this.vats[0] || "" });
+      this.inv.items.push({ desc: "", amount: "", vat_perc: this.withVat ? this.vats[0] || "" : "" });
     },
     removeItem(index) {
       this.inv.items.splice(index, 1);
-    },
-    toggleNoVat() {
-      if (this.noVat) {
-        this.vatIncl = false;
-        this.inv.vat_perc = "";
-        this.inv.items.forEach((item) => (item.vat_perc = ""));
-      }
     },
 
     payload() {
       return {
         client_id: parseInt(this.inv.client_id),
         template_id: this.inv.template_id,
+        vat_treatment: this.treatment,
         date_issued: this.inv.date_issued,
         date_service_start: this.inv.date_service_start,
         date_service_end: this.inv.date_service_end,
@@ -558,11 +606,11 @@ document.addEventListener("alpine:init", () => {
         valediction: this.inv.valediction,
         signature: this.inv.signature,
         amount: this.totalNet.toFixed(2),
-        vat_perc: !this.inv.items.length && !this.noVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
+        vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
         items: this.inv.items.map((item, i) => ({
           desc: item.desc,
           amount: this.itemNet(item).toFixed(2),
-          vat_perc: !this.noVat && item.vat_perc !== "" ? item.vat_perc : null,
+          vat_perc: this.withVat && item.vat_perc !== "" ? item.vat_perc : null,
         })),
       };
     },
@@ -685,6 +733,7 @@ document.addEventListener("alpine:init", () => {
       country_id: "",
       phone: "",
       email: "",
+      vat_id: "",
       notes: "",
     },
     errors: {},
@@ -715,6 +764,7 @@ document.addEventListener("alpine:init", () => {
       this.errors = {};
       const body = Object.assign({}, this.client);
       if (body.entity === 0 || body.entity === "0") body.name_first = null;
+      if (!body.vat_id) body.vat_id = null;
       try {
         const res = clientId
           ? await api("/api/clients/" + clientId, { method: "PUT", body })
@@ -765,6 +815,8 @@ document.addEventListener("alpine:init", () => {
         city: u.city || "",
         country_id: u.country_id || "",
         email: u.email || "",
+        tax_number: u.tax_number || "",
+        vat_id: u.vat_id || "",
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
         currency: u.currency || "",
         vats_id: u.vats_id || "",
@@ -840,6 +892,8 @@ document.addEventListener("alpine:init", () => {
       }
       if (!body.email) body.email = null;
       if (!body.locale_interface) body.locale_interface = null;
+      if (!body.tax_number) body.tax_number = null;
+      if (!body.vat_id) body.vat_id = null;
       try {
         this.user = await api("/api/user", { method: "PUT", body });
         this.saved = true;
