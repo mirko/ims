@@ -1,0 +1,225 @@
+from datetime import date
+
+from marshmallow import ValidationError
+from pyramid.view import view_config
+from sqlalchemy import extract, func, select
+from sqlalchemy.exc import IntegrityError
+
+from ...models import Client, Invoice, InvoiceItem
+from ...plugins import INVOICE_TEMPLATES, PluginError
+from ...schemas import InvoiceSchema
+from ...schemas.invoice import INVOICE_WRITABLE
+from ...services import issuing
+from . import json_error, naive_utc, validation_error
+
+
+def _owned_issued_invoice(request) -> Invoice | None:
+    return request.dbsession.execute(
+        select(Invoice).where(
+            Invoice.id == int(request.matchdict["id"]),
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+        )
+    ).scalar_one_or_none()
+
+
+def _owned_client(request, client_id) -> Client | None:
+    return request.dbsession.execute(
+        select(Client).where(
+            Client.id == client_id, Client.user_id == request.identity.id
+        )
+    ).scalar_one_or_none()
+
+
+def _build_invoice(request, data) -> Invoice:
+    invoice = Invoice(user_id=request.identity.id)
+    for field in INVOICE_WRITABLE:
+        if field in data:
+            setattr(invoice, field, data[field])
+    invoice.date_issued = naive_utc(invoice.date_issued)
+    invoice.date_cleared = naive_utc(invoice.date_cleared)
+    invoice.items = [
+        InvoiceItem(
+            pos=pos,
+            desc=item["desc"],
+            amount=item["amount"],
+            vat_perc=item.get("vat_perc"),
+        )
+        for pos, item in enumerate(data.get("items", []), start=1)
+    ]
+    return invoice
+
+
+def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
+    """Shared by preview and create: validate payload, build a transient
+    invoice, run the issuing pipeline. Returns an error dict on failure."""
+    try:
+        data = InvoiceSchema().load(request.json_body)
+    except ValidationError as err:
+        return validation_error(request, err)
+    client = _owned_client(request, data["client_id"])
+    if client is None:
+        return json_error(request, 422, errors={"client_id": ["unknown client"]})
+    if data["template_id"] not in INVOICE_TEMPLATES:
+        return json_error(request, 422, errors={"template_id": ["unknown template"]})
+    invoice = _build_invoice(request, data)
+    invoice.draft = draft
+    try:
+        issuing.issue(request.dbsession, request.identity, client, invoice)
+    except PluginError as exc:
+        return json_error(request, 412, exception=str(exc))
+    return invoice
+
+
+@view_config(route_name="api.invoices", renderer="json", request_method="GET", permission="view")
+def list_invoices(request):
+    """Issued invoices of one year; the year is the page (as in gen1)."""
+    param = request.params.get("year", "current")
+    try:
+        year = date.today().year if param == "current" else int(param)
+    except ValueError:
+        return json_error(request, 400, error="invalid year")
+
+    issued_year = extract("year", Invoice.date_issued)
+    base = select(Invoice).where(
+        Invoice.user_id == request.identity.id, Invoice.draft.is_(False)
+    )
+    invoices = request.dbsession.execute(
+        base.where(issued_year == year).order_by(Invoice.date_issued)
+    ).scalars().all()
+
+    def _exists(condition) -> bool:
+        stmt = select(func.count()).select_from(Invoice).where(
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+            condition,
+        )
+        return request.dbsession.execute(stmt).scalar_one() > 0
+
+    return {
+        "year": year,
+        "has_prev": _exists(issued_year < year),
+        "has_next": _exists(issued_year > year),
+        "invoices": InvoiceSchema(many=True, exclude=("final",)).dump(invoices),
+    }
+
+
+@view_config(route_name="api.invoice", renderer="json", request_method="GET", permission="view")
+def get_invoice(request):
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    return InvoiceSchema().dump(invoice)
+
+
+@view_config(route_name="api.invoice_preview", renderer="json", request_method="POST", permission="edit")
+def preview_invoice(request):
+    result = _load_and_issue(request, draft=True)
+    if isinstance(result, dict):
+        return result
+    # transient on purpose: a preview must never reach the database
+    return {
+        "final": InvoiceSchema(only=("final",)).dump(result)["final"],
+        "output_mime": INVOICE_TEMPLATES[result.template_id].output_mime,
+    }
+
+
+@view_config(route_name="api.invoices", renderer="json", request_method="POST", permission="edit")
+def create_invoice(request):
+    result = _load_and_issue(request, draft=False)
+    if isinstance(result, dict):
+        return result
+    request.dbsession.add(result)
+    try:
+        request.dbsession.flush()
+    except IntegrityError:
+        return json_error(
+            request, 409, error="invoice number collision, please retry"
+        )
+    request.response.status_int = 201
+    return InvoiceSchema().dump(result)
+
+
+@view_config(route_name="api.invoice", renderer="json", request_method="PATCH", permission="edit")
+def patch_invoice(request):
+    """The only mutable attribute of an issued invoice: date_cleared."""
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    try:
+        data = InvoiceSchema(only=("date_cleared",), partial=True).load(
+            request.json_body
+        )
+    except ValidationError as err:
+        return validation_error(request, err)
+    cleared = naive_utc(data.get("date_cleared"))
+    if cleared is not None and cleared < invoice.date_issued:
+        return json_error(
+            request,
+            422,
+            errors={"date_cleared": ["Invoice can't be cleared before it has been issued"]},
+        )
+    invoice.date_cleared = cleared
+    return InvoiceSchema().dump(invoice)
+
+
+@view_config(route_name="api.invoice", renderer="json", request_method="DELETE", permission="edit")
+def delete_invoice(request):
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    last = request.identity.last_invoice
+    if last is None or last.id != invoice.id:
+        # deleting from the middle would corrupt the numbering sequence
+        return json_error(request, 409, error="only the last invoice can be deleted")
+    request.dbsession.delete(invoice)
+    return {}
+
+
+@view_config(route_name="api.invoice_cancel", renderer="json", request_method="POST", permission="edit")
+def cancel_invoice(request):
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    if invoice.cancels is not None or invoice.cancelled is not None:
+        return json_error(
+            request, 409, error="invoice is already cancelled or is a cancellation"
+        )
+    client = _owned_client(request, invoice.client_id)
+    cancellation = issuing.make_cancellation(invoice)
+    request.dbsession.add(cancellation)
+    request.dbsession.flush()  # so the cancels relation resolves for rendering
+    try:
+        issuing.issue(request.dbsession, request.identity, client, cancellation)
+    except PluginError as exc:
+        return json_error(request, 412, exception=str(exc))
+    return InvoiceSchema().dump(cancellation)
+
+
+@view_config(route_name="api.stats_monthly", renderer="json", request_method="GET", permission="view")
+def stats_monthly(request):
+    """Issued and cleared totals per month of a year, aggregated in SQL
+    (gen1 downloaded all invoices and aggregated in the browser)."""
+    try:
+        year = int(request.params.get("year", date.today().year))
+    except ValueError:
+        return json_error(request, 400, error="invalid year")
+
+    def sums(column) -> list[float]:
+        rows = request.dbsession.execute(
+            select(extract("month", column), func.sum(Invoice.amount))
+            .where(
+                Invoice.user_id == request.identity.id,
+                Invoice.draft.is_(False),
+                extract("year", column) == year,
+            )
+            .group_by(extract("month", column))
+        ).all()
+        by_month = {int(month): float(total) for month, total in rows}
+        return [by_month.get(m, 0.0) for m in range(1, 13)]
+
+    return {
+        "year": year,
+        "issued": sums(Invoice.date_issued),
+        "cleared": sums(Invoice.date_cleared),
+    }

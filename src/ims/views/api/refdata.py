@@ -1,0 +1,27 @@
+from pyramid.view import view_config
+
+from ... import refdata
+from ...plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, available_to
+from ...schemas import InvoiceTemplateSchema, NumberGeneratorSchema
+
+
+@view_config(
+    route_name="api.refdata", renderer="json", request_method="GET", permission="view"
+)
+def get_refdata(request):
+    """All static reference data in one response (gen1 spread this over
+    seven endpoints the settings page had to fetch individually)."""
+    userid = request.authenticated_userid
+    return {
+        "countries": sorted(refdata.countries().values(), key=lambda c: c["name"]),
+        "currencies": sorted(refdata.currencies().values(), key=lambda c: c["id"]),
+        "vat_rates": sorted(refdata.vat_rates().values(), key=lambda v: v["name"]),
+        "locales": refdata.locales(),
+        "langs_interface": refdata.LANGS_INTERFACE,
+        "number_generators": NumberGeneratorSchema(many=True).dump(
+            available_to(NUMBER_GENERATORS, userid)
+        ),
+        "invoice_templates": InvoiceTemplateSchema(many=True).dump(
+            available_to(INVOICE_TEMPLATES, userid)
+        ),
+    }
