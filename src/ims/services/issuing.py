@@ -214,7 +214,9 @@ def build_render_context(
 def _check_vat_consistency(user: User, client: Client, invoice: Invoice) -> None:
     """The invoice's VAT treatment must fit the issuer, the recipient and
     the invoice data. Failing here (422, before a number is claimed) beats
-    rendering an invoice that silently lacks a legally required element."""
+    rendering an invoice that silently lacks a legally required element.
+    Specification: VAT.md (single point of truth - update it with any
+    change to these rules)."""
     treatment = refdata.VAT_TREATMENTS.get(invoice.vat_treatment or "standard")
     if treatment is None:
         raise InvoiceValidationError("vat_treatment", "Unknown VAT treatment")
