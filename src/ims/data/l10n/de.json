@@ -1,5 +1,5 @@
 {
-    "payment_due": "Zahlbar bis: {date}",
+    "payment_due_label": "Zahlbar bis",
     "tax_id_label.tax_number": "Steuernummer",
     "tax_id_label.vat_id": "USt-IdNr.",
     "tax_id_label.ku_id": "Kleinunternehmer-IdNr.",

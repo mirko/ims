@@ -1,5 +1,5 @@
 {
-    "payment_due": "Payment due by: {date}",
+    "payment_due_label": "Payment due by",
     "tax_id_label.tax_number": "Tax number",
     "tax_id_label.vat_id": "VAT ID",
     "tax_id_label.ku_id": "Small business ID (KU-IdNr.)",
