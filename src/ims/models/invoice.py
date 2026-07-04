@@ -1,0 +1,153 @@
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    UnicodeText,
+)
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
+
+from .meta import Base
+from .user import utcnow
+
+TWO_PLACES = Decimal("0.01")
+
+
+class InvoiceItem(Base):
+    __tablename__ = "invoice_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"))
+    pos: Mapped[int | None] = mapped_column(Integer)
+    desc: Mapped[str] = mapped_column(UnicodeText)
+    # net amount; may be negative (cancellations)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+    invoice = relationship("Invoice", back_populates="items")
+
+    @property
+    def no_vat(self) -> bool:
+        return not self.vat_perc
+
+    @property
+    def vat_abs(self) -> Decimal | None:
+        if self.no_vat:
+            return None
+        return (self.amount * self.vat_perc / 100).quantize(TWO_PLACES)
+
+    @property
+    def amount_gross(self) -> Decimal:
+        if self.no_vat:
+            return self.amount
+        return (self.amount + self.vat_abs).quantize(TWO_PLACES)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
+
+    template_id: Mapped[str | None] = mapped_column(String(8))
+    nr_generator_id: Mapped[str | None] = mapped_column(String(8))
+    # Denormalised on purpose (as in gen1): the number and net amount are
+    # frozen at issue time and must never silently change afterwards.
+    number: Mapped[str | None] = mapped_column(String(64))
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # invoice-level VAT; only used when there are no items
+    vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+    salutation: Mapped[str | None] = mapped_column(UnicodeText)
+    body: Mapped[str | None] = mapped_column(UnicodeText)
+    footer: Mapped[str | None] = mapped_column(UnicodeText)
+    valediction: Mapped[str | None] = mapped_column(UnicodeText)
+    signature: Mapped[str | None] = mapped_column(UnicodeText)
+
+    date_created: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow
+    )
+    date_issued: Mapped[datetime | None] = mapped_column(DateTime)
+    date_cleared: Mapped[datetime | None] = mapped_column(DateTime)
+    date_service_start: Mapped[date | None] = mapped_column(Date)
+    date_service_end: Mapped[date | None] = mapped_column(Date)
+
+    # rendered source (e.g. LaTeX) and final document (e.g. PDF)
+    code: Mapped[str | None] = mapped_column(UnicodeText)
+    final: Mapped[bytes | None] = mapped_column(LargeBinary)
+    draft: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    # self-reference: a cancellation invoice points at the invoice it cancels
+    cancels_id: Mapped[int | None] = mapped_column(ForeignKey("invoices.id"))
+    cancelled = relationship(
+        "Invoice",
+        viewonly=True,
+        uselist=False,
+        backref=backref("cancels", viewonly=True, uselist=False, remote_side=[id]),
+    )
+
+    user = relationship("User", back_populates="invoices")
+    client = relationship("Client", back_populates="invoices")
+    items = relationship(
+        "InvoiceItem",
+        cascade="all, delete-orphan",
+        back_populates="invoice",
+        order_by="InvoiceItem.pos",
+    )
+
+    # -- derived values ----------------------------------------------------
+
+    @property
+    def no_vat(self) -> bool:
+        if self.items:
+            return all(item.no_vat for item in self.items)
+        return not self.vat_perc
+
+    @property
+    def vat_abs(self):
+        """Absolute VAT. With items: dict of vat percentage -> absolute VAT
+        (multiple rates may occur); without: a single Decimal or None."""
+        if self.no_vat:
+            return None
+        if self.items:
+            vats: dict[Decimal, Decimal] = {}
+            for item in self.items:
+                if item.vat_perc:
+                    key = item.vat_perc
+                    vats[key] = (vats.get(key, Decimal(0)) + item.vat_abs).quantize(
+                        TWO_PLACES
+                    )
+            return vats
+        return (self.amount * self.vat_perc / 100).quantize(TWO_PLACES)
+
+    @property
+    def amount_gross(self) -> Decimal | None:
+        if self.amount is None:
+            return None
+        if self.items:
+            total = sum((item.amount_gross for item in self.items), Decimal(0))
+            return total.quantize(TWO_PLACES)
+        if self.vat_perc:
+            return (self.amount * (1 + self.vat_perc / 100)).quantize(TWO_PLACES)
+        return self.amount
+
+
+# The invoice number must be unique per user among issued (non-draft)
+# invoices. (gen1 had a UniqueConstraint(number, draft) that never made it
+# into the schema.)
+Index(
+    "uq_invoices_user_number",
+    Invoice.user_id,
+    Invoice.number,
+    unique=True,
+    sqlite_where=Invoice.draft.is_(False),
+)
