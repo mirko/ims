@@ -13,8 +13,44 @@ from babel import Locale
 from babel.dates import format_date
 from babel.numbers import format_decimal
 
+from ... import refdata
+
 TEXT_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
-PARTY_FIELDS = ("name", "name_first", "name_full", "street", "house_nr", "zip_code", "city")
+PARTY_FIELDS = (
+    "name",
+    "name_first",
+    "name_full",
+    "street",
+    "house_nr",
+    "zip_code",
+    "city",
+    "vat_id",
+    "tax_number",
+)
+
+
+def _tax_lines(inv: dict, language: str) -> list[str]:
+    """The party tax identifiers the invoice must state, as display lines.
+    Every invoice carries the issuer's VAT ID or tax number (§ 14 Abs. 4
+    Nr. 2 UStG); reverse charge additionally names both parties' VAT IDs."""
+    de = language == "de"
+    lines = []
+    if inv["vat_treatment"] == "reverse_charge":
+        lines.append(
+            ("USt-IdNr. des Leistenden: " if de else "Supplier VAT ID: ")
+            + inv["user"]["vat_id"]
+        )
+        lines.append(
+            ("USt-IdNr. des Leistungsempfängers: " if de else "Customer VAT ID: ")
+            + inv["client"]["vat_id"]
+        )
+    elif inv["user"].get("vat_id"):
+        lines.append(("USt-IdNr.: " if de else "VAT ID: ") + inv["user"]["vat_id"])
+    elif inv["user"].get("tax_number"):
+        lines.append(
+            ("Steuernummer: " if de else "Tax number: ") + inv["user"]["tax_number"]
+        )
+    return lines
 
 
 def _money(value, loc):
@@ -91,6 +127,15 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
             inv["vat_perc"] = _perc(inv["vat_perc"], loc)
         if inv["vat_abs"] is not None:
             inv["vat_abs"] = _money(inv["vat_abs"], loc)
+
+    # legally required statements: the VAT notice for the treatment and
+    # the tax identifier lines - localized and escaped centrally, so
+    # templates only have to print them (and their features declare that
+    # they do)
+    inv["vat_notice"] = escape(
+        refdata.vat_notice(inv["vat_treatment"], loc.language)
+    )
+    inv["tax_lines"] = [escape(line) for line in _tax_lines(inv, loc.language)]
 
     for field in TEXT_FIELDS:
         inv[field] = escape(inv[field] or "")

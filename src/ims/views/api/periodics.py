@@ -51,6 +51,8 @@ def issue_periodic(request):
         issuing.issue(request.dbsession, request.identity, client, invoice)
         request.dbsession.add(invoice)
         request.dbsession.flush()
+    except issuing.InvoiceValidationError as exc:
+        return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
     except IntegrityError:

@@ -171,6 +171,47 @@ transaction:
 tests/test_numbering.py pins each of these, including a two-thread race
 that asserts distinct, consecutive numbers.
 
+### VAT treatments
+
+Whether and why VAT appears on an invoice is an explicit enum
+(`invoice.vat_treatment`), not something derived from missing rates: the
+*reason* decides which statement the invoice must legally carry
+(§ 14 Abs. 4 UStG - see <https://www.gesetze-im-internet.de/ustg_1980/__14.html>).
+Supported to start: `standard`, `small_business` (§ 19 UStG),
+`exempt` (e.g. § 4 UStG), `reverse_charge` (§ 13b UStG / Art. 196 VAT
+Directive). One treatment per invoice; genuinely mixed supplies belong on
+separate invoices.
+
+Where the legal wording lives: the notices are neither template-specific
+nor templating-engine-specific - they are language-specific legal text.
+They live in one reviewed place, `refdata.VAT_TREATMENTS`, are selected by
+the user's invoice locale, escaped by the active renderer, and handed to
+templates as ready strings (`invoice.vat_notice`, `invoice.tax_lines`).
+A template's obligation shrinks to printing them - which its `features`
+declare and the pipeline verifies.
+
+Enforcement (fail before a number is claimed, never render incompletely):
+
+- Issuer consistency: `small_business` requires a profile without a VAT
+  scheme; `standard`/`exempt` require one; rates must be present under
+  `standard` (every item) and absent otherwise.
+- Recipient requirements: `reverse_charge` refuses to issue unless both
+  the issuer's and the client's VAT ID exist; both are printed.
+- Identification: every invoice needs the issuer's tax number or VAT ID
+  (§ 14 Abs. 4 Nr. 2) - part of `set_up`, printed via `tax_lines`. New
+  fields: `users.tax_number`, `users.vat_id`, `clients.vat_id` (optional
+  on the client until a treatment needs it).
+- Template capabilities are load-bearing, not decorative: an invoice whose
+  treatment is not in the template's `vat_treatments`, whose items the
+  template cannot render, or whose multiple rates need a breakdown
+  (§ 14 Abs. 4 Nr. 7) the template does not support, is rejected with 422
+  naming the field. gen1 declared `features` but never checked them.
+
+The frontend mirrors the rules (treatment select filtered by issuer type,
+template select filtered by treatment, VAT inputs hidden for no-VAT
+treatments, client-VAT-ID warning) - but the server-side checks in
+`services/issuing.py` are the enforcement.
+
 ### Business-year arithmetic
 
 Business years may start on any day (`date_businessyear_start` is the

@@ -2,8 +2,10 @@ from base64 import b64encode
 
 from marshmallow import Schema, ValidationError, fields, validate, validates_schema
 
+from .. import refdata
 from .client import ClientSchema
 from .plugin import InvoiceTemplateSchema, NumberGeneratorSchema
+from .validators import member_of
 
 
 def _vat_abs_repr(obj):
@@ -52,6 +54,10 @@ class InvoiceSchema(Schema):
     date_cleared = fields.DateTime(allow_none=True)
     amount = fields.Decimal(places=2, as_string=True, required=True)
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
+    vat_treatment = fields.String(
+        load_default="standard",
+        validate=member_of(lambda: refdata.VAT_TREATMENTS, "VAT treatment"),
+    )
     salutation = fields.String(allow_none=True)
     body = fields.String(allow_none=True)
     footer = fields.String(allow_none=True)
@@ -105,6 +111,7 @@ INVOICE_WRITABLE = (
     "date_cleared",
     "amount",
     "vat_perc",
+    "vat_treatment",
     "salutation",
     "body",
     "footer",

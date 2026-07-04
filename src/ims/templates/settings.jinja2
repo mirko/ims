@@ -91,6 +91,23 @@
               <input class="form-control" type="email" x-model="form.email">
               <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
             </div>
+            <div class="col-md-6">
+              <label class="form-label">Tax number (Steuernummer)</label>
+              <input class="form-control" type="text" x-model="form.tax_number">
+              <div class="field-error" x-text="(errors.tax_number || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">VAT ID (USt-IdNr.)</label>
+              <input class="form-control" type="text" x-model="form.vat_id" placeholder="e.g. DE123456789">
+              <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
+            </div>
+            <div class="col-12">
+              <small class="text-body-secondary">
+                At least one of tax number / VAT ID is required on every
+                invoice (§ 14 Abs. 4 UStG); the VAT ID is preferred when
+                both are set. Reverse-charge invoices require your VAT ID.
+              </small>
+            </div>
           </div>
         </fieldset>
 

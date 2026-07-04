@@ -24,6 +24,7 @@ def render_context():
         country_id="DE",
         currency="EUR",
         locale_invoices="de_DE",
+        tax_number="12/345/67890",
     )
     client = Client(
         name="100% Fancy GmbH",  # % must be escaped
@@ -36,6 +37,7 @@ def render_context():
     )
     invoice = Invoice(
         template_id="bc70dee1",
+        vat_treatment="standard",
         number="26-00001",
         amount=Decimal("1050.00"),
         salutation="Sehr geehrte Damen und Herren,",
@@ -84,6 +86,8 @@ def test_gbrief_source_renders(render_context, monkeypatch):
     assert "190,00" in source  # de_DE decimal formatting
     assert "3,50" in source
     assert "1.243,50" in source  # gross total, German grouping
+    # the issuer's tax identifier is mandatory on every invoice
+    assert "Steuernummer: 12/345/67890" in source
 
 
 def test_gbrief_draft_watermark(render_context, monkeypatch):

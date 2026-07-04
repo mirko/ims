@@ -31,9 +31,10 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">Template</label>
+          {# only templates declaring support for the chosen VAT treatment #}
           <select class="form-select" x-model="inv.template_id">
             <option value="">choose...</option>
-            <template x-for="t in templates" :key="t.id">
+            <template x-for="t in templatesForTreatment" :key="t.id">
               <option :value="t.id" x-text="t.name"></option>
             </template>
           </select>
@@ -92,7 +93,7 @@
                   <th>#</th>
                   <th>Description</th>
                   <th class="text-end" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></th>
-                  <th x-show="!noVat">VAT %</th>
+                  <th x-show="withVat">VAT %</th>
                   <th></th>
                 </tr>
               </thead>
@@ -102,7 +103,7 @@
                     <td x-text="idx + 1"></td>
                     <td><input class="form-control" type="text" x-model="item.desc"></td>
                     <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount"></td>
-                    <td x-show="!noVat">
+                    <td x-show="withVat">
                       <select class="form-select" x-model="item.vat_perc">
                         <template x-for="v in vats" :key="v">
                           <option :value="v" x-text="v"></option>
@@ -140,21 +141,31 @@
         <div class="card-body">
           <h5 class="card-title">Amount</h5>
 
-          <template x-if="!user.no_vat">
+          <div class="mb-3">
+            <label class="form-label">VAT treatment</label>
+            <select class="form-select" x-model="treatment">
+              <template x-for="t in availableTreatments" :key="t.id">
+                <option :value="t.id" x-text="t.name"></option>
+              </template>
+            </select>
+            <div class="field-error" x-text="(errors.vat_treatment || []).join(', ')"></div>
+            <small class="text-warning" x-show="clientMissingVatId">
+              The selected client has no VAT ID - required for this
+              treatment; add it to the client first.
+            </small>
+          </div>
+
+          <template x-if="withVat">
             <div class="mb-3">
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="vat_excl" name="vat_mode"
-                       :checked="!vatIncl" :disabled="noVat" @change="vatIncl = false">
+                       :checked="!vatIncl" @change="vatIncl = false">
                 <label class="form-check-label" for="vat_excl">Amounts are net (VAT excluded)</label>
               </div>
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="vat_incl" name="vat_mode"
-                       :checked="vatIncl" :disabled="noVat" @change="vatIncl = true">
+                       :checked="vatIncl" @change="vatIncl = true">
                 <label class="form-check-label" for="vat_incl">Amounts are gross (VAT included)</label>
-              </div>
-              <div class="form-check mt-2">
-                <input class="form-check-input" type="checkbox" id="no_vat" x-model="noVat" @change="toggleNoVat()">
-                <label class="form-check-label" for="no_vat">Invoice without VAT</label>
               </div>
             </div>
           </template>
@@ -166,7 +177,7 @@
                 <input class="form-control text-end" type="text" inputmode="decimal" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
               </div>
-              <div class="mb-3" x-show="!noVat">
+              <div class="mb-3" x-show="withVat">
                 <label class="form-label">VAT %</label>
                 <select class="form-select" x-model="inv.vat_perc">
                   <option value="">none</option>
@@ -180,7 +191,7 @@
 
           <dl class="row mb-3">
             <dt class="col-6">Net</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
-            <dt class="col-6" x-show="!noVat">VAT</dt><dd class="col-6 text-end" x-show="!noVat" x-text="money(totalVat)"></dd>
+            <dt class="col-6" x-show="withVat">VAT</dt><dd class="col-6 text-end" x-show="withVat" x-text="money(totalVat)"></dd>
             <dt class="col-6">Total</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
           </dl>
           <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>

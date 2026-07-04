@@ -1,0 +1,257 @@
+"""VAT treatments: issuer/recipient consistency, mandatory notices and
+tax-ID lines, and template capability enforcement (an invoice a template
+cannot render correctly is rejected, never rendered incompletely)."""
+
+from base64 import b64decode
+
+import pytest
+
+from ims.plugins import INVOICE_TEMPLATES, load_builtin_plugins
+from ims.plugins.invoice_templates.simple_text import SimpleText
+
+from .conftest import api_headers, invoice_payload, login
+from .test_settings import _current_settings
+
+
+class _LimitedTemplate(SimpleText):
+    """Supports standard treatment with items, but no multi-rate breakdown
+    and no non-standard treatments."""
+
+    id = "t-limitd1"
+    name = "Limited template"
+    features = dict(
+        SimpleText.features,
+        vat_treatments=["standard"],
+        vat_breakdown_multi_rate=False,
+    )
+
+
+@pytest.fixture
+def limited_template():
+    load_builtin_plugins()
+    plugin = _LimitedTemplate()
+    INVOICE_TEMPLATES[plugin.id] = plugin
+    yield
+    del INVOICE_TEMPLATES[plugin.id]
+
+
+def _create_client(testapp, token, payload, **overrides):
+    return testapp.post_json(
+        "/api/clients", dict(payload, **overrides), headers=api_headers(token), status=201
+    ).json
+
+
+def _make_small_business(testapp, token):
+    body = _current_settings(testapp)
+    body["vats_id"] = None
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+
+def _final_text(created) -> str:
+    return b64decode(created["final"]).decode()
+
+
+def test_small_business_invoice_carries_the_19_ustg_notice(testapp, client_payload):
+    token = login(testapp)
+    _make_small_business(testapp, token)
+    client = _create_client(testapp, token, client_payload)
+
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="small_business", vat_perc=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert created["vat_treatment"] == "small_business"
+    assert created["amount_gross"] == created["amount"]  # never any VAT
+    text = _final_text(created)
+    # mandatory § 19 notice, localized (alice invoices in de_DE)
+    assert "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." in text
+    # issuer tax identifier still present (§ 14 Abs. 4 Nr. 2)
+    assert "USt-IdNr.: DE123456789" in text
+
+
+def test_treatment_must_match_issuer(testapp, client_payload):
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+
+    # regular issuer must not use the small business treatment
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="small_business", vat_perc=None),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "vat_treatment" in res["errors"]
+
+    # and a small business issuer must not use standard
+    _make_small_business(testapp, token)
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"]),  # standard, 19%
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "vat_treatment" in res["errors"]
+
+
+def test_rates_must_match_treatment(testapp, client_payload):
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+
+    # no-VAT treatment with a rate set
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="exempt", vat_perc="19.00"),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "vat_perc" in res["errors"]
+
+    # standard without any rate
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_perc=None),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "vat_perc" in res["errors"]
+
+    # standard with a rate-less item (mixed treatment is not supported)
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client["id"],
+            vat_perc=None,
+            items=[
+                {"desc": "A", "amount": "10.00", "vat_perc": "19.00"},
+                {"desc": "B", "amount": "10.00", "vat_perc": None},
+            ],
+        ),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "items" in res["errors"]
+
+
+def test_exempt_invoice_carries_a_notice(testapp, client_payload):
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="exempt", vat_perc=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert "umsatzsteuerfrei" in _final_text(created)
+
+
+def test_reverse_charge_requires_both_vat_ids(testapp, client_payload):
+    token = login(testapp)
+
+    # client without VAT ID: issuing must fail
+    plain_client = _create_client(testapp, token, client_payload)
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(plain_client["id"], vat_treatment="reverse_charge", vat_perc=None),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "client" in res["errors"]["vat_treatment"][0]
+
+    # client with VAT ID: succeeds, and the invoice names both IDs plus
+    # the mandatory reverse-charge statement
+    eu_client = _create_client(
+        testapp, token, client_payload, name="ACME France", vat_id="FR40303265045"
+    )
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(eu_client["id"], vat_treatment="reverse_charge", vat_perc=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    text = _final_text(created)
+    assert "Steuerschuldnerschaft des Leistungsempfängers" in text
+    assert "USt-IdNr. des Leistenden: DE123456789" in text
+    assert "USt-IdNr. des Leistungsempfängers: FR40303265045" in text
+
+    # issuer without own VAT ID (tax number alone is not enough here)
+    body = _current_settings(testapp)
+    body["vat_id"] = None
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(eu_client["id"], vat_treatment="reverse_charge", vat_perc=None),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "Your own VAT ID" in res["errors"]["vat_treatment"][0]
+
+
+def test_template_capabilities_are_enforced(testapp, client_payload, limited_template):
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+
+    # unsupported treatment
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client["id"], template_id="t-limitd1", vat_treatment="exempt", vat_perc=None
+        ),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "does not support" in res["errors"]["template_id"][0]
+
+    # multiple VAT rates without breakdown support
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client["id"],
+            template_id="t-limitd1",
+            vat_perc=None,
+            items=[
+                {"desc": "A", "amount": "10.00", "vat_perc": "19.00"},
+                {"desc": "B", "amount": "10.00", "vat_perc": "7.00"},
+            ],
+        ),
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "breakdown" in res["errors"]["template_id"][0]
+
+    # within its capabilities the template works
+    testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], template_id="t-limitd1"),
+        headers=api_headers(token),
+        status=201,
+    )
+
+
+def test_issuing_requires_a_tax_identifier(testapp, client_payload):
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+    body = _current_settings(testapp)
+    body["tax_number"] = None
+    body["vat_id"] = None
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    # profile no longer set up (§ 14 Abs. 4 Nr. 2) -> issuing fails cleanly
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"]),
+        headers=api_headers(token),
+        status=412,
+    ).json
+    assert "not fully configured" in res["exception"]
+
+
+def test_client_vat_id_roundtrip(testapp, client_payload):
+    token = login(testapp)
+    created = _create_client(
+        testapp, token, client_payload, vat_id="ATU99999999"
+    )
+    assert created["vat_id"] == "ATU99999999"
+    fetched = testapp.get(f"/api/clients/{created['id']}", status=200).json
+    assert fetched["vat_id"] == "ATU99999999"

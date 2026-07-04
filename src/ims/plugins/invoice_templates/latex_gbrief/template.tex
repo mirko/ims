@@ -82,6 +82,18 @@ Leistungszeitraum:
 \BLOCK{else}
 \VAR{invoice.date_service[0]}
 \BLOCK{endif}
+\BLOCK{if invoice.vat_notice}
+~\\
+~\\
+\VAR{invoice.vat_notice}
+\BLOCK{endif}
+\BLOCK{if invoice.tax_lines}
+~\\
+\BLOCK{for line in invoice.tax_lines}
+~\\
+\VAR{line}
+\BLOCK{endfor}
+\BLOCK{endif}
 ~\\
 ~\\
 ~\\

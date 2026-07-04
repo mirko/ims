@@ -69,6 +69,13 @@
     <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
   </div>
 
+  <div class="col-md-6">
+    <label class="form-label">VAT ID (optional)</label>
+    <input class="form-control" type="text" x-model="client.vat_id" placeholder="e.g. DE123456789">
+    <small class="text-body-secondary">Required before reverse-charge invoices can be issued to this client.</small>
+    <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
+  </div>
+
   <div class="col-12">
     <label class="form-label">Notes</label>
     <textarea class="form-control" rows="3" x-model="client.notes"></textarea>

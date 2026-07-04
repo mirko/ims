@@ -32,6 +32,9 @@ class ClientSchema(Schema):
         allow_none=True, validate=validate.Regexp(r"^\+?[0-9 /-]*$")
     )
     email = fields.Email(allow_none=True)
+    # VAT identification number, e.g. DE123456789; must be present before
+    # a reverse-charge invoice can be issued to this client
+    vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
     notes = fields.String(allow_none=True)
 
     date_created = fields.DateTime(dump_only=True)
@@ -53,5 +56,6 @@ CLIENT_WRITABLE = (
     "phone",
     "mobile",
     "email",
+    "vat_id",
     "notes",
 )

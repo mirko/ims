@@ -24,6 +24,8 @@ class Client(Base):
     phone: Mapped[str | None] = mapped_column(Unicode(64))
     mobile: Mapped[str | None] = mapped_column(Unicode(64))
     email: Mapped[str | None] = mapped_column(Unicode(64))
+    # VAT identification number; required for reverse-charge invoices
+    vat_id: Mapped[str | None] = mapped_column(Unicode(32))
     notes: Mapped[str | None] = mapped_column(UnicodeText)
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow

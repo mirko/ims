@@ -120,6 +120,7 @@ def test_issuing_blocks_stale_restricted_references(
         if getattr(user, field, None) is None:
             setattr(user, field, "x")
     user.invoice_nr_generator_id = "e4a7e4c8"
+    user.tax_number = "x"  # set_up also requires a tax identifier now
     invoice = Invoice(template_id="t-alice1")
     with pytest.raises(PluginError, match="unknown or not available"):
         issuing.issue(None, user, Client(name="c"), invoice)

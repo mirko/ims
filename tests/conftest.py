@@ -37,6 +37,8 @@ def make_user(username: str, *, set_up: bool = True, admin: bool = False) -> Use
         user.city = "Berlin"
         user.country_id = "DE"
         user.email = "max@example.org"
+        user.tax_number = "12/345/67890"
+        user.vat_id = "DE123456789"
         user.currency = "EUR"
         user.vats_id = "DE"
         user.invoice_nr_generator_id = "e4a7e4c8"
@@ -123,6 +125,7 @@ def invoice_payload(client_id: int, **overrides) -> dict:
     payload = {
         "client_id": client_id,
         "template_id": "3460dc0e",  # plain text template: no LaTeX required
+        "vat_treatment": "standard",
         "date_issued": today,
         "date_service_start": today,
         "date_service_end": today,

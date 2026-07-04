@@ -18,6 +18,7 @@ def get_refdata(request):
         "vat_rates": sorted(refdata.vat_rates().values(), key=lambda v: v["name"]),
         "locales": refdata.locales(),
         "langs_interface": refdata.LANGS_INTERFACE,
+        "vat_treatments": list(refdata.VAT_TREATMENTS.values()),
         "number_generators": NumberGeneratorSchema(many=True).dump(
             available_to(NUMBER_GENERATORS, user)
         ),

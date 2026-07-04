@@ -30,6 +30,8 @@ def _seed_periodic(db, testapp, client_payload, username="alice"):
             client_id=client_id,
             template_id="3460dc0e",
             amount=Decimal("42.00"),
+            vat_perc=Decimal("19.00"),
+            vat_treatment="standard",
             body="Monthly retainer for ::client_name::",
             draft=True,
         )
