@@ -1,0 +1,96 @@
+from marshmallow import Schema, ValidationError, fields, validate, validates_schema
+
+from .. import refdata
+from .invoice import _RelatedInvoiceSchema
+from .validators import member_of
+
+
+class UserSchema(Schema):
+    id = fields.Integer(dump_only=True)
+    admin = fields.Boolean(dump_only=True)  # nobody self-promotes to admin
+    date_created = fields.DateTime(dump_only=True)
+
+    username = fields.String(required=True, validate=validate.Length(min=5, max=64))
+    password = fields.String(
+        load_only=True, validate=validate.Length(min=8, max=128)
+    )
+    password_2 = fields.String(load_only=True)
+
+    entity = fields.Integer(required=True, validate=validate.Range(min=0, max=2))
+    name = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    name_first = fields.String(allow_none=True, validate=validate.Length(max=64))
+    street = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    house_nr = fields.String(required=True, validate=validate.Length(min=1, max=8))
+    zip_code = fields.String(required=True, validate=validate.Length(min=1, max=8))
+    city = fields.String(required=True, validate=validate.Length(min=1, max=64))
+    country_id = fields.String(
+        required=True, validate=member_of(refdata.countries, "country")
+    )
+    email = fields.Email(allow_none=True)
+
+    date_businessyear_start = fields.Date(required=True)
+    invoice_nr_generator_id = fields.String(required=True)  # checked in the view
+    invoice_nr_pattern_per_client = fields.Boolean(load_default=False)
+    currency = fields.String(
+        required=True, validate=member_of(refdata.currencies, "currency")
+    )
+    vats_id = fields.String(
+        required=True,
+        allow_none=True,
+        validate=member_of(refdata.vat_rates, "VAT scheme"),
+    )
+    locale_interface = fields.String(allow_none=True)
+    locale_invoices = fields.String(required=True)
+    defaults = fields.Dict(allow_none=True)
+
+    # derived, dump only
+    set_up = fields.Boolean(dump_only=True)
+    name_full = fields.String(dump_only=True)
+    businessyear_active = fields.Boolean(dump_only=True)
+    last_invoice = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
+    no_vat = fields.Function(lambda obj: obj.vats_id is None, dump_only=True)
+    vats = fields.Function(
+        lambda obj: refdata.vat_rates()[obj.vats_id]["rates"]
+        if obj.vats_id in refdata.vat_rates()
+        else None,
+        dump_only=True,
+    )
+    country = fields.Function(
+        lambda obj: refdata.countries().get(obj.country_id), dump_only=True
+    )
+
+    @validates_schema
+    def check_passwords(self, data, **kwargs):
+        pw, pw2 = data.get("password"), data.get("password_2")
+        if (pw is None) != (pw2 is None) or (pw is not None and pw != pw2):
+            raise ValidationError("Passwords do not match", "password")
+        data.pop("password_2", None)
+
+    @validates_schema
+    def check_locales(self, data, **kwargs):
+        for field in ("locale_invoices", "locale_interface"):
+            value = data.get(field)
+            if value and refdata.parse_locale(value) is None:
+                raise ValidationError(f"Unknown locale: {value}", field)
+
+
+USER_WRITABLE = (
+    "username",
+    "entity",
+    "name",
+    "name_first",
+    "street",
+    "house_nr",
+    "zip_code",
+    "city",
+    "country_id",
+    "email",
+    "date_businessyear_start",
+    "invoice_nr_generator_id",
+    "invoice_nr_pattern_per_client",
+    "currency",
+    "vats_id",
+    "locale_interface",
+    "locale_invoices",
+    "defaults",
+)
