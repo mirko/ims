@@ -237,8 +237,10 @@ Everything here is UX convenience; the backend re-checks all of it:
 - Settings page: the Steuernummer as a required field (with the
   personal-Steuer-ID warning), plus an "additional EU identifier" radio
   (none / USt-IdNr / KU-IdNr) that reveals the matching input; the
-  KU-IdNr option only renders for small-business profiles and deselects
-  itself when the profile switches to a VAT scheme. Only the selected
+  KU-IdNr option is visible but disabled for regular profiles, stating
+  that it requires the small-business profile (hiding it entirely proved
+  confusing), and deselects itself when the profile switches to a VAT
+  scheme. Only the selected
   identifier is submitted; VAT scheme select + "I do not state VAT"
   checkbox (issuer type).
 - **Net/gross entry mode** (`vatIncl`, only under `with_vat`

@@ -110,9 +110,17 @@
                 <input class="form-check-input" type="radio" id="euid_vat" value="vat" x-model="euIdKind">
                 <label class="form-check-label" for="euid_vat">USt-IdNr. (VAT ID; needed for reverse charge / intra-EU)</label>
               </div>
-              <div class="form-check" x-show="form.no_vat">
-                <input class="form-check-input" type="radio" id="euid_ku" value="ku" x-model="euIdKind">
-                <label class="form-check-label" for="euid_ku">Kleinunternehmer-IdNr. (EU small business scheme)</label>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="euid_ku" value="ku"
+                       x-model="euIdKind" :disabled="!form.no_vat">
+                <label class="form-check-label" for="euid_ku"
+                       :class="{ 'text-body-secondary': !form.no_vat }">
+                  Kleinunternehmer-IdNr. (EU small business scheme)
+                  <span x-show="!form.no_vat">
+                    - requires the small-business profile ("I do not state
+                    VAT" below)
+                  </span>
+                </label>
               </div>
               <input class="form-control mt-2" type="text" x-show="euIdKind === 'vat'"
                      x-model="form.vat_id" placeholder="e.g. DE123456789">
