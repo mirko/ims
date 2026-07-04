@@ -7,7 +7,7 @@
 {{ invoice.client.country.id }} - {{ invoice.client.country.name }}
 
 
-{% if invoice.cancels %}Cancellation{% else %}Invoice{% endif %} {{ invoice.number }}                     Date: {{ invoice.date_issued }}
+{% if invoice.cancels %}{{ invoice.labels.cancellation }}{% else %}{{ invoice.labels.invoice }}{% endif %} {{ invoice.number }}                     {{ invoice.labels.date }}: {{ invoice.date_issued }}
 
 {{ invoice.salutation }}
 
@@ -20,7 +20,7 @@
   {{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
 {% endfor %}
 -------------------
-  + {{ group.perc }}% VAT      {{ group.vat_abs }} {{ invoice.user.currency }}
+  {{ group.vat_label }}      {{ group.vat_abs }} {{ invoice.user.currency }}
 -------------------
 {% endfor %}
 {% endif %}
@@ -35,15 +35,15 @@
 -------------------
   {{ invoice.amount }} {{ invoice.user.currency }}
 -------------------
-  + {{ invoice.vat_perc }}% VAT      {{ invoice.vat_abs }} {{ invoice.user.currency }}
+  {{ invoice.vat_label }}      {{ invoice.vat_abs }} {{ invoice.user.currency }}
 -------------------
 {% endif %}
 
 ===================
-TOTAL: {{ invoice.amount_gross }} {{ invoice.user.currency }}
+{{ invoice.labels.total }}: {{ invoice.amount_gross }} {{ invoice.user.currency }}
 ===================
 
-Service period: {{ invoice.date_service | join(' - ') }}
+{{ invoice.labels.service_period }}: {{ invoice.date_service | join(' - ') }}
 
 {% if invoice.payment_due %}
 {{ invoice.payment_due.label }}: {{ invoice.payment_due.date }}

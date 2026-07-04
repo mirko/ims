@@ -7,5 +7,11 @@
     "tax_id_label.customer_vat_id": "USt-IdNr. des Leistungsempfängers",
     "vat_notice.small_business": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
     "vat_notice.exempt": "Die Leistung ist umsatzsteuerfrei.",
-    "vat_notice.reverse_charge": "Steuerschuldnerschaft des Leistungsempfängers (Reverse-Charge-Verfahren)."
+    "vat_notice.reverse_charge": "Steuerschuldnerschaft des Leistungsempfängers (Reverse-Charge-Verfahren).",
+    "doc_label.invoice": "Rechnung",
+    "doc_label.cancellation": "Stornorechnung",
+    "doc_label.date": "Datum",
+    "doc_label.total": "GESAMTBETRAG",
+    "doc_label.service_period": "Leistungszeitraum",
+    "doc_label.vat_added": "zzgl. {perc}% USt."
 }

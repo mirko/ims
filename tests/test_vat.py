@@ -371,3 +371,41 @@ def test_gross_equals_net_plus_vat_structurally():
     for item in items:
         expected = item.amount + (item.vat_abs or Decimal("0"))
         assert item.amount_gross == expected
+
+
+def test_template_language_capability(testapp, client_payload):
+    """Templates with fixed wording declare their document languages; the
+    pipeline refuses other invoice locales (a German g-brief rendering an
+    English invoice would produce a mixed-language document). The
+    language-neutral text template serves any locale via catalog labels."""
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+
+    # alice invoices in de_DE: the neutral template renders German labels
+    created = testapp.post_json(
+        "/api/invoices", invoice_payload(client["id"]),
+        headers=api_headers(token), status=201,
+    ).json
+    text = _final_text(created)
+    assert "Rechnung " in text and "GESAMTBETRAG" in text
+
+    # switch the invoice locale to English (not business-year-frozen)
+    body = _current_settings(testapp)
+    body["locale_invoices"] = "en_GB"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    # the German-only g-brief is refused for English documents
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], template_id="bc70dee1"),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "only renders documents in" in res["errors"]["template_id"][0]
+
+    # the neutral template now renders English labels
+    created = testapp.post_json(
+        "/api/invoices", invoice_payload(client["id"]),
+        headers=api_headers(token), status=201,
+    ).json
+    text = _final_text(created)
+    assert "Invoice " in text and "TOTAL" in text

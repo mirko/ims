@@ -538,11 +538,16 @@ document.addEventListener("alpine:init", () => {
         (t) => t.issuer === "any" || (t.issuer === "small_business") === smallBusiness
       );
     },
-    /* only offer templates that declare support for the treatment */
+    /* only offer templates that support the treatment AND the user's
+     * document language (templates with fixed wording declare theirs) */
     get templatesForTreatment() {
-      return this.templates.filter((t) =>
-        ((t.features && t.features.vat_treatments) || []).includes(this.treatment)
-      );
+      const language = (this.user.locale_invoices || "en").split(/[-_]/)[0];
+      return this.templates.filter((t) => {
+        const features = t.features || {};
+        if (!(features.vat_treatments || []).includes(this.treatment)) return false;
+        if (features.languages && !features.languages.includes(language)) return false;
+        return true;
+      });
     },
     get clientMissingVatId() {
       return !!(
