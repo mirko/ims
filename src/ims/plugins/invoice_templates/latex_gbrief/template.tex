@@ -1,0 +1,92 @@
+\documentclass[a4paper,12pt,ngerman]{g-brief}
+\BLOCK{if invoice.draft}
+\usepackage{draftwatermark}
+\SetWatermarkText{DRAFT}
+\SetWatermarkScale{8}
+\SetWatermarkColor[rgb]{0.7,0,0}
+\BLOCK{endif}
+
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage[pass,a4paper]{geometry}
+
+\trennlinien
+
+\RetourAdresse{\VAR{invoice.user.name_full} - \VAR{invoice.user.street} \VAR{invoice.user.house_nr} - \VAR{invoice.user.zip_code} \VAR{invoice.user.city} - \VAR{invoice.user.country.id} (\VAR{invoice.user.country.name})}
+
+\Name{\VAR{invoice.user.name_full}}
+\Strasse{\VAR{invoice.user.street} \VAR{invoice.user.house_nr}}
+\Ort{\VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
+\Land{\VAR{invoice.user.country.name}}
+\Unterschrift{\VAR{invoice.signature}}
+
+\Betreff{\BLOCK{if invoice.cancels}Stornorechnung\BLOCK{else}Rechnung\BLOCK{endif} \hfill \VAR{invoice.number}}
+
+\Datum{\VAR{invoice.date_issued}}
+\Anrede{\VAR{invoice.salutation}}
+\Gruss{\VAR{invoice.valediction}}{1cm}
+
+\Adresse{\VAR{invoice.client.name_full} \\
+    \VAR{invoice.client.street} \VAR{invoice.client.house_nr} \\
+    \VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
+    \VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}}
+
+\begin{document}
+\begin{g-brief}
+\VAR{invoice.body}
+~\\
+\begin{flushright}
+\begin{tabular}{l r c r}
+\BLOCK{if invoice.line_items and not invoice.no_vat}
+\BLOCK{for group in invoice.vat_groups}
+\hline
+\BLOCK{for item in group.lines}
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(exkl. \VAR{group.perc}\% UmSt.)} \\
+\BLOCK{endfor}
+\hline
+zzgl. \VAR{group.perc}\% Umsatzsteuer & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
+\hline
+\BLOCK{if invoice.vat_groups|length > 1}
+~\\
+~\\
+\BLOCK{endif}
+\BLOCK{endfor}
+\BLOCK{endif}
+\BLOCK{if invoice.line_items and invoice.no_vat}
+\hline
+\BLOCK{for item in invoice.line_items}
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
+\BLOCK{endfor}
+\BLOCK{endif}
+\BLOCK{if not invoice.line_items and not invoice.no_vat}
+\hline
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(exkl. \VAR{invoice.vat_perc}\% UmSt.)} \\
+\hline
+zzgl. \VAR{invoice.vat_perc}\% Umsatzsteuer & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
+\hline
+\BLOCK{endif}
+\BLOCK{if not invoice.line_items and invoice.no_vat}
+\hline
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \\
+\BLOCK{endif}
+\hline
+\textbf{Gesamtbetrag} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
+\hline
+\end{tabular}
+\end{flushright}
+~\\
+~\\
+Leistungszeitraum:
+\BLOCK{if invoice.date_service|length == 2}
+\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
+\BLOCK{else}
+\VAR{invoice.date_service[0]}
+\BLOCK{endif}
+~\\
+~\\
+~\\
+\VAR{invoice.footer}
+~\\
+~\\
+\end{g-brief}
+\end{document}

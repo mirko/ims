@@ -1,0 +1,51 @@
+{{ invoice.user.name_full }} - {{ invoice.user.street }} {{ invoice.user.house_nr }} - {{ invoice.user.zip_code }} {{ invoice.user.city }} - {{ invoice.user.country.id }} ({{ invoice.user.country.name }})
+
+
+{{ invoice.client.name_full }}
+{{ invoice.client.street }} {{ invoice.client.house_nr }}
+{{ invoice.client.zip_code }} {{ invoice.client.city }}
+{{ invoice.client.country.id }} - {{ invoice.client.country.name }}
+
+
+{% if invoice.cancels %}Cancellation{% else %}Invoice{% endif %} {{ invoice.number }}                     Date: {{ invoice.date_issued }}
+
+{{ invoice.salutation }}
+
+{{ invoice.body }}
+
+{% if invoice.line_items and not invoice.no_vat %}
+{% for group in invoice.vat_groups %}
+-------------------
+{% for item in group.lines %}
+  {{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
+{% endfor %}
+-------------------
+  + {{ group.perc }}% VAT      {{ group.vat_abs }} {{ invoice.user.currency }}
+-------------------
+{% endfor %}
+{% endif %}
+{% if invoice.line_items and invoice.no_vat %}
+-------------------
+{% for item in invoice.line_items %}
+  {{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
+{% endfor %}
+-------------------
+{% endif %}
+{% if not invoice.line_items and not invoice.no_vat %}
+-------------------
+  {{ invoice.amount }} {{ invoice.user.currency }}
+-------------------
+  + {{ invoice.vat_perc }}% VAT      {{ invoice.vat_abs }} {{ invoice.user.currency }}
+-------------------
+{% endif %}
+
+===================
+TOTAL: {{ invoice.amount_gross }} {{ invoice.user.currency }}
+===================
+
+Service period: {{ invoice.date_service | join(' - ') }}
+
+{{ invoice.footer }}
+
+{{ invoice.valediction }}
+{{ invoice.signature }}
