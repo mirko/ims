@@ -67,6 +67,18 @@ function isoDayBefore(iso) {
   return d.toISOString().slice(0, 10);
 }
 
+/* an ISO date shifted by n days (calendar-safe, UTC arithmetic) */
+function isoAddDays(iso, days) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function isoDay(value) {
   return value ? String(value).slice(0, 10) : "";
 }
@@ -266,6 +278,9 @@ document.addEventListener("alpine:init", () => {
       if (inv.cancels) return { text: "cancellation", cls: "text-bg-danger" };
       if (inv.cancelled) return { text: "cancelled", cls: "text-bg-danger" };
       if (inv.date_cleared) return { text: "paid", cls: "text-bg-success" };
+      if (inv.date_due && isoDay(inv.date_due) < todayIso()) {
+        return { text: "overdue", cls: "text-bg-danger" };
+      }
       return { text: "outstanding", cls: "text-bg-warning" };
     },
   }));
@@ -385,6 +400,7 @@ document.addEventListener("alpine:init", () => {
       client_id: "",
       template_id: "",
       date_issued: new Date().toISOString().slice(0, 10),
+      date_due: "",
       date_service_start: new Date().toISOString().slice(0, 10),
       date_service_end: new Date().toISOString().slice(0, 10),
       salutation: "",
@@ -397,6 +413,7 @@ document.addEventListener("alpine:init", () => {
       amount: "",
     },
     treatment: "standard", // VAT treatment (see refdata.VAT_TREATMENTS)
+    dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
     errors: {},
@@ -440,6 +457,14 @@ document.addEventListener("alpine:init", () => {
           this.alert = parseError(err).message;
         }
       }
+      // Zahlungsziel: prefill from the profile default, follow the issue
+      // date until the user edits the due date manually
+      this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+      this.$watch("inv.date_issued", (value) => {
+        if (!this.dueTouched && value) {
+          this.inv.date_due = isoAddDays(value, this.paymentDays);
+        }
+      });
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
       this.$watch("treatment", () => {
@@ -497,6 +522,10 @@ document.addEventListener("alpine:init", () => {
         this.client &&
         !this.client.vat_id
       );
+    },
+    get paymentDays() {
+      const days = this.user.default_payment_days;
+      return days === null || days === undefined ? 14 : days;
     },
     get minIssueDate() {
       // whichever is later: the last issued invoice or the start of the
@@ -598,6 +627,7 @@ document.addEventListener("alpine:init", () => {
         template_id: this.inv.template_id,
         vat_treatment: this.treatment,
         date_issued: this.inv.date_issued,
+        date_due: this.inv.date_due || null,
         date_service_start: this.inv.date_service_start,
         date_service_end: this.inv.date_service_end,
         salutation: this.inv.salutation,
@@ -817,6 +847,7 @@ document.addEventListener("alpine:init", () => {
         email: u.email || "",
         tax_number: u.tax_number || "",
         vat_id: u.vat_id || "",
+        default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
         currency: u.currency || "",
         vats_id: u.vats_id || "",

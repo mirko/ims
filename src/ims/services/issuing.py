@@ -8,7 +8,7 @@ entanglement. Here the pipeline is explicit and works on detached objects:
     placeholders -> sequence -> number -> render (template plugin) -> final
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select, update
@@ -172,6 +172,7 @@ def build_render_context(
             "businessyear_start": businessyear_start,
             "vat_treatment": invoice.vat_treatment or "standard",
             "date_issued": invoice.date_issued,
+            "date_due": invoice.date_due,
             "date_service_start": invoice.date_service_start,
             "date_service_end": invoice.date_service_end,
             "amount": invoice.amount,
@@ -323,6 +324,19 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
             f"({lo} up to, not including, {hi})"
         )
 
+    # Zahlungsziel: resolve the due date. An explicit date wins; otherwise
+    # the user's default payment term applies. Cancellations state no due
+    # date - there is nothing to pay.
+    if invoice.cancels_id:
+        invoice.date_due = None
+    elif invoice.date_due is None:
+        days = user.default_payment_days if user.default_payment_days is not None else 14
+        invoice.date_due = when + timedelta(days=days)
+    elif invoice.date_due < when:
+        raise InvoiceValidationError(
+            "date_due", "The due date cannot lie before the date of invoice"
+        )
+
     replace_placeholders(invoice, user, client)
     if invoice.items:
         # items are authoritative for the net amount
@@ -358,6 +372,7 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         valediction=invoice.valediction,
         signature=invoice.signature,
         date_issued=utcnow(),
+        date_due=None,  # nothing to pay on a cancellation
         date_service_start=invoice.date_service_start,
         date_service_end=invoice.date_service_end,
         draft=False,

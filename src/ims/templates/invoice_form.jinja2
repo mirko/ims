@@ -51,18 +51,25 @@
           </div>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label">Date of invoice</label>
           <input class="form-control" type="date" x-model="inv.date_issued"
                  :min="minIssueDate" :max="maxIssueDate">
           <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
+          <label class="form-label">Due date</label>
+          <input class="form-control" type="date" x-model="inv.date_due"
+                 :min="inv.date_issued" @change="dueTouched = true">
+          <small class="text-body-secondary">Default: + <span x-text="paymentDays"></span> days</small>
+          <div class="field-error" x-text="(errors.date_due || []).join(', ')"></div>
+        </div>
+        <div class="col-md-3">
           <label class="form-label">Service from</label>
           <input class="form-control" type="date" x-model="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_start || []).join(', ')"></div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label">Service until</label>
           <input class="form-control" type="date" x-model="inv.date_service_end" :min="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>

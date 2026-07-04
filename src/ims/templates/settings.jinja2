@@ -164,6 +164,16 @@
               <div class="field-error" x-text="(errors.vats_id || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
+              <label class="form-label">Payment term (Zahlungsziel, days)</label>
+              <input class="form-control" type="number" min="0" max="365"
+                     x-model.number="form.default_payment_days">
+              <small class="text-body-secondary">
+                Default due date for new invoices: date of invoice + this
+                many days. Can be overridden per invoice.
+              </small>
+              <div class="field-error" x-text="(errors.default_payment_days || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
               <label class="form-label">First day of business year</label>
               <input class="form-control" type="date" x-model="form.date_businessyear_start"
                      :disabled="anchorLocked">

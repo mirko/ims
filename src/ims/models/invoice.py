@@ -83,6 +83,11 @@ class Invoice(Base):
     date_cleared: Mapped[datetime | None] = mapped_column(DateTime)
     date_service_start: Mapped[date | None] = mapped_column(Date)
     date_service_end: Mapped[date | None] = mapped_column(Date)
+    # Zahlungsziel resolved to a concrete date at issue time (explicit
+    # override or date_issued + the user's default_payment_days); stored
+    # per invoice so unpaid-and-due invoices can be filtered later.
+    # Cancellations carry no due date.
+    date_due: Mapped[date | None] = mapped_column(Date)
 
     # rendered source (e.g. LaTeX) and final document (e.g. PDF)
     code: Mapped[str | None] = mapped_column(UnicodeText)

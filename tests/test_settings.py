@@ -18,6 +18,7 @@ def _current_settings(testapp) -> dict:
         "email": user["email"],
         "tax_number": user["tax_number"],
         "vat_id": user["vat_id"],
+        "default_payment_days": user["default_payment_days"],
         "date_businessyear_start": user["date_businessyear_start"],
         "invoice_nr_generator_id": user["invoice_nr_generator_id"],
         "currency": user["currency"],

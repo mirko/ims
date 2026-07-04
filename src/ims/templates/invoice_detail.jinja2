@@ -44,6 +44,12 @@
 
           <dl class="row">
             <dt class="col-6">Issued</dt><dd class="col-6" x-text="fmtDate(inv.date_issued)"></dd>
+            <template x-if="inv.date_due">
+              <div class="row gx-0">
+                <dt class="col-6">Due</dt>
+                <dd class="col-6" x-text="fmtDate(inv.date_due)"></dd>
+              </div>
+            </template>
             <dt class="col-6">Service period</dt>
             <dd class="col-6"><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
             <dt class="col-6">Net</dt><dd class="col-6" x-text="money(inv.amount)"></dd>

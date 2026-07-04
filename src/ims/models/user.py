@@ -52,6 +52,9 @@ class User(Base):
     # number or VAT ID - at least one is required before issuing
     tax_number: Mapped[str | None] = mapped_column(Unicode(32))
     vat_id: Mapped[str | None] = mapped_column(Unicode(32))
+    # Zahlungsziel: default payment term in days; each invoice stores its
+    # resolved due date and may override this
+    default_payment_days: Mapped[int] = mapped_column(SmallInteger, default=14)
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(

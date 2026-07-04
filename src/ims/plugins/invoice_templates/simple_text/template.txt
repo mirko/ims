@@ -45,6 +45,9 @@ TOTAL: {{ invoice.amount_gross }} {{ invoice.user.currency }}
 
 Service period: {{ invoice.date_service | join(' - ') }}
 
+{% if invoice.payment_due_line %}
+{{ invoice.payment_due_line }}
+{% endif %}
 {% if invoice.vat_notice %}
 {{ invoice.vat_notice }}
 {% endif %}

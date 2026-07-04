@@ -52,6 +52,8 @@ class InvoiceSchema(Schema):
     date_service_start = fields.Date(required=True)
     date_service_end = fields.Date(required=True)
     date_cleared = fields.DateTime(allow_none=True)
+    # due date (Zahlungsziel); computed from the user's default when absent
+    date_due = fields.Date(allow_none=True)
     amount = fields.Decimal(places=2, as_string=True, required=True)
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
     vat_treatment = fields.String(
@@ -109,6 +111,7 @@ INVOICE_WRITABLE = (
     "date_service_start",
     "date_service_end",
     "date_cleared",
+    "date_due",
     "amount",
     "vat_perc",
     "vat_treatment",

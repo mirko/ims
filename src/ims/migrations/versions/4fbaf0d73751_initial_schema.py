@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: ef4dd8bfb67a
+Revision ID: 4fbaf0d73751
 Revises: 
-Create Date: 2026-07-04 14:39:11.221919
+Create Date: 2026-07-04 14:51:10.243310
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'ef4dd8bfb67a'
+revision = '4fbaf0d73751'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -39,6 +39,7 @@ def upgrade():
     sa.Column('email', sa.Unicode(length=64), nullable=True),
     sa.Column('tax_number', sa.Unicode(length=32), nullable=True),
     sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
+    sa.Column('default_payment_days', sa.SmallInteger(), nullable=False),
     sa.Column('defaults', sa.JSON(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.Column('date_businessyear_start', sa.Date(), nullable=True),
@@ -92,6 +93,7 @@ def upgrade():
     sa.Column('date_cleared', sa.DateTime(), nullable=True),
     sa.Column('date_service_start', sa.Date(), nullable=True),
     sa.Column('date_service_end', sa.Date(), nullable=True),
+    sa.Column('date_due', sa.Date(), nullable=True),
     sa.Column('code', sa.UnicodeText(), nullable=True),
     sa.Column('final', sa.LargeBinary(), nullable=True),
     sa.Column('draft', sa.Boolean(), nullable=False),

@@ -32,6 +32,11 @@ class UserSchema(Schema):
     tax_number = fields.String(allow_none=True, validate=validate.Length(max=32))
     vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
 
+    # Zahlungsziel default in days (0 = due immediately)
+    default_payment_days = fields.Integer(
+        load_default=14, validate=validate.Range(min=0, max=365)
+    )
+
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
     invoice_nr_pattern_per_client = fields.Boolean(load_default=False)
@@ -106,6 +111,7 @@ USER_WRITABLE = (
     "email",
     "tax_number",
     "vat_id",
+    "default_payment_days",
     "date_businessyear_start",
     "invoice_nr_generator_id",
     "invoice_nr_pattern_per_client",
