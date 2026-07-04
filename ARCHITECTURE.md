@@ -155,6 +155,56 @@ transaction:
 tests/test_numbering.py pins each of these, including a two-thread race
 that asserts distinct, consecutive numbers.
 
+### Business-year arithmetic
+
+Business years may start on any day (`date_businessyear_start` is the
+anchor), so every boundary is an anniversary computation - and anniversary
+arithmetic is where date libraries surprise:
+
+- dateutil's `relativedelta` clamps `Feb 29 + 1 year` to Feb 28
+  (documented behaviour). A window computed as `clamped_start + 1 year`
+  then ends one day *before* the anniversary in the year the leap day
+  returns - empirically: with anchor 2024-02-29, `businessyear_start_for`
+  and the counter window disagreed about 2028-02-28. All boundaries are
+  therefore derived from the anchor via explicit anniversaries
+  (`anchor.replace(year=...)`, falling back to Feb 28 only for legacy
+  Feb 29 anchors), never by adding years to a derived start.
+- New Feb 29 anchors are rejected at input: the day does not exist in
+  three out of four years, and every convention for the missing day is
+  arbitrary. Pick Feb 28 or Mar 1.
+- A property test walks five years day by day over seven anchors
+  (including a legacy leap-day anchor) asserting that every day belongs to
+  exactly one business year and that windows are contiguous.
+- `date_issued` must fall inside the current business year, enforced
+  server-side: the lower bound is a gen1 decision (no issuing into the
+  previous business year), the upper bound protects the counter (an
+  invoice dated into another year would be claimed against the current
+  counter row but counted into a different window by a later lazy
+  initialisation). The lower bound also caps at the anchor, so an anchor
+  set in the future does not open a phantom previous year.
+- The settings freeze (`businessyear_active`) is scoped to effective
+  invoices - neither cancellations nor cancelled - *of the current
+  business year*. gen1 combined an all-time check with the date of the
+  last invoice of any kind, which froze a new year's settings when it
+  contained nothing but the cancellation of an old invoice. Fully
+  cancelling everything issued in the year reopens the settings (gen1's
+  intended repair flow); numbering does not depend on this flag.
+- Frontend date handling: date-only values are parsed as local dates for
+  display (`new Date("YYYY-MM-DD")` is UTC midnight and shows the
+  previous day west of Greenwich), and the business-year-end preview uses
+  UTC accessors throughout. The "new business year" notice compares
+  against the server-computed `date_current_businessyear_start` instead
+  of gen1's calendar-year comparison.
+- Periodics use month arithmetic (`date_first + n * interval` months,
+  always from the anchor date) - month-end clamping applies per period
+  and windows stay contiguous without drift; this matches gen1's
+  documented intent and is left as is.
+- Boundaries are calendar dates against naive-UTC timestamps; user-entered
+  invoice dates are midnight exact, so no timezone shift applies. Only
+  server-generated timestamps (cancellations, periodic runs) near local
+  midnight can land on the neighbouring UTC day - accepted for a
+  self-hosted single-timezone tool.
+
 ## Frontend: replaced
 
 gen1's frontend was a single-page application built on Backbone 1.3 with

@@ -68,6 +68,8 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     invoice.draft = draft
     try:
         issuing.issue(request.dbsession, request.identity, client, invoice)
+    except issuing.OutOfBusinessYearError as exc:
+        return json_error(request, 422, errors={"date_issued": [str(exc)]})
     except PluginError as exc:
         return json_error(request, 412, exception=str(exc))
     except IntegrityError:

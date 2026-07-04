@@ -1,6 +1,5 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 
-from dateutil.relativedelta import relativedelta
 from sqlalchemy import JSON, Boolean, Date, DateTime, SmallInteger, Unicode
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -12,6 +11,17 @@ def utcnow() -> datetime:
     has no timezone-aware type and mixing naive/aware values breaks
     comparisons."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _anniversary(anchor: date, year: int) -> date:
+    """The anchor's anniversary in `year`. Exists for every anchor except
+    Feb 29, which falls back to Feb 28 in non-leap years (new Feb 29
+    anchors are rejected at input; the fallback keeps legacy data
+    deterministic)."""
+    try:
+        return anchor.replace(year=year)
+    except ValueError:  # Feb 29 in a non-leap year
+        return date(year, 2, 28)
 
 
 class User(Base):
@@ -95,34 +105,63 @@ class User(Base):
     def set_up(self) -> bool:
         return all(getattr(self, f) is not None for f in self.SETUP_FIELDS)
 
+    # Business-year arithmetic. All boundaries derive from the anchor
+    # (date_businessyear_start) via explicit anniversaries - never from a
+    # previously derived start and never via relativedelta year addition.
+    # Rationale: dateutil clamps `Feb 29 + 1 year` to Feb 28, and a window
+    # computed from a clamped start ends one day before the anniversary in
+    # the year the leap day returns; start_for() and the counter window
+    # then disagree about that day (verified: anchor 2024-02-29 breaks on
+    # 2028-02-28). Anchoring every anniversary removes the drift. Feb 29
+    # anchors are additionally rejected at input (schemas/user.py); the
+    # clamp below only keeps legacy data deterministic.
+
     def businessyear_start_for(self, day: date) -> date | None:
-        """Start of the business year that contains `day` (handles business
-        years not aligned to calendar years)."""
+        """Start of the business year that contains `day` (business years
+        may start on any day, not just Jan 1)."""
         if not self.date_businessyear_start:
             return None
-        delta_years = relativedelta(day, self.date_businessyear_start).years
-        candidate = self.date_businessyear_start + relativedelta(years=delta_years)
+        candidate = _anniversary(self.date_businessyear_start, day.year)
         if candidate > day:
-            # day lies before this year's anniversary
-            candidate -= relativedelta(years=1)
+            candidate = _anniversary(self.date_businessyear_start, day.year - 1)
         return candidate
+
+    def businessyear_start_after(self, start: date) -> date:
+        """First day of the following business year; the exclusive upper
+        bound of the business year beginning at `start`."""
+        return _anniversary(self.date_businessyear_start, start.year + 1)
 
     @property
     def date_current_businessyear_start(self) -> date | None:
         return self.businessyear_start_for(date.today())
 
     @property
+    def date_next_businessyear_start(self) -> date | None:
+        start = self.date_current_businessyear_start
+        return self.businessyear_start_after(start) if start else None
+
+    @property
     def businessyear_active(self) -> bool:
-        """True once at least one non-cancelled invoice exists in the current
-        business year; critical settings are frozen then."""
-        if not self.last_invoice or not self.date_current_businessyear_start:
+        """True while at least one effective invoice - neither a
+        cancellation nor cancelled - was issued in the CURRENT business
+        year; the business-essential settings are frozen then.
+
+        Scoped to the current year on purpose: gen1 tested "any effective
+        invoice ever" plus "last invoice in the current year", which froze
+        the settings e.g. when the current year contained only the
+        cancellation of a previous year's invoice. Fully cancelling
+        everything issued this year reopens the settings (the gen1 repair
+        flow); numbering integrity does not depend on this flag - the
+        sequence counter keeps counting cancellations and all."""
+        start = self.date_current_businessyear_start
+        if start is None:
             return False
-        any_effective = any(
-            not inv.cancels and not inv.cancelled for inv in self.invoices
-        )
-        if not any_effective or not self.last_invoice.date_issued:
-            return False
-        return (
-            self.last_invoice.date_issued.date()
-            >= self.date_current_businessyear_start
+        lo = datetime.combine(start, time.min)
+        hi = datetime.combine(self.businessyear_start_after(start), time.min)
+        return any(
+            inv.date_issued is not None
+            and lo <= inv.date_issued < hi
+            and not inv.cancels
+            and not inv.cancelled
+            for inv in self.invoices
         )

@@ -11,7 +11,6 @@ entanglement. Here the pipeline is explicit and works on detached objects:
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from dateutil.relativedelta import relativedelta
 from sqlalchemy import func, select, update
 
 from .. import refdata
@@ -43,16 +42,23 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
         setattr(invoice, field, value)
 
 
-def _issued_count_in_window(dbsession, user_id: int, start: date) -> int:
+class OutOfBusinessYearError(Exception):
+    """date_issued falls outside the current business year (reported as a
+    422 validation error by the views)."""
+
+
+def _issued_count_in_window(dbsession, user: User, start: date) -> int:
     """Issued invoices within one business year - only used to initialise
-    the counter row lazily (see InvoiceSequence)."""
+    the counter row lazily (see InvoiceSequence). The window bounds come
+    from the user's anchored anniversaries, the same arithmetic that keys
+    the counter rows - the two must never disagree."""
     lo = datetime.combine(start, time.min)
-    hi = datetime.combine(start + relativedelta(years=1), time.min)
+    hi = datetime.combine(user.businessyear_start_after(start), time.min)
     stmt = (
         select(func.count())
         .select_from(Invoice)
         .where(
-            Invoice.user_id == user_id,
+            Invoice.user_id == user.id,
             Invoice.draft.is_(False),
             Invoice.number.is_not(None),
             Invoice.date_issued >= lo,
@@ -92,7 +98,7 @@ def claim_next_seq(dbsession, user: User) -> int:
         # already present, so pre-counter databases continue seamlessly.
         # A concurrent first claim violates the primary key and surfaces
         # as IntegrityError (handled as 409 by the views).
-        seq = _issued_count_in_window(dbsession, user.id, start) + 1
+        seq = _issued_count_in_window(dbsession, user, start) + 1
         dbsession.add(
             InvoiceSequence(user_id=user.id, businessyear_start=start, last_seq=seq)
         )
@@ -111,7 +117,7 @@ def peek_next_seq(dbsession, user: User) -> int:
         select(InvoiceSequence.last_seq).where(*_sequence_where(user, start))
     ).scalar_one_or_none()
     if last is None:
-        last = _issued_count_in_window(dbsession, user.id, start)
+        last = _issued_count_in_window(dbsession, user, start)
     return last
 
 
@@ -222,6 +228,24 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
     generator = NUMBER_GENERATORS.get(user.invoice_nr_generator_id)
     if generator is None or not is_available(generator, user):
         raise PluginError("No usable invoice number generator configured")
+
+    # date_issued must fall inside the current business year. gen1 decided
+    # (and documented in models.py) that issuing for a previous business
+    # year is denied; the upper bound is new and protects the counter: an
+    # invoice dated into another year would be claimed against the current
+    # counter row but counted into a different window on a later lazy
+    # initialisation - a duplicate-number risk. The lower bound also caps
+    # at the anchor itself, so a business year configured to start in the
+    # future does not open a phantom previous year.
+    start = user.date_current_businessyear_start
+    lo = max(start, user.date_businessyear_start)
+    hi = user.businessyear_start_after(start)
+    when = invoice.date_issued.date() if invoice.date_issued else None
+    if when is None or not (lo <= when < hi):
+        raise OutOfBusinessYearError(
+            f"date_issued must fall within the current business year "
+            f"({lo} up to, not including, {hi})"
+        )
 
     replace_placeholders(invoice, user, client)
     if invoice.items:

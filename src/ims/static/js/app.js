@@ -48,7 +48,23 @@ function money(value) {
 
 function fmtDate(value) {
   if (!value) return "";
-  return new Date(value).toLocaleDateString(uiLocale());
+  const s = String(value);
+  // date-only values must not shift across timezones: new Date("YYYY-MM-DD")
+  // parses as UTC midnight, which displays as the PREVIOUS day anywhere
+  // west of Greenwich - fatal for business-year boundaries
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(uiLocale());
+  }
+  return new Date(s).toLocaleDateString(uiLocale());
+}
+
+/* the day before an ISO date, as an ISO string (calendar-safe) */
+function isoDayBefore(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
 }
 
 function isoDay(value) {
@@ -116,14 +132,13 @@ document.addEventListener("alpine:init", () => {
     fmtDate,
 
     get newBusinessYear() {
+      // a business year has rolled over since the last issued invoice; the
+      // server computes the anchored boundary (gen1 compared calendar
+      // years here, which is wrong for business years not starting Jan 1)
       const u = this.user;
-      if (!u || !u.date_businessyear_start) return false;
-      const start = new Date(u.date_businessyear_start);
-      const nextStart = new Date(start);
-      nextStart.setFullYear(start.getFullYear() + 1);
-      if (nextStart > new Date()) return false;
+      if (!u || !u.date_current_businessyear_start) return false;
       const last = u.last_invoice && u.last_invoice.date_issued;
-      return !last || new Date(last).getFullYear() < new Date().getFullYear();
+      return !!last && isoDay(last) < u.date_current_businessyear_start;
     },
 
     async init() {
@@ -432,8 +447,15 @@ document.addEventListener("alpine:init", () => {
       return this.user.vats || [];
     },
     get minIssueDate() {
+      // whichever is later: the last issued invoice or the start of the
+      // current business year (not the anchor year the business began in)
       const last = this.user.last_invoice && this.user.last_invoice.date_issued;
-      return isoDay(last || this.user.date_businessyear_start);
+      const candidates = [isoDay(last), isoDay(this.user.date_current_businessyear_start)];
+      return candidates.filter(Boolean).sort().pop() || "";
+    },
+    get maxIssueDate() {
+      // the server rejects dates in the next business year; mirror that
+      return isoDayBefore(isoDay(this.user.date_next_businessyear_start));
     },
 
     /* defaults: user overrides template, both per entity (0 org / 1 m / 2 f)
@@ -767,11 +789,14 @@ document.addEventListener("alpine:init", () => {
     },
 
     get businessYearEnd() {
+      // UTC methods throughout: mixing UTC parsing ("YYYY-MM-DD") with
+      // local-time setFullYear/setDate shifts a day west of Greenwich
       if (!this.form.date_businessyear_start) return "";
-      const d = new Date(this.form.date_businessyear_start);
-      d.setFullYear(d.getFullYear() + 1);
-      d.setDate(d.getDate() - 1);
-      return d.toLocaleDateString(uiLocale());
+      const d = new Date(this.form.date_businessyear_start + "T00:00:00Z");
+      if (isNaN(d)) return "";
+      d.setUTCFullYear(d.getUTCFullYear() + 1);
+      d.setUTCDate(d.getUTCDate() - 1);
+      return d.toLocaleDateString(uiLocale(), { timeZone: "UTC" });
     },
 
     guessFromCountry() {
