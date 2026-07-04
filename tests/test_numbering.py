@@ -119,35 +119,22 @@ def test_deleted_last_number_is_reused(testapp, client_payload):
     assert replacement["number"] == f"{YY}-00002"  # reused, no gap
 
 
-def test_counter_initialises_from_pre_counter_data(testapp, db, client_payload):
-    """Databases from before the counter table keep numbering seamlessly:
-    the first claim initialises the row from the invoices present."""
-    token = login(testapp)
-    client_id = _create_client(testapp, token, client_payload)
+def test_number_year_prefix_follows_business_year():
+    """The year part of a number comes from the business year, not the
+    calendar year of the issue date. With a calendar prefix (gen1), any
+    business year not starting Jan 1 collides annually: the Apr-Mar year
+    2025/26 issues 26-00001 in January and the next window issues
+    26-00001 again in May."""
+    from ims.plugins.number_generators import YearBase64Fibonacci, YearPaddedSequence
 
-    def seed(dbsession):
-        alice = dbsession.execute(
-            select(User).where(User.username == "alice")
-        ).scalar_one()
-        dbsession.add(
-            Invoice(
-                user_id=alice.id,
-                client_id=client_id,
-                template_id="3460dc0e",
-                number=f"{YY}-00001",
-                amount=Decimal("10.00"),
-                date_issued=utcnow(),
-                date_service_start=date.today(),
-                date_service_end=date.today(),
-                draft=False,
-            )
-        )
-
-    db(seed)
-    created = testapp.post_json(
-        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
-    ).json
-    assert created["number"] == f"{YY}-00002"
+    ctx = {
+        "invoice": {
+            "businessyear_start": date(2025, 4, 1),
+            "client": {"name_full": "ACME"},
+        }
+    }
+    assert YearPaddedSequence().gen_nr(0, ctx) == "25-00001"
+    assert YearBase64Fibonacci().gen_nr(0, ctx).startswith("25-")
 
 
 def test_invoice_can_only_be_cancelled_once_even_in_a_race(

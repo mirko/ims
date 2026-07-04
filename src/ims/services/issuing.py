@@ -8,10 +8,10 @@ entanglement. Here the pipeline is explicit and works on detached objects:
     placeholders -> sequence -> number -> render (template plugin) -> final
 """
 
-from datetime import date, datetime, time
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 
 from .. import refdata
 from ..models import Client, Invoice, InvoiceItem, InvoiceSequence, Periodic, User
@@ -47,27 +47,6 @@ class OutOfBusinessYearError(Exception):
     422 validation error by the views)."""
 
 
-def _issued_count_in_window(dbsession, user: User, start: date) -> int:
-    """Issued invoices within one business year - only used to initialise
-    the counter row lazily (see InvoiceSequence). The window bounds come
-    from the user's anchored anniversaries, the same arithmetic that keys
-    the counter rows - the two must never disagree."""
-    lo = datetime.combine(start, time.min)
-    hi = datetime.combine(user.businessyear_start_after(start), time.min)
-    stmt = (
-        select(func.count())
-        .select_from(Invoice)
-        .where(
-            Invoice.user_id == user.id,
-            Invoice.draft.is_(False),
-            Invoice.number.is_not(None),
-            Invoice.date_issued >= lo,
-            Invoice.date_issued < hi,
-        )
-    )
-    return dbsession.execute(stmt).scalar_one()
-
-
 def _sequence_where(user: User, start: date):
     return (
         InvoiceSequence.user_id == user.id,
@@ -75,9 +54,9 @@ def _sequence_where(user: User, start: date):
     )
 
 
-def claim_next_seq(dbsession, user: User) -> int:
-    """Atomically reserve the next sequence position for this user's
-    current business year and return the number of invoices issued BEFORE
+def claim_next_seq(dbsession, user: User, start: date) -> int:
+    """Atomically reserve the next sequence position for the business year
+    beginning at `start` and return the number of invoices issued BEFORE
     it (the input number generators expect).
 
     The UPDATE takes the write lock, so concurrent issuers serialize here
@@ -87,38 +66,35 @@ def claim_next_seq(dbsession, user: User) -> int:
     invoice INSERT, a rollback (failed render, validation, crash) returns
     the position: no gaps in the numbering scheme.
     """
-    start = user.date_current_businessyear_start
     result = dbsession.execute(
         update(InvoiceSequence)
         .where(*_sequence_where(user, start))
         .values(last_seq=InvoiceSequence.last_seq + 1)
     )
     if result.rowcount == 0:
-        # first claim in this business year: initialise from the invoices
-        # already present, so pre-counter databases continue seamlessly.
-        # A concurrent first claim violates the primary key and surfaces
-        # as IntegrityError (handled as 409 by the views).
-        seq = _issued_count_in_window(dbsession, user, start) + 1
+        # first claim in this business year. Guaranteed to be position 1:
+        # counter rows are never deleted, every issued invoice claims one,
+        # date_issued is bounded to the claim window, and the anchor is
+        # immutable once invoices exist - so a window without a row cannot
+        # contain invoices. A concurrent first claim violates the primary
+        # key and surfaces as IntegrityError (handled as 409 by the views).
         dbsession.add(
-            InvoiceSequence(user_id=user.id, businessyear_start=start, last_seq=seq)
+            InvoiceSequence(user_id=user.id, businessyear_start=start, last_seq=1)
         )
         dbsession.flush()
-        return seq - 1
+        return 0
     new_last = dbsession.execute(
         select(InvoiceSequence.last_seq).where(*_sequence_where(user, start))
     ).scalar_one()
     return new_last - 1
 
 
-def peek_next_seq(dbsession, user: User) -> int:
+def peek_next_seq(dbsession, user: User, start: date) -> int:
     """Sequence input a preview would get - read-only, claims nothing."""
-    start = user.date_current_businessyear_start
     last = dbsession.execute(
         select(InvoiceSequence.last_seq).where(*_sequence_where(user, start))
     ).scalar_one_or_none()
-    if last is None:
-        last = _issued_count_in_window(dbsession, user, start)
-    return last
+    return last if last is not None else 0
 
 
 def release_last_seq(dbsession, user: User, invoice: Invoice) -> None:
@@ -167,7 +143,9 @@ def _party_context(party) -> dict:
     }
 
 
-def build_render_context(user: User, client: Client, invoice: Invoice) -> dict:
+def build_render_context(
+    user: User, client: Client, invoice: Invoice, businessyear_start: date
+) -> dict:
     """A plain-data snapshot handed to template and number generator
     plugins, so they can never touch ORM objects or the session."""
     user_ctx = _party_context(user)
@@ -177,6 +155,8 @@ def build_render_context(user: User, client: Client, invoice: Invoice) -> dict:
         "invoice": {
             "draft": invoice.draft,
             "number": invoice.number,
+            # number generators derive their year prefix from this
+            "businessyear_start": businessyear_start,
             "date_issued": invoice.date_issued,
             "date_service_start": invoice.date_service_start,
             "date_service_end": invoice.date_service_end,
@@ -255,10 +235,10 @@ def issue(dbsession, user: User, client: Client, invoice: Invoice) -> None:
     # previews must not consume a number; real issuance claims one
     # atomically (and gives it back via rollback if anything below fails)
     if invoice.draft:
-        seq = peek_next_seq(dbsession, user)
+        seq = peek_next_seq(dbsession, user, start)
     else:
-        seq = claim_next_seq(dbsession, user)
-    context = build_render_context(user, client, invoice)
+        seq = claim_next_seq(dbsession, user, start)
+    context = build_render_context(user, client, invoice, start)
     invoice.number = generator.gen_nr(seq, context)
     invoice.nr_generator_id = generator.id
     context["invoice"]["number"] = invoice.number

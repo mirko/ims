@@ -2,7 +2,7 @@ from marshmallow import ValidationError
 from pyramid.view import view_config
 from sqlalchemy import select
 
-from ...models import User
+from ...models import Invoice, User
 from ...plugins import NUMBER_GENERATORS, is_available
 from ...schemas import UserSchema
 from ...schemas.user import USER_WRITABLE
@@ -10,13 +10,13 @@ from ...security import hash_password
 from . import json_error, validation_error
 
 # Settings that define the numbering/taxation of the running business year;
-# frozen once an invoice has been issued in it. gen1 only disabled the form
-# fields client-side.
+# frozen while it contains effective invoices (gen1 only disabled the form
+# fields client-side). The business-year anchor itself is stricter: frozen
+# forever once ANY invoice exists - see update_current.
 FROZEN_WHEN_ACTIVE = (
     "invoice_nr_generator_id",
     "currency",
     "vats_id",
-    "date_businessyear_start",
 )
 
 
@@ -43,13 +43,39 @@ def update_current(request):
             errors={"invoice_nr_generator_id": ["Unknown number generator"]},
         )
 
+    # The business-year anchor is immutable once any invoice exists (even
+    # a cancelled one, since its number lives on): changing the anchor
+    # re-partitions the year windows, and two windows starting in the same
+    # calendar year would restart sequence positions under the same number
+    # prefix - a duplicate that the unique index would turn into an
+    # unresolvable 409 loop. A real-world business-year change is a fiscal
+    # event; model it as a new account if it ever happens.
+    if data["date_businessyear_start"] != user.date_businessyear_start:
+        has_invoice = request.dbsession.execute(
+            select(Invoice.id)
+            .where(Invoice.user_id == user.id, Invoice.draft.is_(False))
+            .limit(1)
+        ).scalar_one_or_none()
+        if has_invoice is not None:
+            return json_error(
+                request,
+                422,
+                errors={
+                    "date_businessyear_start": [
+                        "The business year start cannot be changed once "
+                        "invoices exist"
+                    ]
+                },
+            )
+
     # KNOWN RESIDUAL RACE (accepted): this freeze is a read-then-write
     # check, unlike the numbering itself (see services/issuing.py, which
     # serializes on the invoice_sequences row). If this settings update
     # runs concurrently with the issuance of the FIRST invoice of a
     # business year, businessyear_active can read False here while the
     # invoice commits in parallel, and a frozen field (e.g. the number
-    # generator) changes although the year just became active. Both
+    # generator) changes although the year just became active. The same
+    # window applies to the any-invoice check on the anchor above. Both
     # requests must come from the same account within the same instant;
     # the numbering stays gap-free and duplicate-free either way, because
     # the counter row - not these settings - is the source of truth for
