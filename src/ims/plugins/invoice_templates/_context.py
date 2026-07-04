@@ -105,13 +105,16 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
         if inv["vat_abs"] is not None:
             inv["vat_abs"] = _money(inv["vat_abs"], loc)
 
-    # Zahlungsziel as a ready display line; cancellations have no due date
+    # Zahlungsziel, structured: templates compose label and date
+    # themselves (bold labels, line breaks, own wording - their choice);
+    # None when the invoice deliberately states no due date
     if inv.get("date_due"):
-        due = format_date(inv["date_due"], format="dd.MM.y", locale=loc)
-        pattern = l10n.document_string("payment_due", loc)
-        inv["payment_due_line"] = escape(pattern.format(date=due)) if pattern else ""
+        inv["payment_due"] = {
+            "label": escape(l10n.document_string("payment_due_label", loc)),
+            "date": escape(format_date(inv["date_due"], format="dd.MM.y", locale=loc)),
+        }
     else:
-        inv["payment_due_line"] = ""
+        inv["payment_due"] = None
 
     # legally required statements: the VAT notice for the treatment and
     # the tax identifiers - localized (l10n catalogs, keyed by the invoice

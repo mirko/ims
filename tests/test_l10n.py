@@ -12,10 +12,7 @@ def test_language_catalog_is_used():
         l10n.document_string("tax_id_label.tax_number", Locale.parse("de_DE"))
         == "Steuernummer"
     )
-    assert (
-        l10n.document_string("payment_due", "de")
-        == "Zahlbar bis: {date}"
-    )
+    assert l10n.document_string("payment_due_label", "de") == "Zahlbar bis"
 
 
 def test_unknown_language_falls_back_to_english():

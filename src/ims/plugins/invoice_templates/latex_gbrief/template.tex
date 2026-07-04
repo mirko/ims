@@ -82,10 +82,10 @@ Leistungszeitraum:
 \BLOCK{else}
 \VAR{invoice.date_service[0]}
 \BLOCK{endif}
-\BLOCK{if invoice.payment_due_line}
+\BLOCK{if invoice.payment_due}
 ~\\
 ~\\
-\VAR{invoice.payment_due_line}
+\VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
 \BLOCK{endif}
 \BLOCK{if invoice.vat_notice}
 ~\\

@@ -196,7 +196,7 @@ translation; lookup falls back full locale -> language -> English, so
 adding a language means adding a file. At render time the strings are
 selected by the user's invoice locale, escaped by the active renderer,
 and handed to templates as ready strings (`invoice.vat_notice`,
-`invoice.tax_lines`, `invoice.payment_due_line`). A template's obligation
+`invoice.tax_ids`, `invoice.payment_due`). A template's obligation
 shrinks to printing them - which its `features` declare and the pipeline
 verifies.
 
@@ -208,7 +208,7 @@ Enforcement (fail before a number is claimed, never render incompletely):
 - Recipient requirements: `reverse_charge` refuses to issue unless both
   the issuer's and the client's VAT ID exist; both are printed.
 - Identification: every invoice needs the issuer's tax number or VAT ID
-  (§ 14 Abs. 4 Nr. 2) - part of `set_up`, printed via `tax_lines`. New
+  (§ 14 Abs. 4 Nr. 2) - part of `set_up`, printed via `tax_ids`. New
   fields: `users.tax_number`, `users.vat_id`, `clients.vat_id` (optional
   on the client until a treatment needs it). Verified against the
   statutes (2026-07): the requirement holds for regular invoices
@@ -264,7 +264,8 @@ payload carries a load-only tri-state `with_due_date` (true = explicit or
 computed date, false = none - supplying a date alongside is a 422
 contradiction, absent = the profile default `default_due_notice`
 decides). `date_due = NULL` is the single representation of "no due
-date"; templates check it (via the ready `payment_due_line`) and omit the
+date"; templates check it (via the structured `invoice.payment_due`,
+`{label, date}`) and omit the
 notice, and such invoices can never become overdue.
 
 ### Business-year arithmetic
