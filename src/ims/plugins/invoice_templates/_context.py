@@ -13,7 +13,7 @@ from babel import Locale
 from babel.dates import format_date
 from babel.numbers import format_decimal
 
-from ... import refdata
+from ... import l10n
 
 TEXT_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
 PARTY_FIELDS = (
@@ -29,28 +29,24 @@ PARTY_FIELDS = (
 )
 
 
-def _tax_lines(inv: dict, language: str) -> list[str]:
+def _tax_lines(inv: dict, loc) -> list[str]:
     """The party tax identifiers the invoice must state, as display lines.
     Every invoice carries the issuer's VAT ID or tax number (§ 14 Abs. 4
-    Nr. 2 UStG); reverse charge additionally names both parties' VAT IDs."""
-    de = language == "de"
+    Nr. 2 UStG); reverse charge additionally names both parties' VAT IDs.
+    All wording comes from the l10n catalogs for the invoice locale."""
+
+    def line(key: str, value: str) -> str:
+        return l10n.document_string(key, loc).format(value=value)
+
     lines = []
     if inv["vat_treatment"] == "reverse_charge":
-        lines.append(
-            ("USt-IdNr. des Leistenden: " if de else "Supplier VAT ID: ")
-            + inv["user"]["vat_id"]
-        )
-        lines.append(
-            ("USt-IdNr. des Leistungsempfängers: " if de else "Customer VAT ID: ")
-            + inv["client"]["vat_id"]
-        )
+        lines.append(line("tax_line.supplier_vat_id", inv["user"]["vat_id"]))
+        lines.append(line("tax_line.customer_vat_id", inv["client"]["vat_id"]))
     elif inv["user"].get("vat_id"):
-        lines.append(("USt-IdNr.: " if de else "VAT ID: ") + inv["user"]["vat_id"])
+        lines.append(line("tax_line.vat_id", inv["user"]["vat_id"]))
     elif inv["user"].get("tax_number"):
-        lines.append(
-            ("Steuernummer: " if de else "Tax number: ") + inv["user"]["tax_number"]
-        )
-    return lines
+        lines.append(line("tax_line.tax_number", inv["user"]["tax_number"]))
+    return [entry for entry in lines if entry]
 
 
 def _money(value, loc):
@@ -131,19 +127,19 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     # Zahlungsziel as a ready display line; cancellations have no due date
     if inv.get("date_due"):
         due = format_date(inv["date_due"], format="dd.MM.y", locale=loc)
-        label = "Zahlbar bis: " if loc.language == "de" else "Payment due by: "
-        inv["payment_due_line"] = escape(label + due)
+        pattern = l10n.document_string("payment_due", loc)
+        inv["payment_due_line"] = escape(pattern.format(date=due)) if pattern else ""
     else:
         inv["payment_due_line"] = ""
 
     # legally required statements: the VAT notice for the treatment and
-    # the tax identifier lines - localized and escaped centrally, so
-    # templates only have to print them (and their features declare that
-    # they do)
+    # the tax identifier lines - localized (l10n catalogs, keyed by the
+    # invoice locale) and escaped centrally, so templates only have to
+    # print them (and their features declare that they do)
     inv["vat_notice"] = escape(
-        refdata.vat_notice(inv["vat_treatment"], loc.language)
+        l10n.document_string(f"vat_notice.{inv['vat_treatment']}", loc)
     )
-    inv["tax_lines"] = [escape(line) for line in _tax_lines(inv, loc.language)]
+    inv["tax_lines"] = [escape(line) for line in _tax_lines(inv, loc)]
 
     for field in TEXT_FIELDS:
         inv[field] = escape(inv[field] or "")

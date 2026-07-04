@@ -1,0 +1,45 @@
+"""Localized strings for rendered documents.
+
+Everything language-specific that appears on an invoice (mandatory VAT
+notices, tax-identifier labels, the due-date line) lives in JSON catalogs
+under data/l10n/<language>.json - not in Python code. Adding a language
+means adding a catalog file; no code changes, no `if language == "de"`
+branches anywhere.
+
+Lookup falls back along the chain full locale -> language -> English
+("de_AT" -> "de" -> "en"), so regional catalogs may override selectively.
+Entries are str.format() patterns (e.g. "Tax number: {value}") so word
+order is up to the translation, not the code.
+"""
+
+import json
+from functools import lru_cache
+from importlib.resources import files
+
+DEFAULT_LANGUAGE = "en"
+
+
+@lru_cache(maxsize=None)
+def _catalog(ident: str) -> dict | None:
+    resource = files("ims.data").joinpath("l10n").joinpath(f"{ident}.json")
+    try:
+        return json.loads(resource.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError):
+        return None
+
+
+def document_string(key: str, locale, default: str = "") -> str:
+    """The catalog entry for `key` in the given locale (a Babel Locale or
+    an identifier string), following the fallback chain."""
+    ident = str(locale)
+    language = ident.replace("-", "_").split("_")[0]
+    chain = [ident]
+    if language != ident:
+        chain.append(language)
+    if DEFAULT_LANGUAGE not in chain:
+        chain.append(DEFAULT_LANGUAGE)
+    for candidate in chain:
+        catalog = _catalog(candidate)
+        if catalog is not None and key in catalog:
+            return catalog[key]
+    return default

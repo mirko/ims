@@ -1,0 +1,42 @@
+"""Document-string catalogs: language files under data/l10n/, looked up
+with a full-locale -> language -> English fallback chain. No language
+checks in code; adding a language means adding a catalog file."""
+
+from babel import Locale
+
+from ims import l10n
+
+
+def test_language_catalog_is_used():
+    assert (
+        l10n.document_string("tax_line.tax_number", Locale.parse("de_DE"))
+        == "Steuernummer: {value}"
+    )
+    assert (
+        l10n.document_string("payment_due", "de")
+        == "Zahlbar bis: {date}"
+    )
+
+
+def test_unknown_language_falls_back_to_english():
+    assert (
+        l10n.document_string("tax_line.vat_id", Locale.parse("fr_FR"))
+        == "VAT ID: {value}"
+    )
+    assert (
+        l10n.document_string("vat_notice.exempt", "nl")
+        == "This supply is exempt from VAT."
+    )
+
+
+def test_regional_variant_falls_back_to_language():
+    # no de_AT.json exists; de.json serves it
+    assert (
+        l10n.document_string("vat_notice.small_business", Locale.parse("de_AT"))
+        == "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."
+    )
+
+
+def test_missing_key_yields_default():
+    assert l10n.document_string("vat_notice.standard", "de") == ""
+    assert l10n.document_string("no_such_key", "de", default="x") == "x"

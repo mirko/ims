@@ -184,11 +184,17 @@ separate invoices.
 
 Where the legal wording lives: the notices are neither template-specific
 nor templating-engine-specific - they are language-specific legal text.
-They live in one reviewed place, `refdata.VAT_TREATMENTS`, are selected by
-the user's invoice locale, escaped by the active renderer, and handed to
-templates as ready strings (`invoice.vat_notice`, `invoice.tax_lines`).
-A template's obligation shrinks to printing them - which its `features`
-declare and the pipeline verifies.
+All document strings (VAT notices, tax-identifier labels, the due-date
+line) live in per-language JSON catalogs under `data/l10n/<language>.json`
+- not in Python code, and with no `if language == "de"` branches anywhere.
+Entries are `str.format()` patterns so word order belongs to the
+translation; lookup falls back full locale -> language -> English, so
+adding a language means adding a file. At render time the strings are
+selected by the user's invoice locale, escaped by the active renderer,
+and handed to templates as ready strings (`invoice.vat_notice`,
+`invoice.tax_lines`, `invoice.payment_due_line`). A template's obligation
+shrinks to printing them - which its `features` declare and the pipeline
+verifies.
 
 Enforcement (fail before a number is claimed, never render incompletely):
 

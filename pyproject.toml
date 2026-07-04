@@ -43,6 +43,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 ims = [
     "data/*.json",
+    "data/l10n/*.json",
     "templates/*.jinja2",
     "static/**/*",
     "plugins/invoice_templates/**/*",
