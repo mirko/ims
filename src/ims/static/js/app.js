@@ -595,7 +595,10 @@ document.addEventListener("alpine:init", () => {
           this.vatIncl = entity > 0; // private person: gross; company: net
         }
       }
-      const locale = (this.user.locale_invoices || "en").split(/[-_]/)[0];
+      // same fallback chain as the l10n catalogs: full locale ("de_DE")
+      // beats language ("de") beats English
+      const fullLocale = (this.user.locale_invoices || "en").replace("-", "_");
+      const language = fullLocale.split("_")[0];
       const tmplDefaults = (this.template && this.template.features && this.template.features.defaults) || {};
       for (const field of ["salutation", "body", "footer", "valediction", "signature"]) {
         let value = null;
@@ -607,9 +610,9 @@ document.addEventListener("alpine:init", () => {
         }
         if (!value) {
           const t = tmplDefaults[field];
+          const list = t && (t[fullLocale] || t[language] || t.en);
           if (typeof t === "string") value = t;
-          else if (t && t[locale]) value = t[locale][entity] || t[locale][0];
-          else if (t && t.en) value = t.en[entity] || t.en[0];
+          else if (list) value = list[entity] || list[0];
         }
         if (!value) continue;
         const current = this.inv[field];
@@ -983,9 +986,10 @@ document.addEventListener("alpine:init", () => {
       const t = this.refdata.invoice_templates.find((x) => x.id === this.form.defaults.template_id);
       const d = t && t.features && t.features.defaults && t.features.defaults[field];
       if (!d) return "";
-      const locale = (this.form.locale_invoices || "en").split(/[-_]/)[0];
-      const list = d[locale] || d.en;
       if (typeof d === "string") return d;
+      // full locale -> language -> en, like the l10n catalogs
+      const fullLocale = (this.form.locale_invoices || "en").replace("-", "_");
+      const list = d[fullLocale] || d[fullLocale.split("_")[0]] || d.en;
       if (!list) return "";
       return list[entity] || list[0] || "";
     },

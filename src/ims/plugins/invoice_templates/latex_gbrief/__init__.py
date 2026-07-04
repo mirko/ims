@@ -25,10 +25,16 @@ _env = Environment(
 )
 
 
+# invoice-locale language -> g-brief class option (the class ships text
+# sets for these); the declared features["languages"] below is exactly
+# this map's key set - the achievable languages are bounded by the class
+GBRIEF_LANGUAGES = {"de": "ngerman", "en": "english"}
+
+
 class LatexGBrief:
     id = "bc70dee1"
     version = "0.2"
-    name = "LaTeX G-Brief (German/Deutsch)"
+    name = "LaTeX G-Brief (letter style, de/en)"
     desc = (
         "Letter-style invoice based on the LaTeX g-brief class: items, "
         "multiple VAT rates, explicit no-VAT, cancellations, drafts with "
@@ -37,11 +43,9 @@ class LatexGBrief:
     output_mime = "application/pdf"
     features = {
         "preview": True,
-        # this template's fixed wording (table labels, subject line) is
-        # German - part of its identity; the pipeline refuses documents
-        # in other invoice locales. Templates without this key use only
-        # context-provided localized strings and serve any language.
-        "languages": ["de"],
+        # bounded by the g-brief class's own text sets (GBRIEF_LANGUAGES);
+        # the pipeline refuses other invoice locales
+        "languages": sorted(GBRIEF_LANGUAGES),
         # which VAT treatments this template can render correctly,
         # including their mandatory notices and tax-ID lines
         "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],
@@ -91,6 +95,11 @@ class LatexGBrief:
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
         prepared = formatted_context(ctx, escape=escape_latex)
+        locale = ctx["invoice"]["user"]["locale_invoices"] or "en"
+        language = locale.replace("-", "_").split("_")[0]
+        prepared["invoice"]["latex_language"] = GBRIEF_LANGUAGES.get(
+            language, "english"
+        )
         try:
             source = _env.get_template("template.tex").render(**prepared)
         except JinjaTemplateError as exc:

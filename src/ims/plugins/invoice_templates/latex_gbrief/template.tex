@@ -1,4 +1,4 @@
-\documentclass[a4paper,12pt,ngerman]{g-brief}
+\documentclass[a4paper,12pt,\VAR{invoice.latex_language}]{g-brief}
 \BLOCK{if invoice.draft}
 \usepackage{draftwatermark}
 \SetWatermarkText{DRAFT}
@@ -20,7 +20,7 @@
 \Land{\VAR{invoice.user.country.name}}
 \Unterschrift{\VAR{invoice.signature}}
 
-\Betreff{\BLOCK{if invoice.cancels}Stornorechnung\BLOCK{else}Rechnung\BLOCK{endif} \hfill \VAR{invoice.number}}
+\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.number}}
 
 \Datum{\VAR{invoice.date_issued}}
 \Anrede{\VAR{invoice.salutation}}
@@ -41,10 +41,10 @@
 \BLOCK{for group in invoice.vat_groups}
 \hline
 \BLOCK{for item in group.lines}
-\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(exkl. \VAR{group.perc}\% UmSt.)} \\
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
 \BLOCK{endfor}
 \hline
-zzgl. \VAR{group.perc}\% Umsatzsteuer & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
+\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
 \hline
 \BLOCK{if invoice.vat_groups|length > 1}
 ~\\
@@ -60,9 +60,9 @@ zzgl. \VAR{group.perc}\% Umsatzsteuer & \VAR{group.vat_abs} & \VAR{invoice.user.
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and not invoice.no_vat}
 \hline
- & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(exkl. \VAR{invoice.vat_perc}\% UmSt.)} \\
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{invoice.vat_excl_hint})} \\
 \hline
-zzgl. \VAR{invoice.vat_perc}\% Umsatzsteuer & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
+\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
 \hline
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and invoice.no_vat}
@@ -70,13 +70,13 @@ zzgl. \VAR{invoice.vat_perc}\% Umsatzsteuer & \VAR{invoice.vat_abs} & \VAR{invoi
  & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \\
 \BLOCK{endif}
 \hline
-\textbf{Gesamtbetrag} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
+\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
 \hline
 \end{tabular}
 \end{flushright}
 ~\\
 ~\\
-Leistungszeitraum:
+\VAR{invoice.labels.service_period}:
 \BLOCK{if invoice.date_service|length == 2}
 \VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
 \BLOCK{else}

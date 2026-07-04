@@ -11,7 +11,8 @@
     "doc_label.invoice": "Invoice",
     "doc_label.cancellation": "Cancellation",
     "doc_label.date": "Date",
-    "doc_label.total": "TOTAL",
+    "doc_label.total": "Total",
     "doc_label.service_period": "Service period",
-    "doc_label.vat_added": "+ {perc}% VAT"
+    "doc_label.vat_added": "+ {perc}% VAT",
+    "doc_label.vat_excluded_hint": "excl. {perc}% VAT"
 }

@@ -324,9 +324,9 @@ declares a treatment in `features.vat_treatments` **must print**:
   (subtracting `rate%` of the gross would be wrong - adding and removing
   VAT are not the same operation mirrored).
 
-Built-in templates: `latex_gbrief` (PDF; German only, see below) and
-`simple_text` (text; language-neutral), both declaring all four
-treatments + multi-rate breakdown.
+Built-in templates: `latex_gbrief` (PDF; de/en, bounded by the g-brief
+class's text sets) and `simple_text` (text; language-neutral), both
+declaring all four treatments + multi-rate breakdown.
 
 ### Where the wording lives
 
