@@ -1,0 +1,236 @@
+{% extends "layout.jinja2" %}
+{% block title %}Settings - IMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9" x-data="settingsPage" x-cloak>
+    <h1 class="h3 mb-4">Settings</h1>
+
+    <div class="alert alert-success" x-show="saved">Settings saved.</div>
+    <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+    <template x-if="user && !user.set_up">
+      <div class="alert alert-info">
+        Welcome! Please complete your profile before issuing invoices.
+      </div>
+    </template>
+
+    <template x-if="refdata && user">
+      <form @submit.prevent="save()">
+        <fieldset class="mb-4">
+          <legend class="h5">Credentials</legend>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Username</label>
+              <input class="form-control" type="text" x-model="form.username" autocomplete="username">
+              <div class="field-error" x-text="(errors.username || []).join(', ')"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">New password</label>
+              <input class="form-control" type="password" x-model="form.password" autocomplete="new-password">
+              <div class="field-error" x-text="(errors.password || []).join(', ')"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Repeat password</label>
+              <input class="form-control" type="password" x-model="form.password_2" autocomplete="new-password">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="mb-4">
+          <legend class="h5">Invoicer address</legend>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Type</label>
+              <select class="form-select" x-model.number="form.entity">
+                <option value="0">Organisation</option>
+                <option value="1">Mr.</option>
+                <option value="2">Mrs.</option>
+              </select>
+            </div>
+            <template x-if="form.entity > 0">
+              <div class="col-md-4">
+                <label class="form-label">First name</label>
+                <input class="form-control" type="text" x-model="form.name_first">
+              </div>
+            </template>
+            <div class="col-md-4">
+              <label class="form-label" x-text="form.entity > 0 ? 'Last name' : 'Name of organisation'"></label>
+              <input class="form-control" type="text" x-model="form.name">
+              <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
+            </div>
+            <div class="col-md-9">
+              <label class="form-label">Street</label>
+              <input class="form-control" type="text" x-model="form.street">
+              <div class="field-error" x-text="(errors.street || []).join(', ')"></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">No.</label>
+              <input class="form-control" type="text" x-model="form.house_nr">
+              <div class="field-error" x-text="(errors.house_nr || []).join(', ')"></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Postal code</label>
+              <input class="form-control" type="text" x-model="form.zip_code">
+              <div class="field-error" x-text="(errors.zip_code || []).join(', ')"></div>
+            </div>
+            <div class="col-md-9">
+              <label class="form-label">City</label>
+              <input class="form-control" type="text" x-model="form.city">
+              <div class="field-error" x-text="(errors.city || []).join(', ')"></div>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Country</label>
+              <select class="form-select" x-model="form.country_id" @change="guessFromCountry()">
+                <template x-for="c in refdata.countries" :key="c.id">
+                  <option :value="c.id" x-text="c.name"></option>
+                </template>
+              </select>
+              <div class="field-error" x-text="(errors.country_id || []).join(', ')"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">E-mail</label>
+              <input class="form-control" type="email" x-model="form.email">
+              <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="mb-4" :disabled="frozen">
+          <legend class="h5">Business essentials</legend>
+          <div class="alert alert-warning" x-show="frozen">
+            An invoice has already been issued in the current business year;
+            these settings are frozen until the next business year starts.
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Invoice number generator</label>
+              <select class="form-select" x-model="form.invoice_nr_generator_id">
+                <option value="">choose...</option>
+                <template x-for="g in refdata.number_generators" :key="g.id">
+                  <option :value="g.id" x-text="g.name"></option>
+                </template>
+              </select>
+              <div class="field-error" x-text="(errors.invoice_nr_generator_id || []).join(', ')"></div>
+              <template x-if="generator">
+                <small class="text-body-secondary">
+                  <span x-text="generator.desc"></span>
+                  <span x-show="generator.examples">
+                    Examples:
+                    <template x-for="ex in generator.examples || []">
+                      <code class="me-2" x-text="ex[0]"></code>
+                    </template>
+                  </span>
+                </small>
+              </template>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Currency</label>
+              <select class="form-select" x-model="form.currency">
+                <option value="">choose...</option>
+                <template x-for="c in refdata.currencies" :key="c.id">
+                  <option :value="c.id" x-text="c.id + ' - ' + c.name"></option>
+                </template>
+              </select>
+              <div class="field-error" x-text="(errors.currency || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">VAT scheme (country)</label>
+              <select class="form-select" x-model="form.vats_id" :disabled="form.no_vat || frozen">
+                <option value="">choose...</option>
+                <template x-for="v in refdata.vat_rates" :key="v.id">
+                  <option :value="v.id" x-text="v.name + ' (' + v.rates.join(', ') + ')'"></option>
+                </template>
+              </select>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="user_no_vat" x-model="form.no_vat">
+                <label class="form-check-label" for="user_no_vat">I do not state VAT</label>
+              </div>
+              <div class="field-error" x-text="(errors.vats_id || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">First day of business year</label>
+              <input class="form-control" type="date" x-model="form.date_businessyear_start">
+              <small class="text-body-secondary">Ends: <span x-text="businessYearEnd"></span></small>
+              <div class="field-error" x-text="(errors.date_businessyear_start || []).join(', ')"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="mb-4">
+          <legend class="h5">Localisation</legend>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Locale for invoices</label>
+              <input class="form-control" type="text" list="locales_list" x-model="form.locale_invoices"
+                     placeholder="e.g. de_DE">
+              <div class="field-error" x-text="(errors.locale_invoices || []).join(', ')"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Locale for the interface (numbers, dates)</label>
+              <input class="form-control" type="text" list="locales_list" x-model="form.locale_interface"
+                     placeholder="e.g. en_GB">
+              <div class="field-error" x-text="(errors.locale_interface || []).join(', ')"></div>
+            </div>
+            <datalist id="locales_list">
+              <template x-for="l in refdata.locales" :key="l.id">
+                <option :value="l.id"></option>
+              </template>
+            </datalist>
+          </div>
+        </fieldset>
+
+        <fieldset class="mb-4">
+          <legend class="h5">Invoice defaults</legend>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Default template</label>
+              <select class="form-select" x-model="form.defaults.template_id">
+                <option value="">none</option>
+                <template x-for="t in refdata.invoice_templates" :key="t.id">
+                  <option :value="t.id" x-text="t.name"></option>
+                </template>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Entered amounts are by default</label>
+              <select class="form-select" x-model.number="form.defaults.vat_incl" :disabled="form.no_vat">
+                <option value="0">depending on client (organisation: net, person: gross)</option>
+                <option value="1">net (VAT excluded)</option>
+                <option value="2">gross (VAT included)</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <p class="mb-1">Default texts (override the template's defaults; 0 = organisation, 1 = Mr., 2 = Mrs.):</p>
+              <small class="text-body-secondary d-block mb-2">
+                Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
+                ::user_name::, ::user_name-first::, ::user_name-full::
+              </small>
+              <template x-for="field in ['salutation', 'body', 'valediction']" :key="field">
+                <div class="row g-2 mb-2">
+                  <template x-for="entity in [0, 1, 2]" :key="entity">
+                    <div class="col-md-4">
+                      <label class="form-label text-capitalize">
+                        <span x-text="field"></span> (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
+                      </label>
+                      <input class="form-control" type="text"
+                             x-model="form.defaults[field][entity]"
+                             :placeholder="templateDefaultsFor(field, entity)">
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <div class="col-md-4">
+                <label class="form-label">Signature</label>
+                <input class="form-control" type="text" x-model="form.defaults.signature"
+                       :placeholder="templateDefaultsFor('signature', 0)">
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary" :disabled="busy">Save settings</button>
+      </form>
+    </template>
+  </div>
+</div>
+{% endblock %}

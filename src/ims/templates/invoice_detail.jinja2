@@ -1,0 +1,88 @@
+{% extends "layout.jinja2" %}
+{% block title %}Invoice - IMS{% endblock %}
+{% block content %}
+<div x-data="invoiceDetailPage({{ invoice_id }})" x-cloak>
+  <div class="alert alert-danger" x-show="error" x-text="error"></div>
+
+  <template x-if="inv">
+    <div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">
+          <span x-text="inv.cancels ? 'Cancellation' : 'Invoice'"></span>
+          <span class="font-monospace" x-text="inv.number"></span>
+        </h1>
+        <div class="btn-group">
+          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">Download</button>
+          <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">Edit as new</a>
+          <button class="btn btn-outline-danger" x-show="!inv.cancels && !inv.cancelled" :disabled="busy" @click="cancel()">Cancel invoice</button>
+          <button class="btn btn-outline-danger" x-show="isLast" :disabled="busy" @click="remove()">Delete</button>
+        </div>
+      </div>
+
+      <div class="alert alert-warning" x-show="inv.cancelled">
+        This invoice was cancelled by
+        <a :href="'/invoices/' + (inv.cancelled ? inv.cancelled.id : '')" x-text="inv.cancelled ? inv.cancelled.number : ''"></a>.
+      </div>
+      <div class="alert alert-warning" x-show="inv.cancels">
+        This is a cancellation of invoice
+        <a :href="'/invoices/' + (inv.cancels ? inv.cancels.id : '')" x-text="inv.cancels ? inv.cancels.number : ''"></a>.
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h5 class="card-title" x-text="inv.client ? inv.client.name_full : ''"></h5>
+              <p class="card-text" x-show="inv.client">
+                <span x-text="inv.client.street + ' ' + inv.client.house_nr"></span><br>
+                <span x-text="inv.client.zip_code + ' ' + inv.client.city"></span><br>
+                <span x-text="inv.client.country ? inv.client.country.name : ''"></span>
+              </p>
+              <a class="btn btn-sm btn-outline-secondary" :href="'/clients/' + inv.client_id">Client</a>
+            </div>
+          </div>
+
+          <dl class="row">
+            <dt class="col-6">Issued</dt><dd class="col-6" x-text="fmtDate(inv.date_issued)"></dd>
+            <dt class="col-6">Service period</dt>
+            <dd class="col-6"><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
+            <dt class="col-6">Net</dt><dd class="col-6" x-text="money(inv.amount)"></dd>
+            <template x-for="line in vatLines">
+              <div class="row gx-0">
+                <dt class="col-6">+ VAT <span x-text="line.perc"></span>%</dt>
+                <dd class="col-6" x-text="money(line.abs)"></dd>
+              </div>
+            </template>
+            <dt class="col-6">Total</dt><dd class="col-6 fw-bold" x-text="money(inv.amount_gross)"></dd>
+            <dt class="col-6">Template</dt><dd class="col-6" x-text="inv.template ? inv.template.name : inv.template_id"></dd>
+          </dl>
+
+          <div class="card">
+            <div class="card-body">
+              <template x-if="!inv.date_cleared">
+                <div>
+                  <label class="form-label" for="clear_date">Mark as paid on</label>
+                  <div class="input-group">
+                    <input class="form-control" type="date" id="clear_date" x-model="clearDate" :min="isoDay(inv.date_issued)">
+                    <button class="btn btn-success" :disabled="busy" @click="markPaid()">Paid</button>
+                  </div>
+                </div>
+              </template>
+              <template x-if="inv.date_cleared">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="text-success">Paid on <span x-text="fmtDate(inv.date_cleared)"></span></span>
+                  <button class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="unmarkPaid()">Undo</button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <iframe x-ref="docframe" class="document-frame" title="invoice document"></iframe>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{# Client form fields; expects an enclosing x-data="clientForm(...)" scope.
+   Shared by the client page and the "new client" section of the invoice
+   form. #}
+<div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <label class="form-label">Type</label>
+    <select class="form-select" x-model.number="client.entity">
+      <option value="0">Organisation</option>
+      <option value="1">Mr.</option>
+      <option value="2">Mrs.</option>
+    </select>
+  </div>
+
+  <template x-if="client.entity > 0">
+    <div class="col-md-6">
+      <label class="form-label">First name</label>
+      <input class="form-control" type="text" x-model="client.name_first">
+      <div class="field-error" x-text="(errors.name_first || []).join(', ')"></div>
+    </div>
+  </template>
+  <div :class="client.entity > 0 ? 'col-md-6' : 'col-12'">
+    <label class="form-label" x-text="client.entity > 0 ? 'Last name' : 'Name of organisation'"></label>
+    <input class="form-control" type="text" x-model="client.name">
+    <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
+  </div>
+
+  <div class="col-md-9">
+    <label class="form-label">Street</label>
+    <input class="form-control" type="text" x-model="client.street">
+    <div class="field-error" x-text="(errors.street || []).join(', ')"></div>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">No.</label>
+    <input class="form-control" type="text" x-model="client.house_nr">
+    <div class="field-error" x-text="(errors.house_nr || []).join(', ')"></div>
+  </div>
+
+  <div class="col-md-3">
+    <label class="form-label">Postal code</label>
+    <input class="form-control" type="text" x-model="client.zip_code">
+    <div class="field-error" x-text="(errors.zip_code || []).join(', ')"></div>
+  </div>
+  <div class="col-md-9">
+    <label class="form-label">City</label>
+    <input class="form-control" type="text" x-model="client.city">
+    <div class="field-error" x-text="(errors.city || []).join(', ')"></div>
+  </div>
+
+  <div class="col-12">
+    <label class="form-label">Country</label>
+    <select class="form-select" x-model="client.country_id">
+      <template x-for="c in countries" :key="c.id">
+        <option :value="c.id" x-text="c.name" :selected="c.id === client.country_id"></option>
+      </template>
+    </select>
+    <div class="field-error" x-text="(errors.country_id || []).join(', ')"></div>
+  </div>
+
+  <div class="col-md-6">
+    <label class="form-label">Phone</label>
+    <input class="form-control" type="text" x-model="client.phone">
+    <div class="field-error" x-text="(errors.phone || []).join(', ')"></div>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label">E-mail</label>
+    <input class="form-control" type="email" x-model="client.email">
+    <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
+  </div>
+
+  <div class="col-12">
+    <label class="form-label">Notes</label>
+    <textarea class="form-control" rows="3" x-model="client.notes"></textarea>
+  </div>
+
+  <div class="col-12">
+    <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Save</button>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+{% extends "layout.jinja2" %}
+{% block title %}Login - IMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-12 col-sm-8 col-md-5 col-lg-4">
+    <h1 class="h3 mb-4 text-center">IMS</h1>
+    {% if failed %}
+    <div class="alert alert-danger">Login failed.</div>
+    {% endif %}
+    <form method="post" action="{{ request.route_url('login') }}">
+      <input type="hidden" name="csrf_token" value="{{ request.session.get_csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" type="text" id="username" name="username" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" name="password" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">Login</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

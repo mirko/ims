@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ request.session.get_csrf_token() }}">
+  <title>{% block title %}IMS{% endblock %}</title>
+  <link rel="stylesheet" href="{{ request.static_url('ims:static/vendor/bootstrap-5.3.8.min.css') }}">
+  <link rel="stylesheet" href="{{ request.static_url('ims:static/css/app.css') }}">
+</head>
+<body>
+{% if bootstrap and bootstrap.user %}
+<nav class="navbar navbar-expand-md bg-dark border-bottom mb-4" data-bs-theme="dark">
+  <div class="container">
+    <a class="navbar-brand" href="{{ request.route_url('dashboard') }}">IMS</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navmain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navmain">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('dashboard') }}">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoices') }}">Invoices</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoice_new') }}">New invoice</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('clients') }}">Clients</a></li>
+      </ul>
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" href="{{ request.route_url('settings') }}">{{ bootstrap.user.name_full or bootstrap.user.username }}</a>
+        </li>
+        <li class="nav-item">
+          <form method="post" action="{{ request.route_url('logout') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ request.session.get_csrf_token() }}">
+            <button type="submit" class="btn btn-link nav-link">Logout</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+{% endif %}
+
+<main class="container pb-5">
+{% block content %}{% endblock %}
+</main>
+
+{# document preview modal, shared by all pages #}
+<div class="modal fade" id="modal_document" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal_document_title"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <iframe id="modal_document_frame" class="w-100 border-0" style="height: 75vh" title="document"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>window.IMS = {{ bootstrap | tojson }};</script>
+<script src="{{ request.static_url('ims:static/vendor/bootstrap-5.3.8.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script src="{{ request.static_url('ims:static/js/app.js') }}"></script>
+<script src="{{ request.static_url('ims:static/vendor/alpinejs-3.15.12.min.js') }}" defer></script>
+</body>
+</html>
