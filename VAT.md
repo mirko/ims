@@ -86,12 +86,28 @@ of goods, export to third countries, OSS/destination-country B2C.
 | `users.ku_id` | KU-IdNr | optional; only storable on small-business profiles (`vats_id` NULL); mutually exclusive with `vat_id` |
 | `clients.vat_id` | recipient's USt-IdNr | optional; required before a reverse-charge invoice can be issued to that client |
 
-The profile stores **at most one EU identifier** (schema-enforced): a
-USt-IdNr wins the resolution anyway and is lawful on § 34a invoices too,
-so storing both would add nothing. A small business holding both simply
-enters the USt-IdNr. With the Steuernummer mandatory, the resolution
-(§ 3.2) always has a lawful fallback; whether the EU identifier fits a
-given treatment is checked at issue time.
+Two of these constraints are **design decisions, not legal
+requirements** - flagged here so nobody mistakes them for law:
+
+- *Mandatory Steuernummer*: the law demands only ONE identifier on each
+  invoice (§ 14 Abs. 4 Nr. 2 - Steuernummer *or* USt-IdNr). IMS requires
+  the Steuernummer in the profile anyway because every German business
+  has one, which guarantees the resolution (§ 3.2) always holds a lawful
+  fallback and spares the user reasoning about which identifier they
+  need. A profile with only a USt-IdNr would be legally sufficient; IMS
+  chooses not to model it.
+- *EU-identifier exclusivity*: a taxpayer may lawfully hold BOTH a
+  USt-IdNr and a KU-IdNr (the EU scheme does not revoke an existing
+  USt-IdNr). IMS stores at most one because the resolution prints the
+  USt-IdNr whenever present - lawful on § 34a invoices too - so a second
+  stored identifier could never appear on any document. A small business
+  holding both simply enters the USt-IdNr. Should a treatment ever
+  *need* the KU-IdNr specifically, this decision must be revisited.
+
+The third constraint IS legal: `ku_id` only on small-business profiles,
+because the EU small business scheme presupposes a § 19-type exemption.
+Whether the stored EU identifier fits a given treatment is checked at
+issue time.
 
 ### 2.3 Issuer type
 
