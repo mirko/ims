@@ -47,6 +47,8 @@ class UserSchema(Schema):
     set_up = fields.Boolean(dump_only=True)
     name_full = fields.String(dump_only=True)
     businessyear_active = fields.Boolean(dump_only=True)
+    date_current_businessyear_start = fields.Date(dump_only=True)
+    date_next_businessyear_start = fields.Date(dump_only=True)
     last_invoice = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
     no_vat = fields.Function(lambda obj: obj.vats_id is None, dump_only=True)
     vats = fields.Function(
@@ -72,6 +74,19 @@ class UserSchema(Schema):
             value = data.get(field)
             if value and refdata.parse_locale(value) is None:
                 raise ValidationError(f"Unknown locale: {value}", field)
+
+    @validates_schema
+    def check_businessyear_anchor(self, data, **kwargs):
+        # A business year anchored on Feb 29 has no anniversary in three
+        # out of four years; every convention for the missing day is
+        # arbitrary and drifts somewhere. Refuse the anchor instead.
+        start = data.get("date_businessyear_start")
+        if start and start.month == 2 and start.day == 29:
+            raise ValidationError(
+                "A business year cannot start on Feb 29 (the day does not "
+                "exist in most years); pick Feb 28 or Mar 1",
+                "date_businessyear_start",
+            )
 
 
 USER_WRITABLE = (

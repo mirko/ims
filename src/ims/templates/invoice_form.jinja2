@@ -52,7 +52,8 @@
 
         <div class="col-md-4">
           <label class="form-label">Date of invoice</label>
-          <input class="form-control" type="date" x-model="inv.date_issued" :min="minIssueDate">
+          <input class="form-control" type="date" x-model="inv.date_issued"
+                 :min="minIssueDate" :max="maxIssueDate">
           <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
         </div>
         <div class="col-md-4">
