@@ -28,9 +28,15 @@ class UserSchema(Schema):
     )
     email = fields.Email(allow_none=True)
 
-    # issuer tax identifiers; exactly one appears on each invoice,
-    # resolved by treatment (see issuing.resolve_issuer_tax_ids)
-    tax_number = fields.String(allow_none=True, validate=validate.Length(max=32))
+    # Issuer tax identifiers; exactly one appears on each invoice,
+    # resolved by treatment (see issuing.resolve_issuer_tax_ids).
+    # The Steuernummer is mandatory - every German business has one and
+    # it is the universal fallback identifier. At most ONE of the EU
+    # identifiers may be stored (see check_eu_identifier): a USt-IdNr
+    # wins on invoices anyway, so storing both adds nothing.
+    tax_number = fields.String(
+        required=True, validate=validate.Length(min=1, max=32)
+    )
     vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
     ku_id = fields.String(allow_none=True, validate=validate.Length(max=32))
 
@@ -87,6 +93,22 @@ class UserSchema(Schema):
             value = data.get(field)
             if value and refdata.parse_locale(value) is None:
                 raise ValidationError(f"Unknown locale: {value}", field)
+
+    @validates_schema
+    def check_eu_identifier(self, data, **kwargs):
+        if data.get("vat_id") and data.get("ku_id"):
+            raise ValidationError(
+                "Provide either the USt-IdNr or the KU-IdNr, not both "
+                "(the USt-IdNr would be the one printed on invoices)",
+                "ku_id",
+            )
+        # the EU small business scheme presupposes a § 19-type profile
+        if data.get("ku_id") and data.get("vats_id") is not None:
+            raise ValidationError(
+                "A Kleinunternehmer-IdNr requires the small business "
+                "profile (no VAT scheme configured)",
+                "ku_id",
+            )
 
     @validates_schema
     def check_businessyear_anchor(self, data, **kwargs):
