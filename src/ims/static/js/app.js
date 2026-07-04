@@ -549,6 +549,14 @@ document.addEventListener("alpine:init", () => {
         !this.client.vat_id
       );
     },
+    get isCrossBorder() {
+      return !!(
+        this.client &&
+        this.client.country_id &&
+        this.user.country_id &&
+        this.client.country_id !== this.user.country_id
+      );
+    },
     get paymentDays() {
       const days = this.user.default_payment_days;
       return days === null || days === undefined ? 14 : days;
@@ -710,7 +718,20 @@ document.addEventListener("alpine:init", () => {
     },
 
     save() {
+      // cross-border invoices get the advisory dialog (factors IMS does
+      // not model; the user confirms they verified the treatment) instead
+      // of the plain confirm - the pipeline's hard rules apply either way
+      if (this.isCrossBorder) {
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("modal_crossborder")
+        ).show();
+        return;
+      }
       if (!confirm("Issue this invoice? It will get a final invoice number.")) return;
+      return this.issueConfirmed();
+    },
+
+    issueConfirmed() {
       return this._submit("/api/invoices", async (res) => {
         window.location.href = "/invoices/" + res.id;
       });

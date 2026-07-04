@@ -269,6 +269,21 @@ The treatment travels in the invoice payload as `vat_treatment`;
 reference data (`GET /api/refdata`) exposes `vat_treatments` with the
 flags so the frontend never hardcodes them.
 
+### Cross-border advisory (frontend, not enforcement)
+
+When the selected client's country differs from the issuer's, the invoice
+form shows an inline hint and - at issue time - an advisory dialog
+instead of the plain confirm. It states that the applicable VAT rules
+depend on factors IMS does not model or verify, names example factor
+classes with statute links (goods vs. services and place of supply,
+§ 3a UStG / Art. 44 ff. VAT Directive; B2B reverse charge, § 13b;
+intra-community supply conditions, § 6a; distance sales / OSS threshold,
+§ 3c; export evidence, § 6; special place-of-supply cases), and requires
+the user to confirm they verified the treatment themselves. This is
+deliberately advisory: the pipeline's hard rules run regardless, but
+correctness of a cross-border invoice beyond those basics is explicitly
+the user's responsibility - IMS must never suggest otherwise.
+
 ---
 
 ## 6. Rendering contract (what templates MUST print)

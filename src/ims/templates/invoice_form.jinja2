@@ -28,6 +28,13 @@
               <span x-text="client.zip_code + ' ' + client.city"></span>
             </small>
           </template>
+          <div class="alert alert-warning mt-2 py-2" x-show="isCrossBorder" x-cloak>
+            <small>
+              This client is in another country - cross-border VAT rules
+              may apply. You will be reminded of the details before the
+              invoice is issued.
+            </small>
+          </div>
         </div>
         <div class="col-md-4">
           <label class="form-label">Template</label>
@@ -212,6 +219,79 @@
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()">Preview</button>
             <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Issue invoice</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Advisory dialog for invoices into another jurisdiction. Not
+     enforcement (the pipeline's hard rules ran/will run regardless):
+     cross-border VAT depends on factors this system does not model, and
+     the user must confirm they verified the treatment themselves. #}
+  <div class="modal fade" id="modal_crossborder" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Cross-border invoice - verify the VAT treatment</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>
+            The recipient is located in
+            <strong x-text="client && client.country ? client.country.name : ''"></strong>,
+            a different jurisdiction than yours. Which VAT rules apply to
+            this invoice depends on factors IMS does <strong>not</strong>
+            model or verify - among others:
+          </p>
+          <ul>
+            <li>
+              <strong>Goods or services?</strong> The place-of-supply
+              rules differ fundamentally
+              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__3a.html" target="_blank" rel="noopener">§ 3a UStG</a>,
+              Art. 44 ff. of the
+              <a href="https://eur-lex.europa.eu/eli/dir/2006/112/oj" target="_blank" rel="noopener">EU VAT Directive</a>).
+            </li>
+            <li>
+              <strong>Business or consumer?</strong> B2B services within
+              the EU usually shift the tax to the recipient (reverse
+              charge, <a href="https://www.gesetze-im-internet.de/ustg_1980/__13b.html" target="_blank" rel="noopener">§ 13b UStG</a>);
+              B2C services often remain taxable at your place - with
+              sector exceptions (e.g. digital services).
+            </li>
+            <li>
+              <strong>Intra-community supply of goods?</strong> Tax-free
+              only under the conditions of
+              <a href="https://www.gesetze-im-internet.de/ustg_1980/__6a.html" target="_blank" rel="noopener">§ 6a UStG</a>
+              (validated recipient USt-IdNr, transport evidence, ...).
+            </li>
+            <li>
+              <strong>Distance sales to EU consumers?</strong> Destination-country
+              VAT / One-Stop-Shop above the EU-wide 10&nbsp;000&nbsp;EUR threshold
+              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__3c.html" target="_blank" rel="noopener">§ 3c UStG</a>).
+            </li>
+            <li>
+              <strong>Export to a non-EU country?</strong> Tax-free only
+              with export evidence
+              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__6.html" target="_blank" rel="noopener">§ 6 UStG</a>).
+            </li>
+            <li>
+              <strong>Special cases</strong> - immovable property, events,
+              transport, digital services - carry their own place-of-supply
+              rules.
+            </li>
+          </ul>
+          <p class="mb-0">
+            IMS validates only the basics (identifiers, notices, rate
+            consistency). <strong>Do not rely on this system for the
+            correctness of a cross-border invoice</strong> - verify the
+            treatment for this specific transaction, and consult a tax
+            advisor if unsure.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Back</button>
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                  @click="issueConfirmed()">I have verified this - issue invoice</button>
         </div>
       </div>
     </div>
