@@ -1,3 +1,11 @@
+%% PROVENANCE (IMS): this is a LOCAL FORK of g-brief v4.0.2 (Michael
+%% Lenzen, CTAN), extended with SEPA-era footer fields the official class
+%% never gained: \Mobil, \IBAN, \BIC, \Steuernummer (St.-Nr.).
+%% Upstream latest is v4.0.3 (2019-03-14, https://ctan.org/pkg/g-brief);
+%% its delta over 4.0.2 is packaging/layout trivia and it still lacks
+%% IBAN/BIC - do NOT replace this file with upstream, you would lose the
+%% SEPA fields. Rebase the custom fields onto upstream instead, should
+%% that ever become necessary.
 %%
 %% This is file `g-brief.cls',
 %% generated with the docstrip utility.
