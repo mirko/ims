@@ -90,7 +90,11 @@ LANGS_INTERFACE = [
 ]
 
 
-# VAT treatments. The *reason* VAT is absent decides which notice an
+# VAT treatments - see VAT.md, the single point of truth for the legal
+# basis, flag semantics, enforcement and rendering contract. Update it
+# with any change here.
+#
+# The *reason* VAT is absent decides which notice an
 # invoice must carry (§ 14 Abs. 4 UStG), so it is an explicit enum on the
 # invoice rather than derived from missing rates. One treatment per
 # invoice; genuinely mixed supplies belong on separate invoices.

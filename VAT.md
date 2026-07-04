@@ -1,0 +1,292 @@
+# VAT treatment - single point of truth
+
+This document specifies how IMS handles VAT (Umsatzsteuer) on invoices:
+the legal requirements, the domain model, where each rule is implemented,
+and what overrules what. It is the **authoritative reference for the
+implementation**. Rules:
+
+1. **The law overrules this document.** If a statement here contradicts
+   the cited statutes, the statute wins and this document must be fixed.
+2. **This document overrules the code.** If the code behaves differently
+   from this document, one of the two has a bug - resolve deliberately
+   and update both together.
+3. **Any change to VAT behaviour (code, wording, model, UI) must update
+   this document in the same commit.**
+
+Statutes were verified against <https://www.gesetze-im-internet.de> on
+2026-07-04. The scope is a German issuer; invoices are governed by German
+invoicing law regardless of the recipient's country.
+
+---
+
+## 1. Legal foundations
+
+| Norm | What it says (for this tool) |
+|---|---|
+| [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
+| [§ 19 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) | Kleinunternehmer (small business): no VAT charged at all. Thresholds since 2025: prior-year turnover <= 25 000 EUR and current-year <= 100 000 EUR. A property of the **issuer**, not of an individual invoice. |
+| [§ 34a UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html) | Simplified invoice for § 19 issuers (since 2025). Still requires an issuer identifier: Steuernummer, USt-IdNr **or Kleinunternehmer-IdNr (KU-IdNr)** - the only place the KU-IdNr is a lawful invoice identifier. Requires an explicit statement that the § 19 exemption applies. |
+| [§ 14a UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html) | Cross-border: reverse-charge services into the EU (Abs. 1), intra-community supplies (Abs. 3), triangular transactions (Abs. 7) require **specifically the USt-IdNr of BOTH parties** and (Abs. 1/§ 13b) the notice "Steuerschuldnerschaft des Leistungsempfängers". No identifier fallback exists here. |
+| [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html), § 34 UStDV | Exceptions (small-amount invoices <= 250 EUR, tickets): no identifier/recipient/number required. **IMS never produces these** - it always issues full invoices; stating more than required is always permitted, so IMS enforces the full rules unconditionally. |
+| [§ 139b AO](https://www.gesetze-im-internet.de/ao_1977/__139b.html) | The personal 11-digit "Steuer-ID" (steuerliche Identifikationsnummer) exists for **natural persons only** and is **not** a valid invoice identifier. Do not confuse it with the Finanzamt-issued Steuernummer. A GmbH has no Steuer-ID but always has a Steuernummer. |
+| [§ 139c AO](https://www.gesetze-im-internet.de/ao_1977/__139c.html) | Wirtschafts-Identifikationsnummer (W-IdNr), rolling out since 2024 to all businesses. Currently **not** a § 14 invoice identifier; watch for future changes before adding it. |
+
+Terminology, because it is chronically confused:
+
+- **Steuernummer** - issued by the Finanzamt to every registered business
+  (freelancer, Kleinunternehmer, GmbH alike). Valid invoice identifier.
+- **USt-IdNr** (VAT ID) - issued by the BZSt on request; needed for
+  intra-EU business. Valid invoice identifier. Privacy-preferred over the
+  Steuernummer (which reveals the tax district and is a fraud vector).
+- **KU-IdNr** - EU small business scheme identifier (since 2025). Valid
+  identifier **only** on § 34a small-business invoices.
+- **Steuer-ID / IdNr** - personal, natural persons only, **never valid on
+  invoices**. IMS has no field for it, deliberately.
+
+---
+
+## 2. Domain model
+
+### 2.1 Treatments (the central enum)
+
+Whether and **why** VAT is absent decides the mandatory wording, so it is
+an explicit enum on the invoice (`invoices.vat_treatment`), never derived
+from missing rates. **One treatment per invoice**; genuinely mixed
+supplies (e.g. a taxed and an exempt service) belong on separate
+invoices.
+
+Defined in `src/ims/refdata.py` (`VAT_TREATMENTS`) - machine-readable
+flags only, **no wording** (wording lives in the l10n catalogs, § 4):
+
+| id | with_vat | issuer | requires_vat_ids | legal basis |
+|---|---|---|---|---|
+| `standard` | true | `regular` | false | § 14 Abs. 4 |
+| `small_business` | false | `small_business` | false | § 19 / § 34a |
+| `exempt` | false | `regular` | false | e.g. § 4 UStG, § 14 Abs. 4 Nr. 8 |
+| `reverse_charge` | false | `any` | true | § 13b / § 14a / Art. 196 VAT Directive |
+
+Flag semantics:
+
+- `with_vat` - VAT rates and amounts appear on the invoice.
+- `issuer` - who may use it: `regular` = user has a VAT scheme configured
+  (`users.vats_id` set), `small_business` = user has none
+  (`users.vats_id IS NULL`, the § 19 profile), `any` = both.
+- `requires_vat_ids` - the USt-IdNr of **both** parties must exist and be
+  printed; the identifier chain (§ 3.2) is suspended.
+
+Not yet modeled (extension candidates, see § 8): intra-community supply
+of goods, export to third countries, OSS/destination-country B2C.
+
+### 2.2 Identifier fields
+
+| Field | Meaning | Who has one |
+|---|---|---|
+| `users.tax_number` | Finanzamt Steuernummer | every business |
+| `users.vat_id` | USt-IdNr | on request; required for reverse charge |
+| `users.ku_id` | KU-IdNr | § 19 issuers in the EU scheme only |
+| `clients.vat_id` | recipient's USt-IdNr | optional; required before a reverse-charge invoice can be issued to that client |
+
+`User.set_up` requires at least one of the three issuer identifiers
+(whether the configured one is valid for a given treatment is checked at
+issue time, § 3.2).
+
+### 2.3 Issuer type
+
+`users.vats_id` is the switch: `NULL` = small-business (§ 19) profile
+(the settings page calls it "I do not state VAT"); set = regular profile,
+and it selects the country's rate list (`refdata.vat_rates`) offered for
+items. This field is frozen while the business year contains effective
+invoices (see ARCHITECTURE.md, business essentials freeze).
+
+---
+
+## 3. Enforcement (backend - the authority)
+
+All enforcement lives in `src/ims/services/issuing.py` and runs inside
+`issue()` **before a sequence number is claimed**, so a rejected invoice
+never consumes a number. Violations raise `InvoiceValidationError(field,
+message)` which the API maps to `422 {"errors": {field: [message]}}`.
+The frontend mirrors some rules for UX (§ 5) but is **never** the
+authority.
+
+Check order in `issue()`:
+
+1. `user.set_up` (else `PluginError` -> 412: profile incomplete)
+2. template exists and is available to the user (else 412; the API view
+   pre-checks and answers 422 "unknown template")
+3. number generator exists/available (else 412)
+4. `_check_vat_consistency` (§ 3.1)
+5. `_check_template_capabilities` (§ 3.3)
+6. `resolve_issuer_tax_ids` (§ 3.2)
+7. date window, due date, placeholder substitution, amount from items
+8. claim sequence number, render
+
+### 3.1 Consistency (`_check_vat_consistency`)
+
+- Treatment must exist (schema also validates membership).
+- **Issuer match**: `issuer == "regular"` requires `vats_id` set;
+  `issuer == "small_business"` requires `vats_id` NULL; `any` accepts
+  both.
+- **Rates match the treatment**:
+  - `with_vat` true: every item needs a `vat_perc` (an explicit `0.00`
+    zero rate is allowed; a rate-less item would be a hidden mixed
+    treatment -> 422 on `items`). Without items, the invoice-level
+    `vat_perc` is required.
+  - `with_vat` false: no `vat_perc` anywhere (invoice or items) -> 422
+    on `vat_perc` otherwise.
+- **VAT IDs** (`requires_vat_ids`): `users.vat_id` and `clients.vat_id`
+  must both be set -> 422 on `vat_treatment` naming the missing side.
+
+### 3.2 Identifier resolution (`resolve_issuer_tax_ids`)
+
+**Exactly one issuer identifier appears per invoice** ("oder" in § 14
+Abs. 4 Nr. 2 and § 34a). Resolution order:
+
+1. `requires_vat_ids` treatments: **no choice** - the pair
+   `supplier_vat_id` + `customer_vat_id` (§ 14a). The chain below does
+   not apply.
+2. `vat_id` if set (privacy-preferred).
+3. `ku_id` if set **and** treatment is `small_business` (§ 34a is its
+   only legal basis). For any other treatment the chain skips it.
+4. `tax_number` if set.
+5. Nothing usable -> 422 on `vat_treatment` (e.g. a profile whose only
+   identifier is a KU-IdNr attempting a `standard` invoice).
+
+### 3.3 Template capabilities (`_check_template_capabilities`)
+
+Templates declare `features` (see § 6); declarations are **load-bearing**:
+an invoice a template cannot render correctly is rejected (422 on
+`template_id`), never rendered incompletely. Checked:
+
+- `features.vat_treatments` must contain the invoice's treatment.
+- `features.items` must be truthy if the invoice has items.
+- `features.vat_breakdown_multi_rate` must be true if items carry more
+  than one distinct rate (§ 14 Abs. 4 Nr. 7 requires the per-rate
+  breakdown).
+
+### 3.4 Cancellations and periodics
+
+Cancellations copy `vat_treatment` from the original and re-run the full
+validation at issue time (so e.g. removing a client's VAT ID after a
+reverse-charge invoice makes the *cancellation* fail with 422 - fix the
+client first). Periodic issuance copies the treatment from the template
+invoice and validates likewise.
+
+---
+
+## 4. Wording (l10n catalogs)
+
+All language-specific document strings live in
+`src/ims/data/l10n/<language>.json` - **never in Python code, no
+language conditionals in code**. Lookup (`src/ims/l10n.py`) falls back
+full locale -> language -> English; adding a language = adding a file.
+Selected by the **user's invoice locale** (`users.locale_invoices`),
+escaped by the active renderer (LaTeX escaping for the g-brief template,
+none for plain text).
+
+Keys relevant to VAT:
+
+- `vat_notice.<treatment id>` - the mandatory notice; `standard` has
+  none (key absent -> empty string). Current wording (de): § 19 notice
+  for `small_business`, "Die Leistung ist umsatzsteuerfrei." for
+  `exempt`, "Steuerschuldnerschaft des Leistungsempfängers
+  (Reverse-Charge-Verfahren)." for `reverse_charge`.
+- `tax_id_label.<kind>` - labels for the identifier kinds
+  (`tax_number`, `vat_id`, `ku_id`, `supplier_vat_id`,
+  `customer_vat_id`). Labels only - values are never embedded into
+  catalog strings.
+
+---
+
+## 5. Frontend (mirror, not authority)
+
+`src/ims/static/js/app.js` + `src/ims/templates/invoice_form.jinja2`.
+Everything here is UX convenience; the backend re-checks all of it:
+
+- Treatment `<select>` filtered by issuer type (`availableTreatments`):
+  small-business profiles see `small_business`/`reverse_charge`, regular
+  profiles `standard`/`exempt`/`reverse_charge`. Default: `standard`,
+  or `small_business` when `users.vats_id` is NULL.
+- Template `<select>` filtered by `features.vat_treatments`
+  (`templatesForTreatment`); switching treatment deselects an
+  incompatible template.
+- VAT inputs (rate selects, net/gross entry mode) render only for
+  `with_vat` treatments; switching to a no-VAT treatment clears all
+  rates.
+- A warning appears when the chosen treatment `requires_vat_ids` and the
+  selected client lacks one (`clientMissingVatId`).
+- Settings page: the three identifier fields with the resolution order
+  and the Steuer-ID warning spelled out; VAT scheme select + "I do not
+  state VAT" checkbox (issuer type).
+
+The treatment travels in the invoice payload as `vat_treatment`;
+reference data (`GET /api/refdata`) exposes `vat_treatments` with the
+flags so the frontend never hardcodes them.
+
+---
+
+## 6. Rendering contract (what templates MUST print)
+
+The context builder
+(`src/ims/plugins/invoice_templates/_context.py`) hands templates
+ready-made, locale-correct, renderer-escaped values. A template that
+declares a treatment in `features.vat_treatments` **must print**:
+
+- `invoice.vat_notice` (string, possibly empty) - the mandatory
+  treatment notice.
+- `invoice.tax_ids` - list of `{kind, label, value}`; normally one
+  entry, two for reverse charge. Structured on purpose: templates decide
+  formatting and placement (e.g. `label: value`, footer block,
+  letterhead). Raw fields (`invoice.user.vat_id`, `.tax_number`,
+  `.ku_id`, `invoice.client.vat_id`) are also in the context for full
+  control.
+- Under `standard` with items: the per-rate breakdown
+  (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
+  what `features.vat_breakdown_multi_rate` asserts.
+- Amounts: `invoice.amount` (net), `invoice.amount_gross`,
+  `invoice.vat_abs` (single value or absent), all pre-formatted for the
+  invoice locale (Babel; never `locale.setlocale`).
+
+Built-in templates: `latex_gbrief` (PDF) and `simple_text` (text), both
+declaring all four treatments + multi-rate breakdown.
+
+---
+
+## 7. Invariants (tested)
+
+`tests/test_vat.py`, `tests/test_latex_template.py`, `tests/test_l10n.py`:
+
+- Issuer/treatment mismatches, rate/treatment mismatches, missing VAT
+  IDs, template capability violations -> 422 with the documented field.
+- Rendered documents contain the localized notice and exactly one
+  identifier (or the reverse-charge pair) - asserted on the decoded
+  output, not just the model.
+- KU-IdNr resolution: used on small-business invoices without VAT ID;
+  rejected as sole identifier for `standard`.
+- Zero-rated (`0.00`) items pass under `standard`; rate-less items fail.
+- A validation failure never consumes an invoice number (numbering
+  integrity, see ARCHITECTURE.md).
+
+---
+
+## 8. Extending
+
+**Adding a treatment** (e.g. `intra_community_supply`, `export`):
+
+1. Check the statute; note it in § 1 above.
+2. Add the entry to `refdata.VAT_TREATMENTS` (flags only).
+3. Add `vat_notice.<id>` to every l10n catalog.
+4. Extend `_check_vat_consistency` / `resolve_issuer_tax_ids` if the
+   treatment carries requirements the flags cannot express.
+5. Declare it in the `features.vat_treatments` of templates that can
+   render it.
+6. Add tests (rendered-output assertions included).
+7. **Update this document.**
+
+**Adding a language**: add `data/l10n/<language>.json` with all
+`vat_notice.*` and `tax_id_label.*` keys. Legal wording should be
+reviewed by a competent speaker - these are statements with legal effect.
+
+**Out of scope (deliberate)**: mixed treatments on one invoice,
+Kleinbetragsrechnungen (§ 33 UStDV), OSS/destination-country VAT,
+W-IdNr as identifier (not yet lawful for § 14), non-German issuer law.

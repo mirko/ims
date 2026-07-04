@@ -173,6 +173,10 @@ that asserts distinct, consecutive numbers.
 
 ### VAT treatments
 
+**Authoritative specification: [VAT.md](VAT.md)** - law, model,
+enforcement, rendering contract and extension checklist; keep it updated
+with any VAT-related change. Summary:
+
 Whether and why VAT appears on an invoice is an explicit enum
 (`invoice.vat_treatment`), not something derived from missing rates: the
 *reason* decides which statement the invoice must legally carry
