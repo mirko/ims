@@ -100,6 +100,10 @@ class User(Base):
         return last.date_issued if last else None
 
     # Fields that must be configured before invoices can be issued.
+    # tax_number is among them: every German business has a Finanzamt-
+    # issued Steuernummer, and with it present the identifier resolution
+    # (issuing.resolve_issuer_tax_ids) always has a lawful fallback -
+    # the EU identifiers (vat_id / ku_id) are optional extras.
     SETUP_FIELDS = (
         "name",
         "street",
@@ -109,6 +113,7 @@ class User(Base):
         "country_id",
         "entity",
         "currency",
+        "tax_number",
         "invoice_nr_generator_id",
         "locale_invoices",
         "date_businessyear_start",
@@ -116,12 +121,7 @@ class User(Base):
 
     @property
     def set_up(self) -> bool:
-        if not all(getattr(self, f) is not None for f in self.SETUP_FIELDS):
-            return False
-        # a tax identifier is mandatory on every invoice (§ 14 Abs. 4
-        # UStG / § 34a UStDV); whether the configured one is valid for a
-        # given invoice's treatment is checked at issue time
-        return bool(self.tax_number or self.vat_id or self.ku_id)
+        return all(getattr(self, f) is not None for f in self.SETUP_FIELDS)
 
     # Business-year arithmetic. All boundaries derive from the anchor
     # (date_businessyear_start) via explicit anniversaries - never from a

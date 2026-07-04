@@ -79,16 +79,19 @@ of goods, export to third countries, OSS/destination-country B2C.
 
 ### 2.2 Identifier fields
 
-| Field | Meaning | Who has one |
+| Field | Meaning | Constraints |
 |---|---|---|
-| `users.tax_number` | Finanzamt Steuernummer | every business |
-| `users.vat_id` | USt-IdNr | on request; required for reverse charge |
-| `users.ku_id` | KU-IdNr | § 19 issuers in the EU scheme only |
+| `users.tax_number` | Finanzamt Steuernummer | **mandatory** (every business has one; universal § 14 fallback identifier; part of `set_up`) |
+| `users.vat_id` | USt-IdNr | optional; required for reverse charge; mutually exclusive with `ku_id` |
+| `users.ku_id` | KU-IdNr | optional; only storable on small-business profiles (`vats_id` NULL); mutually exclusive with `vat_id` |
 | `clients.vat_id` | recipient's USt-IdNr | optional; required before a reverse-charge invoice can be issued to that client |
 
-`User.set_up` requires at least one of the three issuer identifiers
-(whether the configured one is valid for a given treatment is checked at
-issue time, § 3.2).
+The profile stores **at most one EU identifier** (schema-enforced): a
+USt-IdNr wins the resolution anyway and is lawful on § 34a invoices too,
+so storing both would add nothing. A small business holding both simply
+enters the USt-IdNr. With the Steuernummer mandatory, the resolution
+(§ 3.2) always has a lawful fallback; whether the EU identifier fits a
+given treatment is checked at issue time.
 
 ### 2.3 Issuer type
 
@@ -215,9 +218,13 @@ Everything here is UX convenience; the backend re-checks all of it:
   rates.
 - A warning appears when the chosen treatment `requires_vat_ids` and the
   selected client lacks one (`clientMissingVatId`).
-- Settings page: the three identifier fields with the resolution order
-  and the Steuer-ID warning spelled out; VAT scheme select + "I do not
-  state VAT" checkbox (issuer type).
+- Settings page: the Steuernummer as a required field (with the
+  personal-Steuer-ID warning), plus an "additional EU identifier" radio
+  (none / USt-IdNr / KU-IdNr) that reveals the matching input; the
+  KU-IdNr option only renders for small-business profiles and deselects
+  itself when the profile switches to a VAT scheme. Only the selected
+  identifier is submitted; VAT scheme select + "I do not state VAT"
+  checkbox (issuer type).
 - **Net/gross entry mode** (`vatIncl`, only under `with_vat`
   treatments): an *interpretation* of the numbers typed into the amount
   fields, never tax logic. Rationale: prices are agreed gross with

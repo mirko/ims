@@ -861,6 +861,9 @@ document.addEventListener("alpine:init", () => {
     refdata: null,
     user: null,
     form: {},
+    // which EU identifier applies: "none" | "vat" | "ku"; only the
+    // selected one is submitted, the backend enforces exclusivity
+    euIdKind: "none",
     errors: {},
     alert: null,
     saved: false,
@@ -904,6 +907,11 @@ document.addEventListener("alpine:init", () => {
           u.defaults || {}
         ),
       };
+      this.euIdKind = u.vat_id ? "vat" : u.ku_id ? "ku" : "none";
+      // the KU-IdNr option only exists for small-business profiles
+      this.$watch("form.no_vat", (noVat) => {
+        if (!noVat && this.euIdKind === "ku") this.euIdKind = "none";
+      });
     },
 
     get frozen() {
@@ -968,8 +976,10 @@ document.addEventListener("alpine:init", () => {
       if (!body.email) body.email = null;
       if (!body.locale_interface) body.locale_interface = null;
       if (!body.tax_number) body.tax_number = null;
-      if (!body.vat_id) body.vat_id = null;
-      if (!body.ku_id) body.ku_id = null;
+      // only the selected EU identifier is submitted (backend enforces
+      // exclusivity; the resolution prefers it over the Steuernummer)
+      body.vat_id = this.euIdKind === "vat" ? body.vat_id || null : null;
+      body.ku_id = this.euIdKind === "ku" ? body.ku_id || null : null;
       try {
         this.user = await api("/api/user", { method: "PUT", body });
         this.saved = true;

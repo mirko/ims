@@ -261,35 +261,65 @@ def test_tax_id_resolution_priority(testapp, client_payload):
     assert "Kleinunternehmer-IdNr.: DE123456789-KU" in _final_text(created)
 
 
-def test_ku_id_alone_is_invalid_for_regular_invoices(testapp, client_payload):
-    """A KU-IdNr is a lawful identifier only under § 34a UStDV (small
-    business); a regular-scheme invoice must not fall back to it."""
+def test_ku_id_requires_small_business_profile(testapp, client_payload):
+    """A KU-IdNr presupposes the EU small business scheme; a regular
+    profile cannot store one, and vat_id/ku_id are mutually exclusive."""
     token = login(testapp)
-    client = _create_client(testapp, token, client_payload)
+
+    # regular profile (vats_id set) with a KU-IdNr: rejected
     body = _current_settings(testapp)
     body["vat_id"] = None
-    body["tax_number"] = None
     body["ku_id"] = "DE123456789-KU"
-    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "ku_id" in res["errors"]
 
-    res = testapp.post_json(
-        "/api/invoices",
-        invoice_payload(client["id"]),  # standard treatment
-        headers=api_headers(token),
-        status=422,
-    ).json
-    assert "vat_treatment" in res["errors"]
+    # both EU identifiers at once: rejected
+    _make_small_business(testapp, token)
+    body = _current_settings(testapp)
+    body["ku_id"] = "DE123456789-KU"  # vat_id still set from the fixture
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "ku_id" in res["errors"]
 
 
-def test_issuing_requires_a_tax_identifier(testapp, client_payload):
+def test_ku_only_resolution_guard_stays_defensive():
+    """The schema makes tax_number mandatory, so a KU-only profile cannot
+    arise through the API - but the pipeline guard must survive direct
+    database states all the same."""
+    import pytest as _pytest
+
+    from ims.models import Client, Invoice, User
+    from ims.services.issuing import InvoiceValidationError, resolve_issuer_tax_ids
+
+    user = User(username="x", password_hash="x", ku_id="DE123456789-KU")
+    invoice = Invoice(vat_treatment="standard")
+    with _pytest.raises(InvoiceValidationError):
+        resolve_issuer_tax_ids(user, Client(name="c"), invoice)
+
+
+def test_tax_number_is_mandatory(testapp):
+    """Every German business has a Finanzamt-issued Steuernummer, so the
+    profile requires it - with it present, the identifier resolution
+    always has a lawful fallback (§ 14 Abs. 4 Nr. 2)."""
     token = login(testapp)
-    client = _create_client(testapp, token, client_payload)
     body = _current_settings(testapp)
     body["tax_number"] = None
-    body["vat_id"] = None
-    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "tax_number" in res["errors"]
 
-    # profile no longer set up (§ 14 Abs. 4 Nr. 2) -> issuing fails cleanly
+
+def test_missing_identifier_fails_at_issue(testapp, db, client_payload):
+    """Directly manipulated database state without any identifier still
+    fails cleanly at issue time (set_up check -> 412), never rendering an
+    invoice that lacks the mandatory identifier."""
+    from sqlalchemy import update
+
+    from ims.models import User
+
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+    db(lambda dbsession: dbsession.execute(
+        update(User).where(User.username == "alice").values(tax_number=None, vat_id=None)
+    ))
     res = testapp.post_json(
         "/api/invoices",
         invoice_payload(client["id"]),
