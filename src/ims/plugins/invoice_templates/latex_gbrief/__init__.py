@@ -4,7 +4,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from jinja2 import TemplateError as JinjaTemplateError
 
 from ... import PluginError
-from ...renderers import escape_latex, latex_to_pdf
+from ...renderers import escape_latex, latex_language, latex_to_pdf
 from .._context import formatted_context
 
 HERE = Path(__file__).parent
@@ -25,10 +25,10 @@ _env = Environment(
 )
 
 
-# invoice-locale language -> g-brief class option (the class ships text
-# sets for these); the declared features["languages"] below is exactly
-# this map's key set - the achievable languages are bounded by the class
-GBRIEF_LANGUAGES = {"de": "ngerman", "en": "english"}
+# languages this template declares: the babel mapping itself is
+# LaTeX-generic (renderers.LATEX_BABEL_LANGUAGES); what is g-brief-specific
+# is which of them the CLASS ships text sets for
+SUPPORTED_LANGUAGES = ["de", "en"]
 
 
 class LatexGBrief:
@@ -43,9 +43,9 @@ class LatexGBrief:
     output_mime = "application/pdf"
     features = {
         "preview": True,
-        # bounded by the g-brief class's own text sets (GBRIEF_LANGUAGES);
-        # the pipeline refuses other invoice locales
-        "languages": sorted(GBRIEF_LANGUAGES),
+        # bounded by the g-brief class's own text sets; the pipeline
+        # refuses other invoice locales
+        "languages": SUPPORTED_LANGUAGES,
         # which VAT treatments this template can render correctly,
         # including their mandatory notices and tax-ID lines
         "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],
@@ -95,10 +95,8 @@ class LatexGBrief:
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
         prepared = formatted_context(ctx, escape=escape_latex)
-        locale = ctx["invoice"]["user"]["locale_invoices"] or "en"
-        language = locale.replace("-", "_").split("_")[0]
-        prepared["invoice"]["latex_language"] = GBRIEF_LANGUAGES.get(
-            language, "english"
+        prepared["invoice"]["latex_language"] = latex_language(
+            ctx["invoice"]["user"]["locale_invoices"]
         )
         try:
             source = _env.get_template("template.tex").render(**prepared)
