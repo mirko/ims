@@ -783,6 +783,11 @@ document.addEventListener("alpine:init", () => {
       return this.user && this.user.businessyear_active;
     },
 
+    get anchorLocked() {
+      // the business-year anchor is immutable once any invoice exists
+      return !!(this.user && this.user.last_invoice);
+    },
+
     get generator() {
       if (!this.refdata) return null;
       return this.refdata.number_generators.find((g) => g.id === this.form.invoice_nr_generator_id) || null;

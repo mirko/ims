@@ -16,9 +16,9 @@ class InvoiceSequence(Base):
     computed; if anything later fails, the rollback reverts counter and
     invoice together - no gaps, no reuse.
 
-    Rows are created lazily on the first claim of a business year,
-    initialised from the invoices already present, so databases from
-    before this table keep their numbering seamlessly.
+    Rows are created lazily on the first claim of a business year and are
+    never deleted; deleting the last invoice decrements last_seq so its
+    position is reused.
     """
 
     __tablename__ = "invoice_sequences"

@@ -14,14 +14,12 @@ def utcnow() -> datetime:
 
 
 def _anniversary(anchor: date, year: int) -> date:
-    """The anchor's anniversary in `year`. Exists for every anchor except
-    Feb 29, which falls back to Feb 28 in non-leap years (new Feb 29
-    anchors are rejected at input; the fallback keeps legacy data
-    deterministic)."""
-    try:
-        return anchor.replace(year=year)
-    except ValueError:  # Feb 29 in a non-leap year
-        return date(year, 2, 28)
+    """The anchor's anniversary in `year`. Exact for every valid anchor:
+    Feb 29 is rejected at input (schemas/user.py), because it has no
+    anniversary in three out of four years; should one reach the database
+    anyway, this raises ValueError rather than silently picking an
+    arbitrary convention for the books."""
+    return anchor.replace(year=year)
 
 
 class User(Base):
@@ -112,9 +110,8 @@ class User(Base):
     # computed from a clamped start ends one day before the anniversary in
     # the year the leap day returns; start_for() and the counter window
     # then disagree about that day (verified: anchor 2024-02-29 breaks on
-    # 2028-02-28). Anchoring every anniversary removes the drift. Feb 29
-    # anchors are additionally rejected at input (schemas/user.py); the
-    # clamp below only keeps legacy data deterministic.
+    # 2028-02-28). Anchoring every anniversary removes the drift; Feb 29
+    # anchors themselves are rejected at input (schemas/user.py).
 
     def businessyear_start_for(self, day: date) -> date | None:
         """Start of the business year that contains `day` (business years

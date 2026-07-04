@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: cb2b73c13118
+Revision ID: 869f5994d783
 Revises: 
-Create Date: 2026-07-04 02:01:14.279260
+Create Date: 2026-07-04 14:04:06.327757
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'cb2b73c13118'
+revision = '869f5994d783'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -62,6 +62,13 @@ def upgrade():
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_clients_user_id_users')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_clients'))
     )
+    op.create_table('invoice_sequences',
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('businessyear_start', sa.Date(), nullable=False),
+    sa.Column('last_seq', sa.Integer(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_invoice_sequences_user_id_users')),
+    sa.PrimaryKeyConstraint('user_id', 'businessyear_start', name=op.f('pk_invoice_sequences'))
+    )
     op.create_table('invoices',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -88,7 +95,8 @@ def upgrade():
     sa.ForeignKeyConstraint(['cancels_id'], ['invoices.id'], name=op.f('fk_invoices_cancels_id_invoices')),
     sa.ForeignKeyConstraint(['client_id'], ['clients.id'], name=op.f('fk_invoices_client_id_clients')),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_invoices_user_id_users')),
-    sa.PrimaryKeyConstraint('id', name=op.f('pk_invoices'))
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_invoices')),
+    sa.UniqueConstraint('cancels_id', name=op.f('uq_invoices_cancels_id'))
     )
     with op.batch_alter_table('invoices', schema=None) as batch_op:
         batch_op.create_index('uq_invoices_user_number', ['user_id', 'number'], unique=True, sqlite_where=sa.text('draft IS 0'))
@@ -127,6 +135,7 @@ def downgrade():
         batch_op.drop_index('uq_invoices_user_number', sqlite_where=sa.text('draft IS 0'))
 
     op.drop_table('invoices')
+    op.drop_table('invoice_sequences')
     op.drop_table('clients')
     op.drop_table('users')
     # ### end Alembic commands ###

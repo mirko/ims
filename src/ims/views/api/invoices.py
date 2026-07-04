@@ -179,6 +179,19 @@ def delete_invoice(request):
     if last is None or last.id != invoice.id:
         # deleting from the middle would corrupt the numbering sequence
         return json_error(request, 409, error="only the last invoice can be deleted")
+    # closed business years are immutable: the freed position of an
+    # old-year invoice could never be reused (only the current year's
+    # counter is ever claimed), leaving a permanent gap in that year's
+    # numbering. gen1 allowed this; gen2 does not.
+    when = invoice.date_issued.date() if invoice.date_issued else None
+    if when is None or request.identity.businessyear_start_for(when) != (
+        request.identity.date_current_businessyear_start
+    ):
+        return json_error(
+            request,
+            409,
+            error="invoices of previous business years cannot be deleted",
+        )
     request.dbsession.delete(invoice)
     # give the position back to the numbering counter: the number of a
     # deleted last invoice is reused, so no gap appears

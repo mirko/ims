@@ -148,8 +148,12 @@
             </div>
             <div class="col-md-6">
               <label class="form-label">First day of business year</label>
-              <input class="form-control" type="date" x-model="form.date_businessyear_start">
-              <small class="text-body-secondary">Ends: <span x-text="businessYearEnd"></span></small>
+              <input class="form-control" type="date" x-model="form.date_businessyear_start"
+                     :disabled="anchorLocked">
+              <small class="text-body-secondary">
+                Ends: <span x-text="businessYearEnd"></span>
+                <span x-show="anchorLocked"> - fixed once invoices exist</span>
+              </small>
               <div class="field-error" x-text="(errors.date_businessyear_start || []).join(', ')"></div>
             </div>
           </div>

@@ -133,14 +133,26 @@ transaction:
     gen2) could not: a generator whose output varies per client would let
     two racing requests consume the same sequence position with
     textually different numbers.
-  - Counter rows are created lazily, initialised from the invoices already
-    present, so pre-counter databases continue seamlessly and no
-    migration backfill is needed.
+  - Counter rows are created lazily on the first claim of a business year
+    and are never deleted. The first claim is provably position 1: every
+    issued invoice claims a row, `date_issued` is bounded to the claim
+    window, and the anchor is immutable once invoices exist - so a window
+    without a row cannot contain invoices.
+- Number generators derive their **year prefix from the business year**
+  (`invoice.businessyear_start` in the plugin context), not from today's
+  calendar year as in gen1. Sequences count per business year, so a
+  calendar prefix collides annually for any business year not starting
+  Jan 1: the Apr-Mar year 2025/26 issues 26-00001 in January, the next
+  window restarts positions and issues 26-00001 again in May - gen1 would
+  have stored the duplicate; under the unique index it would have been an
+  unresolvable 409 loop.
 - Previews read the counter without claiming (`peek`), so they never
   consume a number - and still show the number the invoice would get.
 - Deleting an invoice is only allowed for the most recent one (as in
-  gen1) and now *returns its position to the counter*: the number is
-  reused by the next invoice instead of leaving a gap.
+  gen1) *and only within the current business year* (stricter than gen1:
+  a freed position in a closed year could never be reused, leaving a
+  permanent gap there). The deletion returns the position to the counter,
+  so the number is reused by the next invoice.
 - The partial unique index on issued `(user_id, number)` remains as a
   second line of defence; violations surface as 409, never as a stored
   duplicate.
@@ -167,21 +179,25 @@ arithmetic is where date libraries surprise:
   returns - empirically: with anchor 2024-02-29, `businessyear_start_for`
   and the counter window disagreed about 2028-02-28. All boundaries are
   therefore derived from the anchor via explicit anniversaries
-  (`anchor.replace(year=...)`, falling back to Feb 28 only for legacy
-  Feb 29 anchors), never by adding years to a derived start.
-- New Feb 29 anchors are rejected at input: the day does not exist in
-  three out of four years, and every convention for the missing day is
-  arbitrary. Pick Feb 28 or Mar 1.
-- A property test walks five years day by day over seven anchors
-  (including a legacy leap-day anchor) asserting that every day belongs to
-  exactly one business year and that windows are contiguous.
+  (`anchor.replace(year=...)`), never by adding years to a derived start.
+- Feb 29 anchors are rejected at input: the day does not exist in three
+  out of four years, and every convention for the missing day is
+  arbitrary. Pick Feb 28 or Mar 1. Should one reach the database anyway,
+  the arithmetic raises instead of silently picking a convention.
+- The anchor is **immutable once any invoice exists** (even a fully
+  cancelled one - its number lives on): changing it re-partitions the
+  windows, and two windows starting in the same calendar year would
+  restart sequence positions under the same number prefix. A real
+  business-year change is a fiscal event; model it as a new account.
+- A property test walks five years day by day over six anchors asserting
+  that every day belongs to exactly one business year and that windows
+  are contiguous.
 - `date_issued` must fall inside the current business year, enforced
   server-side: the lower bound is a gen1 decision (no issuing into the
-  previous business year), the upper bound protects the counter (an
-  invoice dated into another year would be claimed against the current
-  counter row but counted into a different window by a later lazy
-  initialisation). The lower bound also caps at the anchor, so an anchor
-  set in the future does not open a phantom previous year.
+  previous business year), the upper bound keeps claim and release keyed
+  to the same counter window (delete gives the position back to the
+  window of `date_issued`). The lower bound also caps at the anchor, so
+  an anchor set in the future does not open a phantom previous year.
 - The settings freeze (`businessyear_active`) is scoped to effective
   invoices - neither cancellations nor cancelled - *of the current
   business year*. gen1 combined an all-time check with the date of the

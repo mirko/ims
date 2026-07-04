@@ -34,7 +34,6 @@ def _user_with_anchor(anchor: date) -> User:
         date(2020, 12, 31),
         date(2023, 2, 28),
         date(2021, 3, 1),
-        date(2024, 2, 29),  # legacy leap-day anchor (new ones are rejected)
     ],
 )
 def test_every_day_belongs_to_exactly_one_business_year(anchor):
@@ -53,17 +52,13 @@ def test_every_day_belongs_to_exactly_one_business_year(anchor):
             prev_start = start
 
 
-def test_leap_day_anchor_clamps_and_recovers():
+def test_leap_day_anchor_fails_loudly():
+    """Feb 29 anchors are rejected at input; should one reach the model
+    anyway (manual database edit), the arithmetic must raise rather than
+    silently pick a convention for the books."""
     user = _user_with_anchor(date(2024, 2, 29))
-    # non-leap years: anniversary falls back to Feb 28
-    assert user.businessyear_start_for(date(2025, 2, 27)) == date(2024, 2, 29)
-    assert user.businessyear_start_for(date(2025, 2, 28)) == date(2025, 2, 28)
-    # the day that was inconsistent under relativedelta arithmetic: 2028 is
-    # a leap year again, so its anniversary is Feb 29 and Feb 28 still
-    # belongs to the year begun 2027-02-28
-    assert user.businessyear_start_for(date(2028, 2, 28)) == date(2027, 2, 28)
-    assert user.businessyear_start_after(date(2027, 2, 28)) == date(2028, 2, 29)
-    assert user.businessyear_start_for(date(2028, 2, 29)) == date(2028, 2, 29)
+    with pytest.raises(ValueError):
+        user.businessyear_start_for(date(2025, 6, 1))
 
 
 def test_feb29_anchor_rejected(testapp):
@@ -168,6 +163,74 @@ def test_cancellation_only_year_does_not_freeze_settings(testapp, db, client_pay
     body = _current_settings(testapp)
     body["currency"] = "USD"
     testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+
+def test_anchor_immutable_once_invoices_exist(testapp, client_payload):
+    """Changing the business-year anchor re-partitions the numbering
+    windows; two windows starting in the same calendar year would restart
+    positions under the same number prefix. Frozen once any invoice
+    exists - even a fully cancelled one, its number lives on."""
+    token = login(testapp)
+
+    # without invoices the anchor is freely changeable
+    body = _current_settings(testapp)
+    body["date_businessyear_start"] = f"{THIS_YEAR}-02-01"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    body["date_businessyear_start"] = f"{THIS_YEAR}-01-01"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+
+    body = _current_settings(testapp)
+    body["date_businessyear_start"] = f"{THIS_YEAR}-02-01"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "date_businessyear_start" in res["errors"]
+
+    # cancelling everything reopens other essentials, but not the anchor
+    testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
+    )
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "date_businessyear_start" in res["errors"]
+
+
+def test_previous_year_invoices_cannot_be_deleted(testapp, db, client_payload):
+    """Closed business years are immutable: deleting an old-year invoice
+    would leave a permanent gap there, because only the current year's
+    counter is ever claimed again. (gen1 allowed deleting the last invoice
+    regardless of its year.)"""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+
+    def seed_old(dbsession):
+        alice = dbsession.execute(
+            select(User).where(User.username == "alice")
+        ).scalar_one()
+        invoice = Invoice(
+            user_id=alice.id,
+            client_id=client_id,
+            template_id="3460dc0e",
+            number="OLD-1",
+            amount=100,
+            date_issued=utcnow().replace(year=THIS_YEAR - 1),
+            draft=False,
+        )
+        dbsession.add(invoice)
+        dbsession.flush()
+        return invoice.id
+
+    old_id = db(seed_old)
+    res = testapp.delete(
+        f"/api/invoices/{old_id}", headers=api_headers(token), status=409
+    ).json
+    assert "previous business years" in res["error"]
 
 
 def test_full_cancellation_reopens_settings(testapp, client_payload):

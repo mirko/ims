@@ -52,7 +52,7 @@ def render_context():
             InvoiceItem(pos=2, desc="Hosting_extra", amount=Decimal("50.00"), vat_perc=Decimal("7.00")),
         ],
     )
-    return build_render_context(user, client, invoice)
+    return build_render_context(user, client, invoice, date(2026, 1, 1))
 
 
 def test_escape_latex():
