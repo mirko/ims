@@ -57,6 +57,11 @@ class User(Base):
     # Kleinunternehmer-Identifikationsnummer (EU small business scheme,
     # since 2025); a lawful invoice identifier only under § 34a UStDV
     ku_id: Mapped[str | None] = mapped_column(Unicode(32))
+    # payment details shown on invoices (optional; SEPA "IBAN-only"
+    # rules make the BIC optional even for cross-border EU payments)
+    bank_name: Mapped[str | None] = mapped_column(Unicode(64))
+    iban: Mapped[str | None] = mapped_column(Unicode(34))
+    bic: Mapped[str | None] = mapped_column(Unicode(11))
     # Zahlungsziel: default payment term in days; each invoice stores its
     # resolved due date and may override this
     default_payment_days: Mapped[int] = mapped_column(SmallInteger, default=14)

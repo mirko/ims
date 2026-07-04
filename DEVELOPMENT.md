@@ -134,6 +134,18 @@ re-learns them:
 - **VAT roadmap**: further treatments (intra-community supply of goods,
   export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
   and W-IdNr watch are recorded in VAT.md.
+- **Bank directory autofill**: bank name/IBAN/BIC are free fields with
+  ISO 13616 mod-97 IBAN validation. There is no free global BIC
+  directory (SWIFT's is commercial); the free official source for
+  Germany is the Bundesbank Bankleitzahlen file (quarterly), from which
+  IBAN -> BLZ -> bank name/BIC can be derived; the `schwifty` library
+  bundles such national registries. A vendored DE dataset (like
+  country-codes.json) enabling autofill-from-IBAN is a candidate
+  follow-up; the checksum validation already catches typos.
+- **scrlttr2 template**: implemented and stashed as
+  `scrlttr2-template.patch` (repo root; restore with `git am`). When
+  re-applying, wire the new bank fields into a `firstfoot` komavar
+  block.
 - **Deployment**: TLS/rate limiting/login throttling belong to the
   reverse proxy; Alpine needs `unsafe-eval` if a CSP is ever added
   (swap to `@alpinejs/csp`); PDF rendering needs latexmk/pdflatex plus

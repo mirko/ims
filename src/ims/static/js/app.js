@@ -925,6 +925,9 @@ document.addEventListener("alpine:init", () => {
         tax_number: u.tax_number || "",
         vat_id: u.vat_id || "",
         ku_id: u.ku_id || "",
+        bank_name: u.bank_name || "",
+        iban: u.iban || "",
+        bic: u.bic || "",
         default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
         default_due_notice: u.default_due_notice !== false,
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
@@ -1013,6 +1016,9 @@ document.addEventListener("alpine:init", () => {
       // exclusivity; the resolution prefers it over the Steuernummer)
       body.vat_id = this.euIdKind === "vat" ? body.vat_id || null : null;
       body.ku_id = this.euIdKind === "ku" ? body.ku_id || null : null;
+      if (!body.bank_name) body.bank_name = null;
+      if (!body.iban) body.iban = null;
+      if (!body.bic) body.bic = null;
       try {
         this.user = await api("/api/user", { method: "PUT", body });
         this.saved = true;
