@@ -234,15 +234,17 @@ Everything here is UX convenience; the backend re-checks all of it:
   rates.
 - A warning appears when the chosen treatment `requires_vat_ids` and the
   selected client lacks one (`clientMissingVatId`).
-- Settings page: the Steuernummer as a required field (with the
-  personal-Steuer-ID warning), plus an "additional EU identifier" radio
-  (none / USt-IdNr / KU-IdNr) that reveals the matching input; the
-  KU-IdNr option is visible but disabled for regular profiles, stating
-  that it requires the small-business profile (hiding it entirely proved
-  confusing), and deselects itself when the profile switches to a VAT
-  scheme. Only the selected
-  identifier is submitted; VAT scheme select + "I do not state VAT"
-  checkbox (issuer type).
+- Settings page, "Taxation" fieldset - ordered so the decision flows
+  top-down: (1) issuer type first (VAT scheme select + "I do not state
+  VAT" checkbox; frozen while the business year is active), because it
+  decides which identifiers even apply; (2) the Steuernummer as a
+  required field (with the personal-Steuer-ID warning); (3) the
+  "additional EU identifier" radio (none / USt-IdNr / KU-IdNr) revealing
+  the matching input. The KU-IdNr option is visible but disabled for
+  regular profiles, stating that it requires the small-business profile
+  (hiding it entirely proved confusing), and deselects itself when the
+  profile switches to a VAT scheme. Only the selected identifier is
+  submitted.
 - **Net/gross entry mode** (`vatIncl`, only under `with_vat`
   treatments): an *interpretation* of the numbers typed into the amount
   fields, never tax logic. Rationale: prices are agreed gross with
