@@ -1,0 +1,99 @@
+from datetime import date
+
+from .conftest import api_headers, invoice_payload, login
+
+
+def _current_settings(testapp) -> dict:
+    user = testapp.get("/api/user", status=200).json
+    return {
+        "username": user["username"],
+        "entity": user["entity"],
+        "name": user["name"],
+        "name_first": user["name_first"],
+        "street": user["street"],
+        "house_nr": user["house_nr"],
+        "zip_code": user["zip_code"],
+        "city": user["city"],
+        "country_id": user["country_id"],
+        "email": user["email"],
+        "date_businessyear_start": user["date_businessyear_start"],
+        "invoice_nr_generator_id": user["invoice_nr_generator_id"],
+        "currency": user["currency"],
+        "vats_id": user["vats_id"],
+        "locale_invoices": user["locale_invoices"],
+        "locale_interface": user["locale_interface"],
+        "defaults": user["defaults"] or {},
+    }
+
+
+def test_update_settings(testapp):
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["city"] = "Potsdam"
+    body["defaults"] = {"template_id": "3460dc0e", "vat_incl": 1}
+    updated = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=200
+    ).json
+    assert updated["city"] == "Potsdam"
+    assert updated["defaults"]["vat_incl"] == 1
+    assert updated["set_up"] is True
+
+
+def test_password_change_validation(testapp):
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["password"] = "new-password-1"
+    body["password_2"] = "different"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "password" in res["errors"]
+
+
+def test_invalid_locale_rejected(testapp):
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["locale_invoices"] = "not_a_locale"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "locale_invoices" in res["errors"]
+
+
+def test_essentials_frozen_in_active_business_year(testapp, client_payload):
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    )
+
+    body = _current_settings(testapp)
+    body["currency"] = "USD"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "currency" in res["errors"]
+
+    # non-frozen fields still work
+    body = _current_settings(testapp)
+    body["city"] = "Frankfurt"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+
+def test_username_uniqueness(testapp):
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["username"] = "bob"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "username" in res["errors"]
+
+
+def test_refdata(testapp):
+    login(testapp)
+    refdata = testapp.get("/api/refdata", status=200).json
+    for key in (
+        "countries",
+        "currencies",
+        "vat_rates",
+        "locales",
+        "number_generators",
+        "invoice_templates",
+    ):
+        assert refdata[key], key
+    assert any(t["id"] == "bc70dee1" for t in refdata["invoice_templates"])
