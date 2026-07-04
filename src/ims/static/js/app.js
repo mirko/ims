@@ -177,14 +177,14 @@ document.addEventListener("alpine:init", () => {
           labels: monthLabels(),
           datasets: [
             {
-              label: "Issued",
+              label: "Issued (net)",
               data: stats.issued,
               borderColor: "rgba(150,60,20,0.8)",
               backgroundColor: "rgba(150,60,20,0.3)",
               fill: true,
             },
             {
-              label: "Paid",
+              label: "Paid (net)",
               data: stats.cleared,
               borderColor: "rgba(0,160,0,0.8)",
               backgroundColor: "rgba(0,160,0,0.3)",
@@ -767,7 +767,7 @@ document.addEventListener("alpine:init", () => {
       new Chart(document.getElementById("client_chart"), {
         type: "doughnut",
         data: {
-          labels: ["Paid", "Outstanding"],
+          labels: ["Paid (net)", "Outstanding (net)"],
           datasets: [
             { data: [paid, outstanding], backgroundColor: ["#5cb85c", "#f0ad4e"] },
           ],

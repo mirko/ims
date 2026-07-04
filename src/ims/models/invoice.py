@@ -157,13 +157,17 @@ class Invoice(Base):
 
     @property
     def amount_gross(self) -> Decimal | None:
+        # ADDITIVE by construction (net + quantized VAT), never an
+        # independent net*(1+r) rounding: the printed invoice states net,
+        # VAT and gross, and those three must sum exactly - two separately
+        # rounded computations are only incidentally consistent.
         if self.amount is None:
             return None
         if self.items:
             total = sum((item.amount_gross for item in self.items), Decimal(0))
             return total.quantize(TWO_PLACES)
         if self.vat_perc:
-            return (self.amount * (1 + self.vat_perc / 100)).quantize(TWO_PLACES)
+            return (self.amount + self.vat_abs).quantize(TWO_PLACES)
         return self.amount
 
 
