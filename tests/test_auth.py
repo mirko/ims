@@ -56,3 +56,34 @@ def test_login_requires_csrf(testapp):
     testapp.post(
         "/login", {"username": "alice", "password": "test-password-123"}, status=400
     )
+
+
+def test_unconfigured_user_cannot_reach_invoice_creation(testapp, client_payload):
+    """The issuing pipeline blocks unconfigured profiles with 412 anyway;
+    the form page must not let them fill everything in first."""
+    from datetime import date
+
+    login(testapp, "newbie")
+    res = testapp.get("/invoices/new", status=302)
+    assert res.location.endswith("/settings")
+
+    # and the API stays the authority: nothing is ever persisted
+    page = testapp.get("/settings", status=200)
+    token = csrf_token_from(page)
+    client = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json
+    today = date.today().isoformat()
+    res = testapp.post_json(
+        "/api/invoices",
+        {
+            "client_id": client["id"], "template_id": "3460dc0e",
+            "vat_treatment": "standard", "date_issued": today,
+            "date_service_start": today, "date_service_end": today,
+            "amount": "100.00", "vat_perc": "19.00", "items": [],
+        },
+        headers=api_headers(token),
+        status=412,
+    ).json
+    assert "not fully configured" in res["exception"]
+    assert testapp.get("/api/invoices", status=200).json["invoices"] == []

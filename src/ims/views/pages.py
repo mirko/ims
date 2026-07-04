@@ -80,6 +80,10 @@ def invoices(request):
 
 @view_config(route_name="invoice_new", renderer="invoice_form.jinja2", permission="view")
 def invoice_new(request):
+    # issuing requires a completed profile (the pipeline enforces it with
+    # 412 anyway); don't let the user fill a whole form first
+    if not request.identity.set_up:
+        return HTTPFound(request.route_url("settings"))
     ctx = _page_context(request)
     ctx["from_invoice_id"] = request.params.get("from")
     return ctx
