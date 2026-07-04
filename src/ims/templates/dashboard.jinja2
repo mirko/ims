@@ -1,0 +1,47 @@
+{% extends "layout.jinja2" %}
+{% block title %}Dashboard - IMS{% endblock %}
+{% block scripts %}
+<script src="{{ request.static_url('ims:static/vendor/chartjs-4.5.1.umd.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div x-data="dashboardPage" x-cloak>
+  <h1 class="h3 mb-4">Welcome, {{ bootstrap.user.name_full or bootstrap.user.username }}</h1>
+
+  <div class="alert alert-danger" x-show="error" x-text="error"></div>
+
+  <template x-if="newBusinessYear">
+    <div class="alert alert-info d-flex justify-content-between align-items-center">
+      <span>A new business year has begun. Please review your settings (number generator, VAT, business year start).</span>
+      <a class="btn btn-sm btn-outline-primary" href="{{ request.route_url('settings') }}">Settings</a>
+    </div>
+  </template>
+
+  <template x-for="p in duePeriodics()" :key="p.id">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Periodic invoice due: <span x-text="p.name"></span></h5>
+        <p class="card-text mb-1">
+          <span x-text="p.template.client ? p.template.client.name_full : ''"></span> -
+          <strong x-text="money(p.template.amount)"></strong>
+        </p>
+        <p class="card-text text-body-secondary">
+          Service period <span x-text="fmtDate(p.date_service_start)"></span> -
+          <span x-text="fmtDate(p.date_service_end)"></span>,
+          due <span x-text="fmtDate(p.date_issue)"></span>
+          (<span x-text="p.pre_post ? 'post' : 'pre'"></span>-billed,
+          every <span x-text="p.interval"></span> month(s), running since <span x-text="fmtDate(p.date_first)"></span>)
+        </p>
+        <button class="btn btn-outline-secondary btn-sm me-2" :disabled="busy" @click="preview(p)">Preview</button>
+        <button class="btn btn-primary btn-sm" :disabled="busy" @click="issue(p)">Issue invoice</button>
+      </div>
+    </div>
+  </template>
+
+  <div class="card">
+    <div class="card-body">
+      <h5 class="card-title">Revenue <span x-text="new Date().getFullYear()"></span></h5>
+      <canvas id="revenue_chart" height="90"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}

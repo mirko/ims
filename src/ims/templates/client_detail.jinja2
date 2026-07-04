@@ -1,0 +1,51 @@
+{% extends "layout.jinja2" %}
+{% block title %}Client - IMS{% endblock %}
+{% block scripts %}
+<script src="{{ request.static_url('ims:static/vendor/chartjs-4.5.1.umd.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div x-data="clientDetailPage({{ client_id }})" x-cloak>
+  <div class="alert alert-danger" x-show="error" x-text="error"></div>
+
+  <template x-if="client">
+    <div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" x-text="client.name_full"></h1>
+        <div class="btn-group">
+          <a class="btn btn-outline-secondary" :href="'/clients/' + client.id + '/edit'">Edit</a>
+          <button class="btn btn-outline-danger" :disabled="busy" @click="remove()">Delete</button>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6">
+          <dl class="row">
+            <dt class="col-4">Address</dt>
+            <dd class="col-8">
+              <span x-text="(client.street || '') + ' ' + (client.house_nr || '')"></span><br>
+              <span x-text="(client.zip_code || '') + ' ' + (client.city || '')"></span><br>
+              <span x-text="client.country ? client.country.name : ''"></span>
+            </dd>
+            <dt class="col-4">Phone</dt><dd class="col-8" x-text="client.phone || '-'"></dd>
+            <dt class="col-4">E-mail</dt><dd class="col-8" x-text="client.email || '-'"></dd>
+            <dt class="col-4">Notes</dt><dd class="col-8 invoice-text" x-text="client.notes || '-'"></dd>
+            <dt class="col-4">Created</dt><dd class="col-8" x-text="fmtDate(client.date_created)"></dd>
+          </dl>
+          <template x-if="summary">
+            <p>
+              <span class="badge fs-6"
+                    :class="summary.outstanding === '0.00' || summary.outstanding === '0' ? 'text-bg-success' : 'text-bg-warning'">
+                <span x-text="money(summary.paid)"></span> paid /
+                <span x-text="money(summary.issued)"></span> issued
+              </span>
+            </p>
+          </template>
+        </div>
+        <div class="col-md-4">
+          <canvas id="client_chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

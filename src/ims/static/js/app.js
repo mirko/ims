@@ -1,0 +1,828 @@
+/* IMS frontend: shared helpers + one Alpine component per page.
+ * No build step; Alpine.js provides the reactivity that backbone.stickit
+ * used to, fetch() talks to the JSON API. */
+
+"use strict";
+
+const IMSUser = () => (window.IMS && window.IMS.user) || null;
+
+function csrfToken() {
+  return document.querySelector('meta[name="csrf-token"]').content;
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ Accept: "application/json" }, opts.headers);
+  if (opts.body !== undefined && typeof opts.body !== "string") {
+    opts.body = JSON.stringify(opts.body);
+    headers["Content-Type"] = "application/json";
+  }
+  if (opts.method && opts.method !== "GET") {
+    headers["X-CSRF-Token"] = csrfToken();
+  }
+  const res = await fetch(path, Object.assign({}, opts, { headers, credentials: "same-origin" }));
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    /* empty body */
+  }
+  if (!res.ok) throw { status: res.status, data };
+  return data;
+}
+
+function uiLocale() {
+  const u = IMSUser();
+  return (u && u.locale_interface) ? u.locale_interface.replace("_", "-") : undefined;
+}
+
+function money(value) {
+  const n = typeof value === "string" ? parseFloat(value) : value;
+  if (n === null || n === undefined || isNaN(n)) return "";
+  const u = IMSUser();
+  try {
+    return n.toLocaleString(uiLocale(), { style: "currency", currency: (u && u.currency) || "EUR" });
+  } catch (e) {
+    return n.toFixed(2);
+  }
+}
+
+function fmtDate(value) {
+  if (!value) return "";
+  return new Date(value).toLocaleDateString(uiLocale());
+}
+
+function isoDay(value) {
+  return value ? String(value).slice(0, 10) : "";
+}
+
+/* {status, data} -> {fields: {name: [msgs]}, message: str|null} */
+function parseError(err) {
+  const out = { fields: {}, message: null };
+  if (!err || !err.status) {
+    out.message = "Network error";
+  } else if (err.status === 422 && err.data && err.data.errors) {
+    out.fields = err.data.errors;
+    out.message = "Please check the highlighted fields.";
+  } else if (err.status === 412 && err.data && err.data.exception) {
+    out.message = "Document rendering failed: " + err.data.exception;
+  } else if (err.data && err.data.error) {
+    out.message = err.data.error;
+  } else {
+    out.message = "Server error (" + err.status + ")";
+  }
+  return out;
+}
+
+function showDocument(title, base64, mime) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
+  document.getElementById("modal_document_title").textContent = title;
+  const frame = document.getElementById("modal_document_frame");
+  if (frame.dataset.blobUrl) URL.revokeObjectURL(frame.dataset.blobUrl);
+  frame.dataset.blobUrl = url;
+  frame.src = url;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modal_document")).show();
+}
+
+function downloadDocument(filename, base64, mime) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function extensionFor(mime) {
+  return { "application/pdf": "pdf", "text/plain": "txt" }[mime] || "bin";
+}
+
+/* month labels localized via Intl, as gen1 did */
+function monthLabels() {
+  return Array.from({ length: 12 }, (_, i) =>
+    new Date(Date.UTC(2000, i, 1)).toLocaleDateString(uiLocale(), { month: "short" })
+  );
+}
+
+document.addEventListener("alpine:init", () => {
+  /* ---------------------------------------------------------- dashboard */
+  Alpine.data("dashboardPage", () => ({
+    user: IMSUser(),
+    periodics: [],
+    error: null,
+    busy: false,
+    money,
+    fmtDate,
+
+    get newBusinessYear() {
+      const u = this.user;
+      if (!u || !u.date_businessyear_start) return false;
+      const start = new Date(u.date_businessyear_start);
+      const nextStart = new Date(start);
+      nextStart.setFullYear(start.getFullYear() + 1);
+      if (nextStart > new Date()) return false;
+      const last = u.last_invoice && u.last_invoice.date_issued;
+      return !last || new Date(last).getFullYear() < new Date().getFullYear();
+    },
+
+    async init() {
+      try {
+        const [stats, periodics] = await Promise.all([
+          api("/api/stats/monthly"),
+          api("/api/periodics"),
+        ]);
+        this.periodics = periodics;
+        this.renderChart(stats);
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
+    duePeriodics() {
+      return this.periodics.filter((p) => p.date_issue);
+    },
+
+    renderChart(stats) {
+      new Chart(document.getElementById("revenue_chart"), {
+        type: "line",
+        data: {
+          labels: monthLabels(),
+          datasets: [
+            {
+              label: "Issued",
+              data: stats.issued,
+              borderColor: "rgba(150,60,20,0.8)",
+              backgroundColor: "rgba(150,60,20,0.3)",
+              fill: true,
+            },
+            {
+              label: "Paid",
+              data: stats.cleared,
+              borderColor: "rgba(0,160,0,0.8)",
+              backgroundColor: "rgba(0,160,0,0.3)",
+              fill: true,
+            },
+          ],
+        },
+        options: { scales: { y: { beginAtZero: true } } },
+      });
+    },
+
+    _previewPayload(p) {
+      const t = p.template;
+      return {
+        client_id: t.client_id,
+        template_id: t.template_id,
+        amount: t.amount,
+        vat_perc: t.vat_perc,
+        salutation: t.salutation,
+        body: t.body,
+        footer: t.footer,
+        valediction: t.valediction,
+        signature: t.signature,
+        date_issued: new Date().toISOString().slice(0, 10),
+        date_service_start: p.date_service_start,
+        date_service_end: p.date_service_end,
+        items: [],
+      };
+    },
+
+    async preview(p) {
+      this.busy = true;
+      this.error = null;
+      try {
+        const res = await api("/api/invoices/preview", { method: "POST", body: this._previewPayload(p) });
+        showDocument("Preview: " + (p.name || ""), res.final, res.output_mime);
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async issue(p) {
+      if (!confirm("Issue this periodic invoice now?")) return;
+      this.busy = true;
+      this.error = null;
+      try {
+        const res = await api("/api/periodics/" + p.id + "/issue", { method: "POST" });
+        window.location.href = "/invoices/" + res.invoice.id;
+      } catch (err) {
+        this.error = parseError(err).message;
+        this.busy = false;
+      }
+    },
+  }));
+
+  /* ------------------------------------------------------- invoice list */
+  Alpine.data("invoicesPage", () => ({
+    year: null,
+    hasPrev: false,
+    hasNext: false,
+    invoices: [],
+    error: null,
+    loaded: false,
+    money,
+    fmtDate,
+
+    async init() {
+      const params = new URLSearchParams(window.location.search);
+      await this.load(params.get("year") || "current");
+    },
+
+    async load(year) {
+      this.error = null;
+      try {
+        const res = await api("/api/invoices?year=" + encodeURIComponent(year));
+        this.year = res.year;
+        this.hasPrev = res.has_prev;
+        this.hasNext = res.has_next;
+        this.invoices = res.invoices;
+        this.loaded = true;
+        history.replaceState(null, "", "/invoices?year=" + res.year);
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
+    stateBadge(inv) {
+      if (inv.cancels) return { text: "cancellation", cls: "text-bg-danger" };
+      if (inv.cancelled) return { text: "cancelled", cls: "text-bg-danger" };
+      if (inv.date_cleared) return { text: "paid", cls: "text-bg-success" };
+      return { text: "outstanding", cls: "text-bg-warning" };
+    },
+  }));
+
+  /* ----------------------------------------------------- invoice detail */
+  Alpine.data("invoiceDetailPage", (invoiceId) => ({
+    inv: null,
+    user: null,
+    error: null,
+    busy: false,
+    clearDate: new Date().toISOString().slice(0, 10),
+    money,
+    fmtDate,
+    isoDay,
+
+    async init() {
+      try {
+        [this.inv, this.user] = await Promise.all([
+          api("/api/invoices/" + invoiceId),
+          api("/api/user"),
+        ]);
+        this.renderDocument();
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
+    renderDocument() {
+      if (!this.inv || !this.inv.final) return;
+      const mime = this.inv.template ? this.inv.template.output_mime : "application/pdf";
+      const bytes = Uint8Array.from(atob(this.inv.final), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      this.$refs.docframe.src = url;
+    },
+
+    get isLast() {
+      return this.user && this.user.last_invoice && this.inv && this.user.last_invoice.id === this.inv.id;
+    },
+
+    get vatLines() {
+      if (!this.inv || !this.inv.vat_abs) return [];
+      if (typeof this.inv.vat_abs === "string") {
+        return [{ perc: this.inv.vat_perc, abs: this.inv.vat_abs }];
+      }
+      return Object.entries(this.inv.vat_abs).map(([perc, abs]) => ({ perc, abs }));
+    },
+
+    download() {
+      const mime = this.inv.template ? this.inv.template.output_mime : "application/pdf";
+      downloadDocument("invoice-" + (this.inv.number || this.inv.id) + "." + extensionFor(mime), this.inv.final, mime);
+    },
+
+    async _do(action) {
+      this.busy = true;
+      this.error = null;
+      try {
+        await action();
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    markPaid() {
+      return this._do(async () => {
+        this.inv = await api("/api/invoices/" + this.inv.id, {
+          method: "PATCH",
+          body: { date_cleared: this.clearDate },
+        });
+      });
+    },
+
+    unmarkPaid() {
+      return this._do(async () => {
+        this.inv = await api("/api/invoices/" + this.inv.id, {
+          method: "PATCH",
+          body: { date_cleared: null },
+        });
+      });
+    },
+
+    cancel() {
+      if (!confirm("Cancel this invoice? A cancellation invoice with negated amounts will be issued.")) return;
+      return this._do(async () => {
+        const cnl = await api("/api/invoices/" + this.inv.id + "/cancel", { method: "POST" });
+        window.location.href = "/invoices/" + cnl.id;
+      });
+    },
+
+    remove() {
+      if (!confirm("Delete this invoice? This is only possible because it is the most recent one.")) return;
+      return this._do(async () => {
+        await api("/api/invoices/" + this.inv.id, { method: "DELETE" });
+        window.location.href = "/invoices";
+      });
+    },
+  }));
+
+  /* ------------------------------------------------------- invoice form */
+  Alpine.data("invoiceFormPage", (fromId) => ({
+    user: IMSUser(),
+    clients: [],
+    templates: [],
+    inv: {
+      client_id: "",
+      template_id: "",
+      date_issued: new Date().toISOString().slice(0, 10),
+      date_service_start: new Date().toISOString().slice(0, 10),
+      date_service_end: new Date().toISOString().slice(0, 10),
+      salutation: "",
+      body: "",
+      footer: "",
+      valediction: "",
+      signature: "",
+      vat_perc: "",
+      items: [],
+      amount: "",
+    },
+    noVat: false,
+    vatIncl: false, // false: entered amounts are net, true: gross
+    autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
+    errors: {},
+    alert: null,
+    busy: false,
+    showNewClient: false,
+    money,
+
+    async init() {
+      try {
+        const [refdata, clients] = await Promise.all([api("/api/refdata"), api("/api/clients")]);
+        this.templates = refdata.invoice_templates;
+        this.clients = clients;
+      } catch (err) {
+        this.alert = parseError(err).message;
+        return;
+      }
+      this.noVat = !this.user.vats_id;
+      const defaults = this.user.defaults || {};
+      if (defaults.template_id) this.inv.template_id = defaults.template_id;
+      if (fromId) {
+        try {
+          const src = await api("/api/invoices/" + fromId);
+          Object.assign(this.inv, {
+            client_id: src.client_id,
+            template_id: src.template_id,
+            salutation: src.salutation || "",
+            body: src.body || "",
+            footer: src.footer || "",
+            valediction: src.valediction || "",
+            signature: src.signature || "",
+            vat_perc: src.vat_perc || "",
+            amount: src.items.length ? "" : src.amount,
+            date_service_start: isoDay(src.date_service_start),
+            date_service_end: isoDay(src.date_service_end),
+            items: src.items.map((i) => ({ desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+          });
+          this.noVat = src.no_vat;
+        } catch (err) {
+          this.alert = parseError(err).message;
+        }
+      }
+      this.$watch("inv.client_id", () => this.fillDefaults());
+      this.$watch("inv.template_id", () => this.fillDefaults());
+      this.$watch("inv.date_service_start", (v) => {
+        if (v && (!this.inv.date_service_end || this.inv.date_service_end < v)) {
+          this.inv.date_service_end = v;
+        }
+      });
+      this.fillDefaults();
+    },
+
+    get client() {
+      return this.clients.find((c) => c.id === parseInt(this.inv.client_id)) || null;
+    },
+    get template() {
+      return this.templates.find((t) => t.id === this.inv.template_id) || null;
+    },
+    get vats() {
+      return this.user.vats || [];
+    },
+    get minIssueDate() {
+      const last = this.user.last_invoice && this.user.last_invoice.date_issued;
+      return isoDay(last || this.user.date_businessyear_start);
+    },
+
+    /* defaults: user overrides template, both per entity (0 org / 1 m / 2 f)
+     * and per invoice locale; only fields still holding an auto-filled or
+     * empty value are overwritten (ported from gen1). */
+    fillDefaults() {
+      const client = this.client;
+      const entity = client ? client.entity : 0;
+      const defaults = this.user.defaults || {};
+      if (client && defaults.vat_incl !== undefined && defaults.vat_incl !== 0) {
+        this.vatIncl = defaults.vat_incl === 2;
+      } else if (client) {
+        this.vatIncl = entity > 0; // private person: gross; company: net
+      }
+      const locale = (this.user.locale_invoices || "en").split(/[-_]/)[0];
+      const tmplDefaults = (this.template && this.template.features && this.template.features.defaults) || {};
+      for (const field of ["salutation", "body", "footer", "valediction", "signature"]) {
+        let value = null;
+        const userDefault = defaults[field];
+        if (typeof userDefault === "string") {
+          value = userDefault;
+        } else if (Array.isArray(userDefault)) {
+          value = userDefault[entity] || userDefault[0] || null;
+        }
+        if (!value) {
+          const t = tmplDefaults[field];
+          if (typeof t === "string") value = t;
+          else if (t && t[locale]) value = t[locale][entity] || t[locale][0];
+          else if (t && t.en) value = t.en[entity] || t.en[0];
+        }
+        if (!value) continue;
+        const current = this.inv[field];
+        if (!current || current === this.autoFilled[field]) {
+          this.inv[field] = value;
+          this.autoFilled[field] = value;
+        }
+      }
+    },
+
+    /* amounts: entered values are interpreted as net or gross depending on
+     * vatIncl; net values are what gets submitted. */
+    parseAmount(value) {
+      const n = parseFloat(String(value).replace(",", "."));
+      return isNaN(n) ? 0 : n;
+    },
+    netOf(entered, vatPerc) {
+      const n = this.parseAmount(entered);
+      if (this.vatIncl && !this.noVat && vatPerc) {
+        return n / (1 + this.parseAmount(vatPerc) / 100);
+      }
+      return n;
+    },
+    itemNet(item) {
+      return this.netOf(item.amount, item.vat_perc);
+    },
+    get totalNet() {
+      if (this.inv.items.length) {
+        return this.inv.items.reduce((sum, item) => sum + this.itemNet(item), 0);
+      }
+      return this.netOf(this.inv.amount, this.inv.vat_perc);
+    },
+    get totalVat() {
+      if (this.noVat) return 0;
+      if (this.inv.items.length) {
+        return this.inv.items.reduce(
+          (sum, item) => sum + (item.vat_perc ? this.itemNet(item) * this.parseAmount(item.vat_perc) / 100 : 0),
+          0
+        );
+      }
+      return this.inv.vat_perc ? this.totalNet * this.parseAmount(this.inv.vat_perc) / 100 : 0;
+    },
+    get totalGross() {
+      return this.totalNet + this.totalVat;
+    },
+
+    addItem() {
+      this.inv.items.push({ desc: "", amount: "", vat_perc: this.noVat ? "" : this.vats[0] || "" });
+    },
+    removeItem(index) {
+      this.inv.items.splice(index, 1);
+    },
+    toggleNoVat() {
+      if (this.noVat) {
+        this.vatIncl = false;
+        this.inv.vat_perc = "";
+        this.inv.items.forEach((item) => (item.vat_perc = ""));
+      }
+    },
+
+    payload() {
+      return {
+        client_id: parseInt(this.inv.client_id),
+        template_id: this.inv.template_id,
+        date_issued: this.inv.date_issued,
+        date_service_start: this.inv.date_service_start,
+        date_service_end: this.inv.date_service_end,
+        salutation: this.inv.salutation,
+        body: this.inv.body,
+        footer: this.inv.footer,
+        valediction: this.inv.valediction,
+        signature: this.inv.signature,
+        amount: this.totalNet.toFixed(2),
+        vat_perc: !this.inv.items.length && !this.noVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
+        items: this.inv.items.map((item, i) => ({
+          desc: item.desc,
+          amount: this.itemNet(item).toFixed(2),
+          vat_perc: !this.noVat && item.vat_perc !== "" ? item.vat_perc : null,
+        })),
+      };
+    },
+
+    async _submit(path, after) {
+      this.busy = true;
+      this.alert = null;
+      this.errors = {};
+      try {
+        const res = await api(path, { method: "POST", body: this.payload() });
+        await after(res);
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    preview() {
+      return this._submit("/api/invoices/preview", async (res) => {
+        showDocument("Preview", res.final, res.output_mime);
+      });
+    },
+
+    save() {
+      if (!confirm("Issue this invoice? It will get a final invoice number.")) return;
+      return this._submit("/api/invoices", async (res) => {
+        window.location.href = "/invoices/" + res.id;
+      });
+    },
+
+    onClientCreated(client) {
+      this.clients.push(client);
+      this.inv.client_id = client.id;
+      this.showNewClient = false;
+    },
+  }));
+
+  /* ------------------------------------------------------------ clients */
+  Alpine.data("clientsPage", () => ({
+    clients: [],
+    error: null,
+    loaded: false,
+
+    async init() {
+      try {
+        this.clients = await api("/api/clients");
+        this.loaded = true;
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+  }));
+
+  /* ------------------------------------------------------ client detail */
+  Alpine.data("clientDetailPage", (clientId) => ({
+    client: null,
+    summary: null,
+    error: null,
+    busy: false,
+    money,
+    fmtDate,
+
+    async init() {
+      try {
+        [this.client, this.summary] = await Promise.all([
+          api("/api/clients/" + clientId),
+          api("/api/clients/" + clientId + "/summary"),
+        ]);
+        this.renderChart();
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
+    renderChart() {
+      const paid = parseFloat(this.summary.paid);
+      const outstanding = parseFloat(this.summary.outstanding);
+      if (paid === 0 && outstanding === 0) return;
+      new Chart(document.getElementById("client_chart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Paid", "Outstanding"],
+          datasets: [
+            { data: [paid, outstanding], backgroundColor: ["#5cb85c", "#f0ad4e"] },
+          ],
+        },
+      });
+    },
+
+    async remove() {
+      if (!confirm("Delete this client?")) return;
+      this.busy = true;
+      try {
+        await api("/api/clients/" + this.client.id, { method: "DELETE" });
+        window.location.href = "/clients";
+      } catch (err) {
+        this.error = parseError(err).message;
+        this.busy = false;
+      }
+    },
+  }));
+
+  /* -------------------------------------------------------- client form
+   * Used by the client page and embedded in the invoice form ("new client"
+   * without losing the invoice draft). `done` runs after a successful save. */
+  Alpine.data("clientForm", (clientId, doneUrl) => ({
+    user: IMSUser(),
+    countries: [],
+    client: {
+      entity: 0,
+      name: "",
+      name_first: "",
+      street: "",
+      house_nr: "",
+      zip_code: "",
+      city: "",
+      country_id: "",
+      phone: "",
+      email: "",
+      notes: "",
+    },
+    errors: {},
+    alert: null,
+    busy: false,
+
+    async init() {
+      try {
+        const refdata = await api("/api/refdata");
+        this.countries = refdata.countries;
+        this.client.country_id = this.user.country_id || "";
+        if (clientId) {
+          const existing = await api("/api/clients/" + clientId);
+          for (const key of Object.keys(this.client)) {
+            if (existing[key] !== null && existing[key] !== undefined) {
+              this.client[key] = existing[key];
+            }
+          }
+        }
+      } catch (err) {
+        this.alert = parseError(err).message;
+      }
+    },
+
+    async save() {
+      this.busy = true;
+      this.alert = null;
+      this.errors = {};
+      const body = Object.assign({}, this.client);
+      if (body.entity === 0 || body.entity === "0") body.name_first = null;
+      try {
+        const res = clientId
+          ? await api("/api/clients/" + clientId, { method: "PUT", body })
+          : await api("/api/clients", { method: "POST", body });
+        if (doneUrl) {
+          window.location.href = doneUrl.replace("__id__", res.id);
+        } else {
+          this.$dispatch("client-created", res);
+        }
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+  }));
+
+  /* ----------------------------------------------------------- settings */
+  Alpine.data("settingsPage", () => ({
+    refdata: null,
+    user: null,
+    form: {},
+    errors: {},
+    alert: null,
+    saved: false,
+    busy: false,
+
+    async init() {
+      try {
+        [this.refdata, this.user] = await Promise.all([api("/api/refdata"), api("/api/user")]);
+      } catch (err) {
+        this.alert = parseError(err).message;
+        return;
+      }
+      const u = this.user;
+      this.form = {
+        username: u.username || "",
+        password: "",
+        password_2: "",
+        entity: u.entity === null || u.entity === undefined ? 0 : u.entity,
+        name: u.name || "",
+        name_first: u.name_first || "",
+        street: u.street || "",
+        house_nr: u.house_nr || "",
+        zip_code: u.zip_code || "",
+        city: u.city || "",
+        country_id: u.country_id || "",
+        email: u.email || "",
+        invoice_nr_generator_id: u.invoice_nr_generator_id || "",
+        currency: u.currency || "",
+        vats_id: u.vats_id || "",
+        no_vat: !u.vats_id && u.set_up,
+        date_businessyear_start: isoDay(u.date_businessyear_start),
+        locale_interface: u.locale_interface || "",
+        locale_invoices: u.locale_invoices || "",
+        defaults: Object.assign(
+          { vat_incl: 0, template_id: "", salutation: ["", "", ""], body: ["", "", ""], valediction: ["", "", ""], signature: "" },
+          u.defaults || {}
+        ),
+      };
+    },
+
+    get frozen() {
+      return this.user && this.user.businessyear_active;
+    },
+
+    get generator() {
+      if (!this.refdata) return null;
+      return this.refdata.number_generators.find((g) => g.id === this.form.invoice_nr_generator_id) || null;
+    },
+
+    get businessYearEnd() {
+      if (!this.form.date_businessyear_start) return "";
+      const d = new Date(this.form.date_businessyear_start);
+      d.setFullYear(d.getFullYear() + 1);
+      d.setDate(d.getDate() - 1);
+      return d.toLocaleDateString(uiLocale());
+    },
+
+    guessFromCountry() {
+      if (this.frozen) return;
+      const country = this.refdata.countries.find((c) => c.id === this.form.country_id);
+      if (!country) return;
+      if (country.currency) this.form.currency = country.currency;
+      if (this.refdata.vat_rates.some((v) => v.id === this.form.country_id)) {
+        this.form.vats_id = this.form.country_id;
+        this.form.no_vat = false;
+      }
+    },
+
+    templateDefaultsFor(field, entity) {
+      const t = this.refdata.invoice_templates.find((x) => x.id === this.form.defaults.template_id);
+      const d = t && t.features && t.features.defaults && t.features.defaults[field];
+      if (!d) return "";
+      const locale = (this.form.locale_invoices || "en").split(/[-_]/)[0];
+      const list = d[locale] || d.en;
+      if (typeof d === "string") return d;
+      if (!list) return "";
+      return list[entity] || list[0] || "";
+    },
+
+    async save() {
+      this.busy = true;
+      this.alert = null;
+      this.saved = false;
+      this.errors = {};
+      const body = Object.assign({}, this.form);
+      body.vats_id = body.no_vat ? null : body.vats_id || null;
+      delete body.no_vat;
+      if (!body.password) {
+        delete body.password;
+        delete body.password_2;
+      }
+      if (!body.email) body.email = null;
+      if (!body.locale_interface) body.locale_interface = null;
+      try {
+        this.user = await api("/api/user", { method: "PUT", body });
+        this.saved = true;
+        this.form.password = "";
+        this.form.password_2 = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+  }));
+});

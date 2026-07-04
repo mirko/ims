@@ -1,0 +1,196 @@
+{% extends "layout.jinja2" %}
+{% block title %}New invoice - IMS{% endblock %}
+{% block content %}
+<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }})" x-cloak
+     @client-created="onClientCreated($event.detail)">
+  <h1 class="h3 mb-4">New invoice</h1>
+
+  <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Client</label>
+          <div class="input-group">
+            <select class="form-select" x-model.number="inv.client_id">
+              <option value="">choose...</option>
+              <template x-for="c in clients" :key="c.id">
+                <option :value="c.id" x-text="c.name_full"></option>
+              </template>
+            </select>
+            <button type="button" class="btn btn-outline-secondary" @click="showNewClient = !showNewClient">New</button>
+          </div>
+          <div class="field-error" x-text="(errors.client_id || []).join(', ')"></div>
+          <template x-if="client">
+            <small class="text-body-secondary">
+              <span x-text="client.street + ' ' + client.house_nr"></span>,
+              <span x-text="client.zip_code + ' ' + client.city"></span>
+            </small>
+          </template>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Template</label>
+          <select class="form-select" x-model="inv.template_id">
+            <option value="">choose...</option>
+            <template x-for="t in templates" :key="t.id">
+              <option :value="t.id" x-text="t.name"></option>
+            </template>
+          </select>
+          <div class="field-error" x-text="(errors.template_id || []).join(', ')"></div>
+        </div>
+
+        {# inline "new client" (gen1 used a modal; same idea, invoice draft survives) #}
+        <div class="col-12" x-show="showNewClient" x-transition>
+          <div class="card">
+            <div class="card-header">New client</div>
+            <div class="card-body" x-data="clientForm(null, null)">
+              {% include "_client_fields.jinja2" %}
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Date of invoice</label>
+          <input class="form-control" type="date" x-model="inv.date_issued" :min="minIssueDate">
+          <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Service from</label>
+          <input class="form-control" type="date" x-model="inv.date_service_start">
+          <div class="field-error" x-text="(errors.date_service_start || []).join(', ')"></div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Service until</label>
+          <input class="form-control" type="date" x-model="inv.date_service_end" :min="inv.date_service_start">
+          <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Salutation</label>
+          <input class="form-control" type="text" x-model="inv.salutation">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Text</label>
+          <textarea class="form-control" rows="4" x-model="inv.body"></textarea>
+          <small class="text-body-secondary">
+            Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
+            ::user_name::, ::user_name-first::, ::user_name-full::
+          </small>
+        </div>
+
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-0">Items</label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()">+ add item</button>
+          </div>
+          <template x-if="inv.items.length">
+            <table class="table align-middle mt-2">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Description</th>
+                  <th class="text-end" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></th>
+                  <th x-show="!noVat">VAT %</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(item, idx) in inv.items" :key="idx">
+                  <tr>
+                    <td x-text="idx + 1"></td>
+                    <td><input class="form-control" type="text" x-model="item.desc"></td>
+                    <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount"></td>
+                    <td x-show="!noVat">
+                      <select class="form-select" x-model="item.vat_perc">
+                        <template x-for="v in vats" :key="v">
+                          <option :value="v" x-text="v"></option>
+                        </template>
+                      </select>
+                    </td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger" @click="removeItem(idx)">&minus;</button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+          {# nested item errors arrive as {index: {field: [messages]}} #}
+          <div class="field-error"
+               x-text="errors.items ? (Array.isArray(errors.items) ? errors.items.join(', ') : JSON.stringify(errors.items)) : ''"></div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Footer</label>
+          <textarea class="form-control" rows="2" x-model="inv.footer"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Valediction</label>
+          <input class="form-control" type="text" x-model="inv.valediction">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Signature</label>
+          <input class="form-control" type="text" x-model="inv.signature">
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card position-sticky" style="top: 1rem">
+        <div class="card-body">
+          <h5 class="card-title">Amount</h5>
+
+          <template x-if="!user.no_vat">
+            <div class="mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="vat_excl" name="vat_mode"
+                       :checked="!vatIncl" :disabled="noVat" @change="vatIncl = false">
+                <label class="form-check-label" for="vat_excl">Amounts are net (VAT excluded)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="vat_incl" name="vat_mode"
+                       :checked="vatIncl" :disabled="noVat" @change="vatIncl = true">
+                <label class="form-check-label" for="vat_incl">Amounts are gross (VAT included)</label>
+              </div>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="no_vat" x-model="noVat" @change="toggleNoVat()">
+                <label class="form-check-label" for="no_vat">Invoice without VAT</label>
+              </div>
+            </div>
+          </template>
+
+          <template x-if="!inv.items.length">
+            <div>
+              <label class="form-label" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></label>
+              <div class="input-group mb-2">
+                <input class="form-control text-end" type="text" inputmode="decimal" x-model="inv.amount">
+                <span class="input-group-text" x-text="user.currency"></span>
+              </div>
+              <div class="mb-3" x-show="!noVat">
+                <label class="form-label">VAT %</label>
+                <select class="form-select" x-model="inv.vat_perc">
+                  <option value="">none</option>
+                  <template x-for="v in vats" :key="v">
+                    <option :value="v" x-text="v"></option>
+                  </template>
+                </select>
+              </div>
+            </div>
+          </template>
+
+          <dl class="row mb-3">
+            <dt class="col-6">Net</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
+            <dt class="col-6" x-show="!noVat">VAT</dt><dd class="col-6 text-end" x-show="!noVat" x-text="money(totalVat)"></dd>
+            <dt class="col-6">Total</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
+          </dl>
+          <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>
+
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()">Preview</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Issue invoice</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
