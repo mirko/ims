@@ -481,14 +481,28 @@ document.addEventListener("alpine:init", () => {
       this.$watch("inv.template_id", () => this.fillDefaults());
       this.$watch("treatment", () => {
         if (!this.withVat) {
-          this.vatIncl = false;
+          // clear the rates BEFORE flipping the entry mode: under a
+          // no-VAT treatment the agreed price IS the final price, so
+          // typed amounts must keep their face value (no gross->net
+          // conversion on a treatment switch)
           this.inv.vat_perc = "";
           this.inv.items.forEach((item) => (item.vat_perc = ""));
+          this.vatIncl = false;
         }
         // a template that cannot render the treatment must not stay selected
         if (this.inv.template_id && !this.templatesForTreatment.some((t) => t.id === this.inv.template_id)) {
           this.inv.template_id = "";
         }
+      });
+      // The entry mode is an INTERPRETATION of the typed numbers. When it
+      // flips (manually, or via fillDefaults when a private client is
+      // selected, or after prefilling stored net amounts in edit-as-new),
+      // the typed values must be converted so their economic (net) value
+      // is preserved - gen1 did the same through its display bindings.
+      // Reinterpreting the same digits as gross instead of net would
+      // silently change what the client is charged.
+      this.$watch("vatIncl", (incl, was) => {
+        if (incl !== was) this.convertEnteredAmounts(incl);
       });
       this.$watch("inv.date_service_start", (v) => {
         if (v && (!this.inv.date_service_end || this.inv.date_service_end < v)) {
@@ -592,6 +606,21 @@ document.addEventListener("alpine:init", () => {
 
     /* amounts: entered values are interpreted as net or gross depending on
      * vatIncl; net values are what gets submitted. */
+    convertEnteredAmounts(toGross) {
+      const convert = (value, rate) => {
+        if (!value || !rate) return value;
+        const n = parseFloat(String(value).replace(",", "."));
+        if (isNaN(n)) return value;
+        const factor = 1 + this.parseAmount(rate) / 100;
+        return (toGross ? n * factor : n / factor).toFixed(2);
+      };
+      this.inv.items.forEach((item) => {
+        item.amount = convert(item.amount, item.vat_perc);
+      });
+      if (!this.inv.items.length) {
+        this.inv.amount = convert(this.inv.amount, this.inv.vat_perc);
+      }
+    },
     parseAmount(value) {
       const n = parseFloat(String(value).replace(",", "."));
       return isNaN(n) ? 0 : n;

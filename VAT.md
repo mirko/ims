@@ -218,6 +218,25 @@ Everything here is UX convenience; the backend re-checks all of it:
 - Settings page: the three identifier fields with the resolution order
   and the Steuer-ID warning spelled out; VAT scheme select + "I do not
   state VAT" checkbox (issuer type).
+- **Net/gross entry mode** (`vatIncl`, only under `with_vat`
+  treatments): an *interpretation* of the numbers typed into the amount
+  fields, never tax logic. Rationale: prices are agreed gross with
+  consumers (end prices incl. VAT; no input-VAT deduction) but net with
+  businesses ("zzgl. USt."), so the form lets the user type the number
+  that was actually agreed. `defaults.vat_incl` (user profile): 0 =
+  derive from the selected client's entity (organisation -> net, private
+  person -> gross), 1 = always net, 2 = always gross. When the mode
+  flips (manually, via client selection, or after prefilling stored net
+  amounts in edit-as-new), the typed values are converted so their
+  economic net value is preserved; switching to a no-VAT treatment keeps
+  face values (the agreed price is the final price). The mode never
+  reaches the backend: the payload always carries net amounts, the model
+  stores net, and every rendered invoice states net, VAT and gross
+  (§ 14 Abs. 4 Nr. 7/8) regardless of how the amounts were entered.
+  Cent note: deriving net from a typed gross rounds to two decimals, so
+  the re-derived gross can differ from the typed figure by at most one
+  cent in rare boundary cases - the invoice itself is always internally
+  consistent (gross = stored net + computed VAT).
 
 The treatment travels in the invoice payload as `vat_treatment`;
 reference data (`GET /api/refdata`) exposes `vat_treatments` with the
