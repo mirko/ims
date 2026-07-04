@@ -37,6 +37,11 @@ class LatexGBrief:
     output_mime = "application/pdf"
     features = {
         "preview": True,
+        # this template's fixed wording (table labels, subject line) is
+        # German - part of its identity; the pipeline refuses documents
+        # in other invoice locales. Templates without this key use only
+        # context-provided localized strings and serve any language.
+        "languages": ["de"],
         # which VAT treatments this template can render correctly,
         # including their mandatory notices and tax-ID lines
         "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],

@@ -92,18 +92,28 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
         if item.get("vat_perc") is not None:
             item["vat_perc"] = _perc(item["vat_perc"], loc)
 
+    vat_added = l10n.document_string("doc_label.vat_added", loc)
     for group in groups:
         group["perc"] = _perc(group["perc"], loc)
         group["vat_abs"] = _money(group["vat_abs"], loc)
+        group["vat_label"] = escape(vat_added.format(perc=group["perc"]))
     inv["vat_groups"] = groups
 
     inv["amount"] = _money(inv["amount"], loc)
     inv["amount_gross"] = _money(inv["amount_gross"], loc)
+    inv["vat_label"] = ""
     if not inv["line_items"]:
         if inv["vat_perc"] is not None:
             inv["vat_perc"] = _perc(inv["vat_perc"], loc)
+            inv["vat_label"] = escape(vat_added.format(perc=inv["vat_perc"]))
         if inv["vat_abs"] is not None:
             inv["vat_abs"] = _money(inv["vat_abs"], loc)
+
+    # generic document labels for language-neutral templates
+    inv["labels"] = {
+        key: escape(l10n.document_string(f"doc_label.{key}", loc))
+        for key in ("invoice", "cancellation", "date", "total", "service_period")
+    }
 
     # Zahlungsziel, structured: templates compose label and date
     # themselves (bold labels, line breaks, own wording - their choice);

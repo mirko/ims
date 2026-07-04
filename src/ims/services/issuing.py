@@ -302,10 +302,22 @@ def resolve_issuer_tax_ids(user: User, client: Client, invoice: Invoice) -> list
     )
 
 
-def _check_template_capabilities(template, invoice: Invoice) -> None:
+def _check_template_capabilities(template, invoice: Invoice, user: User) -> None:
     """Templates declare what they can render (features); an invoice that
     needs more must be rejected, never rendered incompletely."""
     features = getattr(template, "features", {}) or {}
+    # a template with fixed wording declares its document languages;
+    # rendering it for another invoice locale would produce a
+    # mixed-language document
+    languages = features.get("languages")
+    if languages:
+        language = (user.locale_invoices or "en").replace("-", "_").split("_")[0]
+        if language not in languages:
+            raise InvoiceValidationError(
+                "template_id",
+                f"Template {template.name!r} only renders documents in: "
+                + ", ".join(languages),
+            )
     treatment = invoice.vat_treatment or "standard"
     if treatment not in features.get("vat_treatments", ()):
         raise InvoiceValidationError(
@@ -357,7 +369,7 @@ def issue(
         raise PluginError("No usable invoice number generator configured")
 
     _check_vat_consistency(user, client, invoice)
-    _check_template_capabilities(template, invoice)
+    _check_template_capabilities(template, invoice, user)
     tax_ids = resolve_issuer_tax_ids(user, client, invoice)
 
     # date_issued must fall inside the current business year. gen1 decided
