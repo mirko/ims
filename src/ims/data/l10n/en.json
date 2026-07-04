@@ -1,0 +1,10 @@
+{
+    "payment_due": "Payment due by: {date}",
+    "tax_line.tax_number": "Tax number: {value}",
+    "tax_line.vat_id": "VAT ID: {value}",
+    "tax_line.supplier_vat_id": "Supplier VAT ID: {value}",
+    "tax_line.customer_vat_id": "Customer VAT ID: {value}",
+    "vat_notice.small_business": "No VAT charged pursuant to the small business scheme (§ 19 UStG).",
+    "vat_notice.exempt": "This supply is exempt from VAT.",
+    "vat_notice.reverse_charge": "Reverse charge: VAT to be accounted for by the recipient (Art. 196 of the EU VAT Directive)."
+}

@@ -1,0 +1,10 @@
+{
+    "payment_due": "Zahlbar bis: {date}",
+    "tax_line.tax_number": "Steuernummer: {value}",
+    "tax_line.vat_id": "USt-IdNr.: {value}",
+    "tax_line.supplier_vat_id": "USt-IdNr. des Leistenden: {value}",
+    "tax_line.customer_vat_id": "USt-IdNr. des Leistungsempfängers: {value}",
+    "vat_notice.small_business": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+    "vat_notice.exempt": "Die Leistung ist umsatzsteuerfrei.",
+    "vat_notice.reverse_charge": "Steuerschuldnerschaft des Leistungsempfängers (Reverse-Charge-Verfahren)."
+}
