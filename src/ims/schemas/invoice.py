@@ -54,6 +54,10 @@ class InvoiceSchema(Schema):
     date_cleared = fields.DateTime(allow_none=True)
     # due date (Zahlungsziel); computed from the user's default when absent
     date_due = fields.Date(allow_none=True)
+    # tri-state, load only: true = due date (explicit or computed),
+    # false = deliberately no due date at all, absent/null = the user's
+    # default_due_notice setting decides
+    with_due_date = fields.Boolean(allow_none=True, load_default=None, load_only=True)
     amount = fields.Decimal(places=2, as_string=True, required=True)
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
     vat_treatment = fields.String(

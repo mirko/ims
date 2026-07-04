@@ -166,10 +166,17 @@
             <div class="col-md-6">
               <label class="form-label">Payment term (Zahlungsziel, days)</label>
               <input class="form-control" type="number" min="0" max="365"
-                     x-model.number="form.default_payment_days">
+                     x-model.number="form.default_payment_days" :disabled="!form.default_due_notice">
+              <div class="form-check mt-1">
+                <input class="form-check-input" type="checkbox" id="due_notice_default"
+                       x-model="form.default_due_notice">
+                <label class="form-check-label" for="due_notice_default">
+                  State a due date on invoices by default
+                </label>
+              </div>
               <small class="text-body-secondary">
                 Default due date for new invoices: date of invoice + this
-                many days. Can be overridden per invoice.
+                many days. Both can be overridden per invoice.
               </small>
               <div class="field-error" x-text="(errors.default_payment_days || []).join(', ')"></div>
             </div>

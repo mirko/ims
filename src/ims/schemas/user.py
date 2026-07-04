@@ -36,6 +36,8 @@ class UserSchema(Schema):
     default_payment_days = fields.Integer(
         load_default=14, validate=validate.Range(min=0, max=365)
     )
+    # whether new invoices carry a due date by default
+    default_due_notice = fields.Boolean(load_default=True)
 
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
@@ -112,6 +114,7 @@ USER_WRITABLE = (
     "tax_number",
     "vat_id",
     "default_payment_days",
+    "default_due_notice",
     "date_businessyear_start",
     "invoice_nr_generator_id",
     "invoice_nr_pattern_per_client",

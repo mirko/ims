@@ -413,6 +413,7 @@ document.addEventListener("alpine:init", () => {
       amount: "",
     },
     treatment: "standard", // VAT treatment (see refdata.VAT_TREATMENTS)
+    dueEnabled: true, // false = issue this invoice without any due date
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
@@ -457,12 +458,23 @@ document.addEventListener("alpine:init", () => {
           this.alert = parseError(err).message;
         }
       }
-      // Zahlungsziel: prefill from the profile default, follow the issue
+      // Zahlungsziel: prefill from the profile defaults, follow the issue
       // date until the user edits the due date manually
-      this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+      this.dueEnabled = this.user.default_due_notice !== false;
+      if (this.dueEnabled) {
+        this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+      }
       this.$watch("inv.date_issued", (value) => {
-        if (!this.dueTouched && value) {
+        if (this.dueEnabled && !this.dueTouched && value) {
           this.inv.date_due = isoAddDays(value, this.paymentDays);
+        }
+      });
+      this.$watch("dueEnabled", (enabled) => {
+        if (!enabled) {
+          this.inv.date_due = "";
+        } else if (!this.inv.date_due) {
+          this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+          this.dueTouched = false;
         }
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
@@ -627,7 +639,8 @@ document.addEventListener("alpine:init", () => {
         template_id: this.inv.template_id,
         vat_treatment: this.treatment,
         date_issued: this.inv.date_issued,
-        date_due: this.inv.date_due || null,
+        with_due_date: this.dueEnabled,
+        date_due: this.dueEnabled ? this.inv.date_due || null : null,
         date_service_start: this.inv.date_service_start,
         date_service_end: this.inv.date_service_end,
         salutation: this.inv.salutation,
@@ -848,6 +861,7 @@ document.addEventListener("alpine:init", () => {
         tax_number: u.tax_number || "",
         vat_id: u.vat_id || "",
         default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
+        default_due_notice: u.default_due_notice !== false,
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
         currency: u.currency || "",
         vats_id: u.vats_id || "",
