@@ -17,3 +17,9 @@
   it away; "greenfield" refers to runtime installations only.
 - Run the test suite (`.venv/bin/python -m pytest`) before committing;
   rendered-document assertions are part of the contract.
+- Read DEVELOPMENT.md for process conventions, the pitfall catalog and
+  the agreed open items/priorities before starting non-trivial work.
+- Commit messages tell the story (what, why, and explicit "changed
+  from gen1/earlier decision" notes). When a scripted doc edit fails to
+  apply, never let the commit proceed without it - verify, then amend if
+  it slipped.

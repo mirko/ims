@@ -322,6 +322,26 @@ arithmetic is where date libraries surprise:
   midnight can land on the neighbouring UTC day - accepted for a
   self-hosted single-timezone tool.
 
+## Locale identifiers: one vocabulary, one conversion point
+
+gen1 lived in two locale worlds - POSIX identifiers (`de_DE.UTF-8`, from
+`locale.locale_alias`, for `setlocale`) on the backend and BCP 47 tags
+(`de-DE`, for Intl) in the browser - bridged by guesswork fallbacks
+(`xx_yy` -> `xx-yy` -> `xx`). gen2 removes the problem structurally:
+
+- Canonical storage format for both `locale_invoices` and
+  `locale_interface` is the **Babel identifier** (underscore form,
+  `de_DE`), validated at input via `Locale.parse`; the offered list comes
+  from Babel's registry, so POSIX aliases and `.UTF-8` codesets can never
+  enter the database.
+- Backend consumers (Babel formatting, l10n catalogs) use that format
+  natively; the catalog fallback chain normalizes separators defensively.
+- The browser's Intl API is the only consumer needing BCP 47, served by
+  exactly one conversion: `uiLocale()` in app.js (`_` -> `-`; Babel
+  identifiers map onto valid BCP 47 under that swap).
+- Two gen1 consumers vanished entirely: the datepicker (native date
+  inputs localize themselves) and `setlocale` (replaced by Babel).
+
 ## UI language: deliberately English-only
 
 The web interface is not internationalized: all UI text (labels, hints,
