@@ -92,7 +92,10 @@ function parseError(err) {
     out.fields = err.data.errors;
     out.message = "Please check the highlighted fields.";
   } else if (err.status === 412 && err.data && err.data.exception) {
-    out.message = "Document rendering failed: " + err.data.exception;
+    // 412 carries config/plugin failures; the exception text is
+    // self-explanatory - a "rendering failed" prefix would mislead for
+    // e.g. "profile is not fully configured"
+    out.message = err.data.exception;
   } else if (err.data && err.data.error) {
     out.message = err.data.error;
   } else {
