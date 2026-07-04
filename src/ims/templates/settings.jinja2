@@ -142,10 +142,10 @@
                 <label class="form-check-label" for="euid_ku"
                        :class="{ 'text-body-secondary': !form.no_vat }">
                   Kleinunternehmer-IdNr. (EU small business scheme)
-                  <span x-show="!form.no_vat">
+                  <small class="text-body-secondary" x-show="!form.no_vat">
                     - requires the small-business profile ("I do not state
                     VAT" above)
-                  </span>
+                  </small>
                 </label>
               </div>
               <input class="form-control mt-2" type="text" x-show="euIdKind === 'vat'"
