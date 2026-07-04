@@ -264,3 +264,27 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     supplier_label = document_string("tax_id_label.supplier_vat_id", "de")
     assert f"{customer_label}: FR40303265045" in source
     assert supplier_label not in source
+
+def test_scrlttr2_template_compiles(render_context):
+    """The scrlttr2 plugin configures the maintained KOMA class instead of
+    forking it; really compiled per language and draft mode (babel
+    provide=* avoids the legacy .ldf dependency). Skipped without a LaTeX
+    toolchain."""
+    from ims.plugins import PluginError
+
+    render_context["invoice"]["tax_ids"] = [
+        {"kind": "tax_number", "value": "12/345/67890"}
+    ]
+    for locale, marker in (("de_DE", "Steuernummer"), ("en_GB", "Tax number")):
+        for draft in (True, False):
+            render_context["invoice"]["user"]["locale_invoices"] = locale
+            render_context["invoice"]["draft"] = draft
+            try:
+                source, pdf = INVOICE_TEMPLATES["scrlttr2"].render(render_context)
+            except PluginError as exc:
+                if "LaTeX" in str(exc) and "compilation" not in str(exc):
+                    pytest.skip("no LaTeX toolchain")
+                raise
+            assert pdf.startswith(b"%PDF"), (locale, draft)
+            assert "scrlttr2" in source and "provide=*" in source
+            assert marker in source
