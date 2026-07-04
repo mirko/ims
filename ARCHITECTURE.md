@@ -322,6 +322,30 @@ arithmetic is where date libraries surprise:
   midnight can land on the neighbouring UTC day - accepted for a
   self-hosted single-timezone tool.
 
+## UI language: deliberately English-only
+
+The web interface is not internationalized: all UI text (labels, hints,
+dialogs - including the cross-border VAT advisory) is English, hardcoded
+in the page templates and app.js. This is a deliberate whole-or-nothing
+decision: localizing individual islands would produce a mixed-language
+interface, which is worse than a consistent English one. gen1 carried
+"translation / internationalization of UI" as an open TODO and never
+implemented it either; `users.locale_interface` affects only number and
+date formatting (via Intl), and the `langs_interface` reference data is a
+placeholder.
+
+**Not to be confused with document localization, which IS implemented**:
+everything printed on invoices (VAT notices, tax-identifier labels, the
+due-date line) is localized through the l10n catalogs
+(`data/l10n/<language>.json`), selected by the user's *invoice* locale -
+legal wording on documents cannot be English-only.
+
+If UI translation is ever tackled, do it wholesale: the l10n mechanism
+extends naturally (a `ui.*` key namespace resolved by `locale_interface`
+with English fallback, exposed to page templates via a per-request
+helper), but the far larger surface is the strings inside `app.js` and
+the page templates - budget for all of them at once.
+
 ## Frontend: replaced
 
 gen1's frontend was a single-page application built on Backbone 1.3 with

@@ -284,6 +284,10 @@ deliberately advisory: the pipeline's hard rules run regardless, but
 correctness of a cross-border invoice beyond those basics is explicitly
 the user's responsibility - IMS must never suggest otherwise.
 
+Like the rest of the web interface, the dialog's strings are English
+only (see "UI language" in ARCHITECTURE.md) - the l10n catalogs localize
+document strings, not UI text.
+
 ---
 
 ## 6. Rendering contract (what templates MUST print)
