@@ -86,8 +86,12 @@ class Invoice(Base):
     final: Mapped[bytes | None] = mapped_column(LargeBinary)
     draft: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    # self-reference: a cancellation invoice points at the invoice it cancels
-    cancels_id: Mapped[int | None] = mapped_column(ForeignKey("invoices.id"))
+    # self-reference: a cancellation invoice points at the invoice it
+    # cancels; unique, so an invoice can be cancelled exactly once even if
+    # two cancel requests race past the application-level check
+    cancels_id: Mapped[int | None] = mapped_column(
+        ForeignKey("invoices.id"), unique=True
+    )
     cancelled = relationship(
         "Invoice",
         viewonly=True,
