@@ -57,7 +57,11 @@ framework. See:
   pyramid-cookiecutter-starter pattern.
 - **Migrations**: Alembic (`ims:migrations`), instead of a
   create-all-and-hope script. `ims-initialize-db` runs `upgrade head` and
-  creates the first user.
+  creates the first user. Convention while unreleased: there are no
+  installations in the field, so schema changes are folded into the
+  single initial revision (regenerate via `alembic revision
+  --autogenerate` against an empty database). From the first release on,
+  every schema change gets its own revision.
 - **marshmallow 4**: gen1 used a pre-1.0 API (`dump().data`, error tuples).
   Two marshmallow-4 pitfalls found by tests are worth recording: validators
   must raise `ValidationError` (merely returning `False` no longer fails
