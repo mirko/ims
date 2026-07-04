@@ -48,10 +48,15 @@ class User(Base):
     city: Mapped[str | None] = mapped_column(Unicode(64))
     country_id: Mapped[str | None] = mapped_column(Unicode(2))
     email: Mapped[str | None] = mapped_column(Unicode(64))
-    # § 14 Abs. 4 Nr. 2 UStG: every invoice must carry the issuer's tax
-    # number or VAT ID - at least one is required before issuing
+    # Issuer tax identifiers. Every invoice must carry exactly one
+    # (§ 14 Abs. 4 Nr. 2 UStG; § 34a UStDV for small-business invoices),
+    # resolved at issue time as vat_id > ku_id (small business only) >
+    # tax_number - see issuing.resolve_issuer_tax_ids().
     tax_number: Mapped[str | None] = mapped_column(Unicode(32))
     vat_id: Mapped[str | None] = mapped_column(Unicode(32))
+    # Kleinunternehmer-Identifikationsnummer (EU small business scheme,
+    # since 2025); a lawful invoice identifier only under § 34a UStDV
+    ku_id: Mapped[str | None] = mapped_column(Unicode(32))
     # Zahlungsziel: default payment term in days; each invoice stores its
     # resolved due date and may override this
     default_payment_days: Mapped[int] = mapped_column(SmallInteger, default=14)
@@ -113,8 +118,10 @@ class User(Base):
     def set_up(self) -> bool:
         if not all(getattr(self, f) is not None for f in self.SETUP_FIELDS):
             return False
-        # one of the two is mandatory on every invoice (§ 14 Abs. 4 UStG)
-        return bool(self.tax_number or self.vat_id)
+        # a tax identifier is mandatory on every invoice (§ 14 Abs. 4
+        # UStG / § 34a UStDV); whether the configured one is valid for a
+        # given invoice's treatment is checked at issue time
+        return bool(self.tax_number or self.vat_id or self.ku_id)
 
     # Business-year arithmetic. All boundaries derive from the anchor
     # (date_businessyear_start) via explicit anniversaries - never from a

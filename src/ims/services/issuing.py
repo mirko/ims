@@ -156,7 +156,11 @@ def _party_context(party) -> dict:
 
 
 def build_render_context(
-    user: User, client: Client, invoice: Invoice, businessyear_start: date
+    user: User,
+    client: Client,
+    invoice: Invoice,
+    businessyear_start: date,
+    tax_ids: list[dict] | None = None,
 ) -> dict:
     """A plain-data snapshot handed to template and number generator
     plugins, so they can never touch ORM objects or the session."""
@@ -164,6 +168,7 @@ def build_render_context(
     user_ctx["currency"] = user.currency
     user_ctx["locale_invoices"] = user.locale_invoices
     user_ctx["tax_number"] = user.tax_number
+    user_ctx["ku_id"] = user.ku_id
     return {
         "invoice": {
             "draft": invoice.draft,
@@ -171,6 +176,9 @@ def build_render_context(
             # number generators derive their year prefix from this
             "businessyear_start": businessyear_start,
             "vat_treatment": invoice.vat_treatment or "standard",
+            # structured issuer identifiers [{kind, value}]; the context
+            # builder adds localized labels, templates decide placement
+            "tax_ids": tax_ids or [],
             "date_issued": invoice.date_issued,
             "date_due": invoice.date_due,
             "date_service_start": invoice.date_service_start,
@@ -258,6 +266,40 @@ def _check_vat_consistency(user: User, client: Client, invoice: Invoice) -> None
             )
 
 
+def resolve_issuer_tax_ids(user: User, client: Client, invoice: Invoice) -> list[dict]:
+    """Exactly one issuer tax identifier appears on an invoice
+    (§ 14 Abs. 4 Nr. 2 UStG: Steuernummer OR USt-IdNr; § 34a UStDV adds
+    the Kleinunternehmer-IdNr for small-business invoices). Resolution:
+
+    - reverse charge: no choice - § 14a demands specifically the USt-IdNr
+      of BOTH parties (their presence is checked in _check_vat_consistency)
+    - otherwise: vat_id, then ku_id (lawful only under the small-business
+      treatment), then tax_number
+
+    Returns structured entries [{kind, value}] - templates decide the
+    formatting and placement; labels are attached per locale in the
+    render-context builder."""
+    treatment = refdata.VAT_TREATMENTS[invoice.vat_treatment or "standard"]
+    if treatment["requires_vat_ids"]:
+        return [
+            {"kind": "supplier_vat_id", "value": user.vat_id},
+            {"kind": "customer_vat_id", "value": client.vat_id},
+        ]
+    if user.vat_id:
+        return [{"kind": "vat_id", "value": user.vat_id}]
+    if user.ku_id and treatment["id"] == "small_business":
+        return [{"kind": "ku_id", "value": user.ku_id}]
+    if user.tax_number:
+        return [{"kind": "tax_number", "value": user.tax_number}]
+    # e.g. only a KU-IdNr configured, but a treatment it is not valid for
+    raise InvoiceValidationError(
+        "vat_treatment",
+        "No usable tax identifier for this treatment: it requires your "
+        "Steuernummer or VAT ID (a Kleinunternehmer-IdNr is only valid on "
+        "small-business invoices)",
+    )
+
+
 def _check_template_capabilities(template, invoice: Invoice) -> None:
     """Templates declare what they can render (features); an invoice that
     needs more must be rejected, never rendered incompletely."""
@@ -314,6 +356,7 @@ def issue(
 
     _check_vat_consistency(user, client, invoice)
     _check_template_capabilities(template, invoice)
+    tax_ids = resolve_issuer_tax_ids(user, client, invoice)
 
     # date_issued must fall inside the current business year. gen1 decided
     # (and documented in models.py) that issuing for a previous business
@@ -370,7 +413,7 @@ def issue(
         seq = peek_next_seq(dbsession, user, start)
     else:
         seq = claim_next_seq(dbsession, user, start)
-    context = build_render_context(user, client, invoice, start)
+    context = build_render_context(user, client, invoice, start, tax_ids)
     invoice.number = generator.gen_nr(seq, context)
     invoice.nr_generator_id = generator.id
     context["invoice"]["number"] = invoice.number

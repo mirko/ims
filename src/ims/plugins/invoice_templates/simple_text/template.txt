@@ -51,8 +51,8 @@ Service period: {{ invoice.date_service | join(' - ') }}
 {% if invoice.vat_notice %}
 {{ invoice.vat_notice }}
 {% endif %}
-{% for line in invoice.tax_lines %}
-{{ line }}
+{% for tid in invoice.tax_ids %}
+{{ tid.label }}: {{ tid.value }}
 {% endfor %}
 
 {{ invoice.footer }}

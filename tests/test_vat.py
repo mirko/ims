@@ -229,6 +229,58 @@ def test_template_capabilities_are_enforced(testapp, client_payload, limited_tem
     )
 
 
+def test_tax_id_resolution_priority(testapp, client_payload):
+    """Exactly one issuer identifier per invoice: vat_id, then ku_id
+    (small-business invoices only), then tax_number."""
+    token = login(testapp)
+    _make_small_business(testapp, token)
+    client = _create_client(testapp, token, client_payload)
+
+    # alice holds vat_id AND tax_number: the VAT ID wins
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="small_business", vat_perc=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    text = _final_text(created)
+    assert "USt-IdNr.: DE123456789" in text
+    assert "Steuernummer:" not in text  # one identifier, not two
+
+    # without a VAT ID, the KU-IdNr serves on small-business invoices
+    body = _current_settings(testapp)
+    body["vat_id"] = None
+    body["ku_id"] = "DE123456789-KU"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], vat_treatment="small_business", vat_perc=None),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert "Kleinunternehmer-IdNr.: DE123456789-KU" in _final_text(created)
+
+
+def test_ku_id_alone_is_invalid_for_regular_invoices(testapp, client_payload):
+    """A KU-IdNr is a lawful identifier only under § 34a UStDV (small
+    business); a regular-scheme invoice must not fall back to it."""
+    token = login(testapp)
+    client = _create_client(testapp, token, client_payload)
+    body = _current_settings(testapp)
+    body["vat_id"] = None
+    body["tax_number"] = None
+    body["ku_id"] = "DE123456789-KU"
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"]),  # standard treatment
+        headers=api_headers(token),
+        status=422,
+    ).json
+    assert "vat_treatment" in res["errors"]
+
+
 def test_issuing_requires_a_tax_identifier(testapp, client_payload):
     token = login(testapp)
     client = _create_client(testapp, token, client_payload)

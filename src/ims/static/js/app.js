@@ -860,6 +860,7 @@ document.addEventListener("alpine:init", () => {
         email: u.email || "",
         tax_number: u.tax_number || "",
         vat_id: u.vat_id || "",
+        ku_id: u.ku_id || "",
         default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
         default_due_notice: u.default_due_notice !== false,
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
@@ -939,6 +940,7 @@ document.addEventListener("alpine:init", () => {
       if (!body.locale_interface) body.locale_interface = null;
       if (!body.tax_number) body.tax_number = null;
       if (!body.vat_id) body.vat_id = null;
+      if (!body.ku_id) body.ku_id = null;
       try {
         this.user = await api("/api/user", { method: "PUT", body });
         this.saved = true;

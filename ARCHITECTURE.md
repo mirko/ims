@@ -215,8 +215,22 @@ Enforcement (fail before a number is claimed, never render incompletely):
   The only exceptions are small-amount invoices up to 250 EUR
   (§ 33 UStDV) and tickets (§ 34 UStDV), which this tool does not
   produce - it always issues full invoices, and stating more than
-  required is always permitted. Possible future field: the
-  Kleinunternehmer-Identifikationsnummer as a third issuer identifier.
+  required is always permitted.
+- Exactly one issuer identifier appears per invoice ("oder" in both
+  statutes). Three identifier fields exist - `tax_number` (the
+  Finanzamt-issued Steuernummer, NOT the personal 11-digit Steuer-ID,
+  which § 139b AO reserves for natural persons and which is not a valid
+  invoice identifier), `vat_id` (USt-IdNr) and `ku_id`
+  (Kleinunternehmer-IdNr, EU small business scheme, since 2025) - and
+  `issuing.resolve_issuer_tax_ids()` picks one: reverse charge pins the
+  USt-IdNr of both parties (§ 14a leaves no choice); otherwise vat_id,
+  then ku_id (lawful only under § 34a, i.e. the small-business
+  treatment), then tax_number. A configuration whose only identifier is
+  invalid for the invoice's treatment fails with 422.
+- Templates receive the identifiers structured, not pre-formatted:
+  `invoice.tax_ids` is a list of `{kind, label, value}` entries (label
+  localized from the l10n catalogs, value escaped by the renderer), so
+  each template controls formatting and placement.
 - Template capabilities are load-bearing, not decorative: an invoice whose
   treatment is not in the template's `vat_treatments`, whose items the
   template cannot render, or whose multiple rates need a breakdown

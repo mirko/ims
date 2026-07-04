@@ -101,11 +101,23 @@
               <input class="form-control" type="text" x-model="form.vat_id" placeholder="e.g. DE123456789">
               <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
             </div>
+            <div class="col-md-6">
+              <label class="form-label">Small business ID (KU-IdNr.)</label>
+              <input class="form-control" type="text" x-model="form.ku_id">
+              <small class="text-body-secondary">
+                EU small business scheme only; valid as invoice identifier
+                solely on § 19 invoices.
+              </small>
+              <div class="field-error" x-text="(errors.ku_id || []).join(', ')"></div>
+            </div>
             <div class="col-12">
               <small class="text-body-secondary">
-                At least one of tax number / VAT ID is required on every
-                invoice (§ 14 Abs. 4 UStG); the VAT ID is preferred when
-                both are set. Reverse-charge invoices require your VAT ID.
+                Exactly one identifier appears on each invoice, preferred
+                in this order: VAT ID, KU-IdNr. (small-business invoices
+                only), tax number. At least one is required (§ 14 Abs. 4
+                UStG). Reverse-charge invoices require your VAT ID. Enter
+                the Finanzamt-issued Steuernummer - not the personal
+                11-digit Steuer-ID.
               </small>
             </div>
           </div>

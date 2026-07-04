@@ -92,11 +92,11 @@ Leistungszeitraum:
 ~\\
 \VAR{invoice.vat_notice}
 \BLOCK{endif}
-\BLOCK{if invoice.tax_lines}
+\BLOCK{if invoice.tax_ids}
 ~\\
-\BLOCK{for line in invoice.tax_lines}
+\BLOCK{for tid in invoice.tax_ids}
 ~\\
-\VAR{line}
+\VAR{tid.label}: \VAR{tid.value}
 \BLOCK{endfor}
 \BLOCK{endif}
 ~\\

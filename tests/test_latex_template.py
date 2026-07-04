@@ -6,7 +6,7 @@ import pytest
 from ims.models import Client, Invoice, InvoiceItem, User
 from ims.plugins import load_builtin_plugins, INVOICE_TEMPLATES
 from ims.plugins.renderers import escape_latex
-from ims.services.issuing import build_render_context
+from ims.services.issuing import build_render_context, resolve_issuer_tax_ids
 
 
 @pytest.fixture
@@ -54,7 +54,8 @@ def render_context():
             InvoiceItem(pos=2, desc="Hosting_extra", amount=Decimal("50.00"), vat_perc=Decimal("7.00")),
         ],
     )
-    return build_render_context(user, client, invoice, date(2026, 1, 1))
+    tax_ids = resolve_issuer_tax_ids(user, client, invoice)
+    return build_render_context(user, client, invoice, date(2026, 1, 1), tax_ids)
 
 
 def test_escape_latex():
