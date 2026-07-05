@@ -15,10 +15,14 @@ Reference-host quirk: Debian's chromium 150 crashes with a silent
 compiled-in CHECK trap (int3, near TemplateURLRef::HandleReplacement)
 whenever a FRESH profile is initialized with first-run suppressed -
 which headless mode and chromedriver both do. A once-initialized
-profile bypasses the crash entirely. Set IMS_CHROME_PROFILE_TEMPLATE
-to such a warm profile directory (create one interactively: run
-`chromium --user-data-dir=DIR about:blank` with a display, quit) and
-the tests copy it per session and run headless. Without it they skip.
+profile bypasses the crash entirely. tests/chrome-profile-template/
+holds such a warm profile (gitignored - machine-generated binary
+state; ~2.6 MB): the tests copy it per session and run headless.
+Recreate it after a chromium major upgrade or if it goes missing:
+run `chromium --user-data-dir=tests/chrome-profile-template
+about:blank` with a display, quit, delete Singleton* and cache dirs.
+IMS_CHROME_PROFILE_TEMPLATE overrides the location. Without either,
+the tests skip.
 IMS_WEBDRIVER_URL=http://... connects to an external driver instead
 of launching one.
 """
@@ -34,7 +38,11 @@ from .conftest import PASSWORD, api_headers, invoice_payload, login
 CHROMIUM = shutil.which("chromium")
 CHROMEDRIVER = shutil.which("chromedriver")
 REMOTE_URL = os.environ.get("IMS_WEBDRIVER_URL")
-PROFILE_TEMPLATE = os.environ.get("IMS_CHROME_PROFILE_TEMPLATE")
+# default to the checked-out (gitignored) template; see module docstring
+_DEFAULT_TEMPLATE = os.path.join(os.path.dirname(__file__), "chrome-profile-template")
+PROFILE_TEMPLATE = os.environ.get("IMS_CHROME_PROFILE_TEMPLATE") or (
+    _DEFAULT_TEMPLATE if os.path.isdir(_DEFAULT_TEMPLATE) else None
+)
 
 pytestmark = pytest.mark.skipif(
     not REMOTE_URL and not (CHROMIUM and CHROMEDRIVER),
