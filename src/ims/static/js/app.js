@@ -907,6 +907,7 @@ document.addEventListener("alpine:init", () => {
   /* ------------------------------------------------------- text presets */
   Alpine.data("textPresetsPage", () => ({
     presets: [],
+    proseByLanguage: {},
     editing: null, // working copy; null = list view
     loaded: false,
     errors: {},
@@ -919,11 +920,25 @@ document.addEventListener("alpine:init", () => {
 
     async load() {
       try {
-        this.presets = await api("/api/text-presets");
+        const [presets, refdata] = await Promise.all([
+          api("/api/text-presets"), api("/api/refdata"),
+        ]);
+        this.presets = presets;
+        this.proseByLanguage = refdata.prose_defaults_by_language || {};
         this.loaded = true;
       } catch (err) {
         this.alert = parseError(err).message;
       }
+    },
+
+    /* the l10n baseline for the language being edited - shown as
+     * placeholder guidance (an empty field falls back to exactly this) */
+    baseline(field, entity) {
+      const language = (this.editing.language || "en").replace("-", "_").split("_")[0];
+      const catalog = this.proseByLanguage[language] || this.proseByLanguage.en || {};
+      const value = catalog[field];
+      if (Array.isArray(value)) return value[entity] || value[0] || "";
+      return value || "";
     },
 
     _blankStrings() {

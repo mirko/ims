@@ -53,3 +53,12 @@ def prose_defaults(locale) -> dict:
         field: document_string(f"prose_default.{field}", locale, default="")
         for field in ("salutation", "body", "footer", "valediction", "signature")
     }
+
+
+def catalog_languages() -> list[str]:
+    """Identifiers of the shipped catalog files (["de", "en", ...])."""
+    directory = files("ims.data").joinpath("l10n")
+    return sorted(
+        entry.name[:-5] for entry in directory.iterdir()
+        if entry.name.endswith(".json")
+    )

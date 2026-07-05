@@ -99,3 +99,10 @@ def test_refdata_carries_prose_defaults(testapp):
     assert prose["salutation"][1].startswith("Sehr geehrter Herr")
     assert "::user_name-full::" in prose["signature"]
     assert prose["valediction"] == "Mit freundlichen Grüßen"
+
+
+def test_refdata_prose_defaults_by_language(testapp):
+    login(testapp)
+    by_lang = testapp.get("/api/refdata", status=200).json["prose_defaults_by_language"]
+    assert set(by_lang) >= {"de", "en"}
+    assert by_lang["en"]["salutation"][0] == "To whom it may concern,"
