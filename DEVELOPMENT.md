@@ -163,12 +163,14 @@ re-learns them:
   pip selenium package is only the client, and the explicit driver path
   keeps selenium-manager from auto-downloading binaries). Two browser
   bugs escaped review-and-smoke before this existed. Caveat: on the
-  reference host (unprivileged incus container, custom kernel) Debian
-  chromium 150 crashes on ANY headless start - a silent compiled-in
-  CHECK trap, not sandbox/GPU/limits (full diagnosis in the module
-  docstring of tests/test_browser.py); the tests skip until the engine
-  works or is swapped for WebKitGTK (webkit2gtk-driver + xvfb,
-  apt-signed). IMS_WEBDRIVER_URL connects to an external driver. Grow coverage here whenever frontend logic changes
+  reference host Debian chromium 150 CHECK-traps (silently) whenever a
+  FRESH profile is initialized with first-run suppressed - which both
+  headless mode and chromedriver do. Workaround: point
+  IMS_CHROME_PROFILE_TEMPLATE at a once-initialized profile (create
+  interactively with a display once); the tests copy it and run
+  headless. Without it they skip. Full diagnosis in the module
+  docstring of tests/test_browser.py; IMS_WEBDRIVER_URL connects to an
+  external driver instead. Grow coverage here whenever frontend logic changes
   (entry-mode conversion, due-date prefill, treatment filtering are
   still uncovered).
 - **VAT roadmap**: further treatments (intra-community supply of goods,

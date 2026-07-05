@@ -11,14 +11,16 @@ The app under test runs in-process (waitress on an ephemeral port,
 per-test temporary database); the WebTest fixtures seed data through the
 same app instance the browser talks to.
 
-On the reference host (unprivileged incus container, custom kernel)
-Debian's chromium 150 crashes on ANY headless start with a silent
-compiled-in CHECK trap (int3 at file offset 0xcea6db7, near
-TemplateURLRef::HandleReplacement) - ruled out: sandbox, GPU, JIT,
-pkeys, rlimits, seccomp, locales, fresh profiles. The tests therefore
-skip there until the engine works or is swapped (candidate:
-webkit2gtk-driver + xvfb, both apt-signed). A driver reachable via
-IMS_WEBDRIVER_URL=http://... is used instead of a local launch.
+Reference-host quirk: Debian's chromium 150 crashes with a silent
+compiled-in CHECK trap (int3, near TemplateURLRef::HandleReplacement)
+whenever a FRESH profile is initialized with first-run suppressed -
+which headless mode and chromedriver both do. A once-initialized
+profile bypasses the crash entirely. Set IMS_CHROME_PROFILE_TEMPLATE
+to such a warm profile directory (create one interactively: run
+`chromium --user-data-dir=DIR about:blank` with a display, quit) and
+the tests copy it per session and run headless. Without it they skip.
+IMS_WEBDRIVER_URL=http://... connects to an external driver instead
+of launching one.
 """
 
 import os
@@ -32,6 +34,7 @@ from .conftest import PASSWORD, api_headers, invoice_payload, login
 CHROMIUM = shutil.which("chromium")
 CHROMEDRIVER = shutil.which("chromedriver")
 REMOTE_URL = os.environ.get("IMS_WEBDRIVER_URL")
+PROFILE_TEMPLATE = os.environ.get("IMS_CHROME_PROFILE_TEMPLATE")
 
 pytestmark = pytest.mark.skipif(
     not REMOTE_URL and not (CHROMIUM and CHROMEDRIVER),
@@ -61,9 +64,22 @@ def server(app):
     srv.close()
 
 
+@pytest.fixture(scope="session")
+def profile_dir(tmp_path_factory):
+    if not PROFILE_TEMPLATE:
+        return None
+    target = tmp_path_factory.mktemp("chrome-profile")
+    shutil.copytree(PROFILE_TEMPLATE, target, dirs_exist_ok=True)
+    for junk in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        (target / junk).unlink(missing_ok=True)
+    return target
+
+
 @pytest.fixture
-def browser():
+def browser(profile_dir):
     opts = ChromeOptions()
+    if profile_dir:
+        opts.add_argument(f"--user-data-dir={profile_dir}")
     if CHROMIUM:
         opts.binary_location = CHROMIUM
     for arg in (
