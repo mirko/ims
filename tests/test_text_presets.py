@@ -1,0 +1,101 @@
+"""Text presets: named prose-default sets, the strongest layer of the
+invoice-form prefill chain (preset > l10n baseline). Language-specific;
+pure form-fill helpers - never stored on invoices."""
+
+from .conftest import api_headers, login
+from .test_settings import _current_settings
+
+
+PRESET = {
+    "name": "Mahnung freundlich",
+    "language": "de",
+    "strings": {
+        "salutation": ["Sehr geehrte Damen und Herren,", "Lieber Herr ::client_name::,", "Liebe Frau ::client_name::,"],
+        "footer": "Zahlbar sofort und ohne Abzug.",
+    },
+}
+
+
+def test_preset_lifecycle(testapp):
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/text-presets", PRESET, headers=api_headers(token), status=201
+    ).json
+    assert created["name"] == "Mahnung freundlich"
+    assert created["strings"]["footer"] == "Zahlbar sofort und ohne Abzug."
+
+    listing = testapp.get("/api/text-presets", status=200).json
+    assert [p["id"] for p in listing] == [created["id"]]
+
+    updated = testapp.put_json(
+        f"/api/text-presets/{created['id']}",
+        dict(PRESET, name="Mahnung bestimmt"),
+        headers=api_headers(token), status=200,
+    ).json
+    assert updated["name"] == "Mahnung bestimmt"
+
+    # duplicate name rejected
+    testapp.post_json(
+        "/api/text-presets", dict(PRESET, name="Mahnung bestimmt"),
+        headers=api_headers(token), status=422,
+    )
+
+    testapp.delete(f"/api/text-presets/{created['id']}", headers=api_headers(token), status=204)
+    assert testapp.get("/api/text-presets", status=200).json == []
+
+
+def test_preset_validation(testapp):
+    token = login(testapp)
+    bad_language = dict(PRESET, language="klingon")
+    assert "language" in testapp.post_json(
+        "/api/text-presets", bad_language, headers=api_headers(token), status=422
+    ).json["errors"]
+
+    bad_key = dict(PRESET, strings={"subject": "nope"})
+    assert "strings" in testapp.post_json(
+        "/api/text-presets", bad_key, headers=api_headers(token), status=422
+    ).json["errors"]
+
+    # gendered fields must be variant lists, not plain strings
+    bad_shape = dict(PRESET, strings={"salutation": "Hallo,"})
+    assert "strings" in testapp.post_json(
+        "/api/text-presets", bad_shape, headers=api_headers(token), status=422
+    ).json["errors"]
+
+
+def test_preset_ownership_isolation(testapp):
+    token = login(testapp)
+    pid = testapp.post_json(
+        "/api/text-presets", PRESET, headers=api_headers(token), status=201
+    ).json["id"]
+
+    other = login(testapp, "bobby")
+    assert testapp.get("/api/text-presets", status=200).json == []
+    testapp.put_json(f"/api/text-presets/{pid}", PRESET, headers=api_headers(other), status=404)
+    testapp.delete(f"/api/text-presets/{pid}", headers=api_headers(other), status=404)
+
+
+def test_deleting_default_preset_clears_reference(testapp):
+    token = login(testapp)
+    pid = testapp.post_json(
+        "/api/text-presets", PRESET, headers=api_headers(token), status=201
+    ).json["id"]
+
+    body = _current_settings(testapp)
+    body["defaults"] = dict(body.get("defaults") or {}, text_preset_id=pid)
+    user = testapp.put_json("/api/user", body, headers=api_headers(token), status=200).json
+    assert user["defaults"]["text_preset_id"] == pid
+
+    testapp.delete(f"/api/text-presets/{pid}", headers=api_headers(token), status=204)
+    assert "text_preset_id" not in (
+        testapp.get("/api/user", status=200).json["defaults"] or {}
+    )
+
+
+def test_refdata_carries_prose_defaults(testapp):
+    login(testapp)  # alice: locale_invoices de_DE
+    prose = testapp.get("/api/refdata", status=200).json["prose_defaults"]
+    assert prose["salutation"][0] == "Sehr geehrte Damen und Herren,"
+    assert prose["salutation"][1].startswith("Sehr geehrter Herr")
+    assert "::user_name-full::" in prose["signature"]
+    assert prose["valediction"] == "Mit freundlichen Grüßen"

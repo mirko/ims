@@ -295,31 +295,19 @@
               </select>
             </div>
 
-            <div class="col-12">
-              <p class="mb-1">Default texts (override the template's defaults; 0 = organisation, 1 = Mr., 2 = Mrs.):</p>
-              <small class="text-body-secondary d-block mb-2">
-                Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
-                ::user_name::, ::user_name-first::, ::user_name-full::
+            <div class="col-md-6">
+              <label class="form-label">Default text preset</label>
+              <select class="form-select" x-model.number="form.defaults.text_preset_id"
+                      x-effect="textPresets; form.defaults.text_preset_id; $nextTick(() => $el.value = form.defaults.text_preset_id)">
+                <option value="">none - use the built-in defaults</option>
+                <template x-for="p in textPresets" :key="p.id">
+                  <option :value="p.id" x-text="p.name + ' (' + p.language + ')'"></option>
+                </template>
+              </select>
+              <small class="form-text">
+                Prefills new invoices; manage presets on the
+                <a href="{{ request.route_url('text_presets') }}">Text presets</a> page.
               </small>
-              <template x-for="field in ['salutation', 'body', 'valediction']" :key="field">
-                <div class="row g-2 mb-2">
-                  <template x-for="entity in [0, 1, 2]" :key="entity">
-                    <div class="col-md-4">
-                      <label class="form-label text-capitalize">
-                        <span x-text="field"></span> (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
-                      </label>
-                      <input class="form-control" type="text"
-                             x-model="form.defaults[field][entity]"
-                             :placeholder="templateDefaultsFor(field, entity)">
-                    </div>
-                  </template>
-                </div>
-              </template>
-              <div class="col-md-4">
-                <label class="form-label">Signature</label>
-                <input class="form-control" type="text" x-model="form.defaults.signature"
-                       :placeholder="templateDefaultsFor('signature', 0)">
-              </div>
             </div>
           </div>
         </fieldset>

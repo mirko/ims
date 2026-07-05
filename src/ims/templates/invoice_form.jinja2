@@ -10,7 +10,7 @@
   <div class="row g-4">
     <div class="col-lg-8">
       <div class="row g-3">
-        <div class="col-md-8">
+        <div class="col-md-6">
           <label class="form-label">Client</label>
           <div class="input-group">
             <select class="form-select" x-model.number="inv.client_id" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id)">
@@ -36,7 +36,7 @@
             </small>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label">Template</label>
           {# only templates declaring support for the chosen VAT treatment #}
           <select class="form-select" x-model="inv.template_id" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
@@ -46,6 +46,18 @@
             </template>
           </select>
           <div class="field-error" x-text="(errors.template_id || []).join(', ')"></div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Text preset</label>
+          {# prose prefill source; "none" falls back to the built-in
+             defaults. Only presets matching the invoice language show. #}
+          <select class="form-select" x-model.number="presetId"
+                  x-effect="textPresets; presetId; $nextTick(() => $el.value = presetId)">
+            <option value="">none (built-in defaults)</option>
+            <template x-for="p in textPresets" :key="p.id">
+              <option :value="p.id" x-text="p.name"></option>
+            </template>
+          </select>
         </div>
 
         {# inline "new client" (gen1 used a modal; same idea, invoice draft survives) #}

@@ -43,3 +43,13 @@ def document_string(key: str, locale, default: str = "") -> str:
         if catalog is not None and key in catalog:
             return catalog[key]
     return default
+
+
+def prose_defaults(locale) -> dict:
+    """The shipped baseline prose defaults for `locale`: the weakest layer
+    of the prefill chain (text preset > these). Gendered fields hold
+    [organisation, Mr., Mrs.] variants; consumers pick by client entity."""
+    return {
+        field: document_string(f"prose_default.{field}", locale, default="")
+        for field in ("salutation", "body", "footer", "valediction", "signature")
+    }

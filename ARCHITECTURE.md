@@ -352,13 +352,21 @@ Three layers, deliberately distinct - do not merge them:
    invoice/cancellation/date/total/service period/VAT line) that
    language-neutral templates draw from the context
    (`invoice.labels`, `group.vat_label`, `invoice.vat_label`).
-2. **Plugin-owned defaults** (`features["defaults"]`, keyed by language
-   and entity): editable *prefill suggestions* for the form fields. They
-   ship with the template plugin on purpose - third-party templates must
-   be able to provide their own without touching core catalogs. They are
-   proposals the user edits, never enforced wording. Lookup follows the
-   same chain as the catalogs: full locale ("de_DE") -> language ("de")
-   -> English.
+2. **Prose prefill chain** (weakest to strongest): the l10n catalogs
+   ship a baseline for the five prose fields (`prose_default.*`,
+   placeholder-bearing, salutation/body/valediction as
+   [organisation, Mr., Mrs.] variants), and **text presets** - named,
+   language-specific, user-owned sets managed on their own page - beat
+   that baseline. The invoice form offers only presets whose language
+   matches the invoice locale; the user settings hold a *reference* to
+   a default preset (`defaults.text_preset_id`), no prose. Presets are
+   pure form-fill helpers: never stored on the invoice (see
+   "Placeholders" below), and empty preset fields fall through to the
+   baseline. DECISION REVERSED (2026-07): template plugins previously
+   shipped these defaults (`features["defaults"]`) so third-party
+   templates could bring their own texts; that coupled wording to the
+   rendering plugin. Prose defaults are template-independent now;
+   third-party templates may suggest a preset in their README.
 3. **Template-fixed wording** (hardcoded strings in the template source,
    e.g. g-brief's "Gesamtbetrag", "zzgl. ... Umsatzsteuer", subject
    line): part of the template's identity. A template containing such
