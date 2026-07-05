@@ -165,10 +165,12 @@ re-learns them:
   bugs escaped review-and-smoke before this existed. Caveat: on the
   reference host Debian chromium 150 CHECK-traps (silently) whenever a
   FRESH profile is initialized with first-run suppressed - which both
-  headless mode and chromedriver do. Workaround: point
-  IMS_CHROME_PROFILE_TEMPLATE at a once-initialized profile (create
-  interactively with a display once); the tests copy it and run
-  headless. Without it they skip. Full diagnosis in the module
+  headless mode and chromedriver do. Workaround: a
+  once-initialized profile lives in tests/chrome-profile-template/
+  (gitignored, ~2.6 MB, machine-generated; recreation recipe in the
+  test_browser.py docstring); the tests copy it per session and run
+  headless. IMS_CHROME_PROFILE_TEMPLATE overrides the location;
+  without either the tests skip. Full diagnosis in the module
   docstring of tests/test_browser.py; IMS_WEBDRIVER_URL connects to an
   external driver instead. Grow coverage here whenever frontend logic changes
   (entry-mode conversion, due-date prefill, treatment filtering are

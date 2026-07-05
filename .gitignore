@@ -10,3 +10,6 @@ build/
 *.swp
 *.sqlite.bck
 *.bck
+# warm chromium profile for the browser tests (machine-generated, see
+# tests/test_browser.py docstring) - persistent but not versioned
+tests/chrome-profile-template/
