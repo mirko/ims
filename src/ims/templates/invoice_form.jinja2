@@ -13,7 +13,7 @@
         <div class="col-md-8">
           <label class="form-label">Client</label>
           <div class="input-group">
-            <select class="form-select" x-model.number="inv.client_id">
+            <select class="form-select" x-model.number="inv.client_id" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id)">
               <option value="">choose...</option>
               <template x-for="c in clients" :key="c.id">
                 <option :value="c.id" x-text="c.name_full"></option>
@@ -39,7 +39,7 @@
         <div class="col-md-4">
           <label class="form-label">Template</label>
           {# only templates declaring support for the chosen VAT treatment #}
-          <select class="form-select" x-model="inv.template_id">
+          <select class="form-select" x-model="inv.template_id" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
             <option value="">choose...</option>
             <template x-for="t in templatesForTreatment" :key="t.id">
               <option :value="t.id" x-text="t.name"></option>
@@ -101,9 +101,10 @@
         </div>
 
         <div class="col-12">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-3">
             <label class="form-label mb-0">Items</label>
             <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()">+ add item</button>
+            <span class="form-text mt-0" x-show="!inv.items.length">none - the amount is entered as one sum</span>
           </div>
           <template x-if="inv.items.length">
             <table class="table align-middle mt-2">
@@ -162,7 +163,7 @@
 
           <div class="mb-3">
             <label class="form-label">VAT treatment</label>
-            <select class="form-select" x-model="treatment">
+            <select class="form-select" x-model="treatment" x-effect="availableTreatments; treatment; $nextTick(() => $el.value = treatment)">
               <template x-for="t in availableTreatments" :key="t.id">
                 <option :value="t.id" x-text="t.name"></option>
               </template>

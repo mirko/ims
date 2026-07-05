@@ -50,7 +50,7 @@
 
   <div class="col-12">
     <label class="form-label">Country</label>
-    <select class="form-select" x-model="client.country_id">
+    <select class="form-select" x-model="client.country_id" x-effect="countries; client.country_id; $nextTick(() => $el.value = client.country_id)">
       <template x-for="c in countries" :key="c.id">
         <option :value="c.id" x-text="c.name" :selected="c.id === client.country_id"></option>
       </template>

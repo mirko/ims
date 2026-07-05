@@ -19,6 +19,27 @@
   color: var(--bs-danger);
 }
 
+/* let an Alpine template wrapper's children join the surrounding grid;
+   Bootstrap's `.row > *` gutter padding misses non-direct children, so
+   re-apply it to the wrapper's cells */
+.d-contents {
+  display: contents;
+}
+
+.row .d-contents > * {
+  padding-right: calc(var(--bs-gutter-x) * 0.5);
+  padding-left: calc(var(--bs-gutter-x) * 0.5);
+  margin-top: var(--bs-gutter-y);
+}
+
+/* invoice detail facts: values form a right-aligned column (amounts with
+   tabular figures), labels stay left - nothing floats in between */
+.invoice-facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.25rem;
+}
+
 /* Invoice list rows: state and amount are fixed-width columns so values
    align vertically across rows; amounts right-aligned with tabular
    figures, as any numeric column should be. */
