@@ -26,12 +26,9 @@
 \NameZeileB{\VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
 \NameZeileC{\VAR{invoice.user.country.name}}
 \NameZeileD{}
-\BLOCK{if invoice.tax_ids|length > 0}
-\NameZeileE{\ZeilenLabel{\textbf{\VAR{invoice.tax_ids[0].label}}} \VAR{invoice.tax_ids[0].value}}
-\BLOCK{endif}
-\BLOCK{if invoice.tax_ids|length > 1}
-\NameZeileF{\ZeilenLabel{\textbf{\VAR{invoice.tax_ids[1].label}}} \VAR{invoice.tax_ids[1].value}}
-\BLOCK{endif}
+% treatment-INDEPENDENT: the letterhead always shows the issuer's own
+% identifier; the reverse-charge pair goes into the body instead
+\NameZeileE{\ZeilenLabel{\textbf{\VAR{invoice.issuer_tax_id.label}}} \VAR{invoice.issuer_tax_id.value}}
 
 \Unterschrift{\VAR{invoice.signature}}
 
@@ -142,6 +139,12 @@
 ~\\
 ~\\
 \VAR{invoice.vat_notice}
+\BLOCK{endif}
+\BLOCK{if invoice.tax_ids|length > 1}
+\BLOCK{for tid in invoice.tax_ids}
+~\\
+\VAR{tid.label}: \VAR{tid.value}
+\BLOCK{endfor}
 \BLOCK{endif}
 ~\\
 ~\\

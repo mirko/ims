@@ -221,3 +221,41 @@ def test_gbrief2_template_compiles(render_context):
             assert "max@example.org" in source and "example.org" in source
             assert "+49 30 1234" in source and "+49 170 5678" in source
             assert "provide=*" not in source  # class handles babel itself
+
+
+def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
+    """The letterhead always shows the issuer's own identifier; the
+    reverse-charge pair (§ 14a: both parties' USt-IdNr) is printed in the
+    body instead of reshaping the letterhead."""
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief2
+
+    load_builtin_plugins()
+    monkeypatch.setattr(gbrief2, "latex_to_pdf", lambda source, resource_dir=None: b"")
+    user = User(
+        username="a", password_hash="x", name="Max", entity=0,
+        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
+        currency="EUR", locale_invoices="de_DE",
+        tax_number="12/345/67890", vat_id="DE123456789",
+    )
+    client = Client(
+        name="ACME SARL", entity=0, street="Rue", house_nr="2", zip_code="2",
+        city="Paris", country_id="FR", vat_id="FR40303265045",
+    )
+    invoice = Invoice(
+        template_id="gbrief2", vat_treatment="reverse_charge", number="26-00001",
+        amount=Decimal("100.00"), vat_perc=None,
+        salutation="s", body="b", footer="f", valediction="v", signature="sig",
+        date_issued=datetime(2026, 7, 5), date_service_start=date(2026, 6, 1),
+        date_service_end=date(2026, 6, 30), draft=False,
+    )
+    ctx = build_render_context(
+        user, client, invoice, date(2026, 1, 1),
+        resolve_issuer_tax_ids(user, client, invoice),
+    )
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(ctx)
+    # letterhead: the issuer's own identifier, without the pair labels
+    assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
+    assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
+    # body: both mandatory identifiers with their party labels
+    assert "USt-IdNr. des Leistenden: DE123456789" in source
+    assert "USt-IdNr. des Leistungsempfängers: FR40303265045" in source

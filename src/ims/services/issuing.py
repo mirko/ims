@@ -186,6 +186,12 @@ def build_render_context(
             # structured issuer identifiers [{kind, value}]; the context
             # builder adds localized labels, templates decide placement
             "tax_ids": tax_ids or [],
+            # treatment-INDEPENDENT issuer identifier for stable
+            # letterhead/footer placement (single entry, never the
+            # reverse-charge pair)
+            "issuer_tax_id": issuer_identifier(
+                user, invoice.vat_treatment or "standard"
+            ),
             "date_issued": invoice.date_issued,
             "date_due": invoice.date_due,
             "date_service_start": invoice.date_service_start,
@@ -294,12 +300,20 @@ def resolve_issuer_tax_ids(user: User, client: Client, invoice: Invoice) -> list
             {"kind": "supplier_vat_id", "value": user.vat_id},
             {"kind": "customer_vat_id", "value": client.vat_id},
         ]
+    return [issuer_identifier(user, treatment["id"])]
+
+
+def issuer_identifier(user: User, treatment_id: str = "standard") -> dict:
+    """The issuer's OWN identifier (vat_id > ku_id > tax_number),
+    independent of what a treatment additionally mandates. Rendered as
+    `invoice.issuer_tax_id` so templates can keep a treatment-independent
+    letterhead/footer line; `invoice.tax_ids` remains the mandatory set."""
     if user.vat_id:
-        return [{"kind": "vat_id", "value": user.vat_id}]
-    if user.ku_id and treatment["id"] == "small_business":
-        return [{"kind": "ku_id", "value": user.ku_id}]
+        return {"kind": "vat_id", "value": user.vat_id}
+    if user.ku_id and treatment_id == "small_business":
+        return {"kind": "ku_id", "value": user.ku_id}
     if user.tax_number:
-        return [{"kind": "tax_number", "value": user.tax_number}]
+        return {"kind": "tax_number", "value": user.tax_number}
     # e.g. only a KU-IdNr configured, but a treatment it is not valid for
     raise InvoiceValidationError(
         "vat_treatment",
