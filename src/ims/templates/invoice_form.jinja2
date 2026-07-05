@@ -23,13 +23,13 @@
           </div>
           <div class="field-error" x-text="(errors.client_id || []).join(', ')"></div>
           <template x-if="client">
-            <small class="text-body-secondary">
+            <small class="form-text">
               <span x-text="client.street + ' ' + client.house_nr"></span>,
               <span x-text="client.zip_code + ' ' + client.city"></span>
             </small>
           </template>
           <div class="alert alert-warning mt-2 py-2" x-show="isCrossBorder" x-cloak>
-            <small>
+            <small class="form-text">
               This client is in another country - cross-border VAT rules
               may apply. You will be reminded of the details before the
               invoice is issued.
@@ -71,7 +71,7 @@
           <div class="form-check mt-1">
             <input class="form-check-input" type="checkbox" id="due_enabled" x-model="dueEnabled">
             <label class="form-check-label" for="due_enabled">
-              <small>state a due date (default: + <span x-text="paymentDays"></span> days)</small>
+              <small class="form-text">state a due date (default: + <span x-text="paymentDays"></span> days)</small>
             </label>
           </div>
           <div class="field-error" x-text="(errors.date_due || []).join(', ')"></div>
@@ -94,7 +94,7 @@
         <div class="col-12">
           <label class="form-label">Text</label>
           <textarea class="form-control" rows="4" x-model="inv.body"></textarea>
-          <small class="text-body-secondary">
+          <small class="form-text">
             Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
             ::user_name::, ::user_name-first::, ::user_name-full::
           </small>

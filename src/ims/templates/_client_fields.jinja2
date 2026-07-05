@@ -72,7 +72,7 @@
   <div class="col-md-6">
     <label class="form-label">VAT ID (optional)</label>
     <input class="form-control" type="text" x-model="client.vat_id" placeholder="e.g. DE123456789">
-    <small class="text-body-secondary">Required before reverse-charge invoices can be issued to this client.</small>
+    <small class="form-text">Required before reverse-charge invoices can be issued to this client.</small>
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
   </div>
 
