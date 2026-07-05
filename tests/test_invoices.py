@@ -194,3 +194,27 @@ def test_client_summary_and_stats(testapp, client_payload):
     stats = testapp.get("/api/stats/monthly", status=200).json
     assert sum(stats["issued"]) == 150.0
     assert sum(stats["cleared"]) == 100.0
+
+
+def test_list_ordered_by_issue_date_newest_first(testapp, client_payload):
+    """Issue date governs the list order (newest first, id as same-day
+    tiebreak) - creation order is irrelevant, backdating must sort."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    year = date.today().year
+    def issue(day):
+        return testapp.post_json(
+            "/api/invoices",
+            invoice_payload(client_id, date_issued=day,
+                            date_service_start=day, date_service_end=day),
+            headers=api_headers(token), status=201,
+        ).json["id"]
+
+    march = issue(f"{year}-03-10")
+    january = issue(f"{year}-01-05")     # created second, backdated
+    july_a = issue(f"{year}-07-01")
+    july_b = issue(f"{year}-07-01")      # same day: id decides, newer first
+
+    listing = testapp.get(f"/api/invoices?year={year}", status=200).json
+    assert [i["id"] for i in listing["invoices"]] == [july_b, july_a, march, january]
