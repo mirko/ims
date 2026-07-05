@@ -98,7 +98,9 @@ def list_invoices(request):
         Invoice.user_id == request.identity.id, Invoice.draft.is_(False)
     )
     invoices = request.dbsession.execute(
-        base.where(issued_year == year).order_by(Invoice.date_issued)
+        # id as tiebreak: date_issued is midnight for form-issued invoices,
+        # so same-day invoices would otherwise sort in storage order
+        base.where(issued_year == year).order_by(Invoice.date_issued, Invoice.id)
     ).scalars().all()
 
     def _exists(condition) -> bool:
