@@ -164,3 +164,26 @@ def test_gbrief_renders_english_documents(render_context, monkeypatch):
     assert r"\textbf{Total}" in source.replace("\n", "") or "Total" in source
     assert "Service period:" in source
     assert "Gesamtbetrag" not in source and "Umsatzsteuer" not in source
+
+
+def test_gbrief2_template_compiles(render_context):
+    """User-contributed g-brief2 template (customized class with letterhead
+    columns). Skipped without a LaTeX toolchain."""
+    from ims.plugins import PluginError
+
+    render_context["invoice"]["tax_ids"] = [
+        {"kind": "vat_id", "value": "DE123456789"}
+    ]
+    render_context["invoice"]["user"]["iban"] = "DE89370400440532013000"
+    render_context["invoice"]["user"]["bank_name"] = "Musterbank"
+    for locale in ("de_DE", "en_GB"):
+        render_context["invoice"]["user"]["locale_invoices"] = locale
+        try:
+            source, pdf = INVOICE_TEMPLATES["gbrief2"].render(render_context)
+        except PluginError as exc:
+            if "LaTeX" in str(exc):
+                pytest.skip("no LaTeX toolchain")
+            raise
+        assert pdf.startswith(b"%PDF")
+        assert "DE89370400440532013000" in source
+        assert "provide=*" not in source  # class handles babel itself
