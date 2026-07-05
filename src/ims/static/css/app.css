@@ -43,6 +43,11 @@
 /* Invoice list rows: state and amount are fixed-width columns so values
    align vertically across rows; amounts right-aligned with tabular
    figures, as any numeric column should be. */
+.invoice-row-number {
+  min-width: 8rem; /* numbers vary by generator pattern; the recipient
+                      cell must not move with them */
+}
+
 .invoice-row-client {
   min-width: 0; /* flex items refuse to shrink below content otherwise */
 }
