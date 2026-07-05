@@ -42,26 +42,29 @@
             </div>
           </div>
 
-          <dl class="row">
+          {# conditional rows use display:contents wrappers (d-contents) so
+             their dt/dd join the SAME grid - nested .row wrappers carry
+             different gutter margins and visibly outdent their labels #}
+          <dl class="row invoice-facts">
             <dt class="col-6">Issued</dt><dd class="col-6" x-text="fmtDate(inv.date_issued)"></dd>
             <template x-if="inv.date_due">
-              <div class="row gx-0">
+              <div class="d-contents">
                 <dt class="col-6">Due</dt>
                 <dd class="col-6" x-text="fmtDate(inv.date_due)"></dd>
               </div>
             </template>
             <dt class="col-6">Service period</dt>
-            <dd class="col-6"><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
+            <dd class="col-6"><span x-text="fmtDate(inv.date_service_start)"></span> -<br><span x-text="fmtDate(inv.date_service_end)"></span></dd>
             <dt class="col-6">Net</dt><dd class="col-6" x-text="money(inv.amount)"></dd>
             <template x-for="line in vatLines">
-              <div class="row gx-0">
+              <div class="d-contents">
                 <dt class="col-6">+ VAT <span x-text="line.perc"></span>%</dt>
                 <dd class="col-6" x-text="money(line.abs)"></dd>
               </div>
             </template>
             <dt class="col-6">Total</dt><dd class="col-6 fw-bold" x-text="money(inv.amount_gross)"></dd>
             <template x-if="treatmentLabel">
-              <div class="row gx-0">
+              <div class="d-contents">
                 <dt class="col-6">VAT treatment</dt>
                 <dd class="col-6" x-text="treatmentLabel"></dd>
               </div>
