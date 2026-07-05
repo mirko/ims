@@ -169,6 +169,10 @@ def build_render_context(
     user_ctx["locale_invoices"] = user.locale_invoices
     user_ctx["tax_number"] = user.tax_number
     user_ctx["ku_id"] = user.ku_id
+    user_ctx["email"] = user.email
+    user_ctx["www"] = user.www
+    user_ctx["phone"] = user.phone
+    user_ctx["mobile"] = user.mobile
     user_ctx["bank_name"] = user.bank_name
     user_ctx["iban"] = user.iban
     user_ctx["bic"] = user.bic

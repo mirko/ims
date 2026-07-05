@@ -91,6 +91,21 @@
               <input class="form-control" type="email" x-model="form.email">
               <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
             </div>
+            <div class="col-md-4">
+              <label class="form-label">Website (optional)</label>
+              <input class="form-control" type="text" x-model="form.www">
+              <div class="field-error" x-text="(errors.www || []).join(', ')"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Phone (optional)</label>
+              <input class="form-control" type="text" x-model="form.phone">
+              <div class="field-error" x-text="(errors.phone || []).join(', ')"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Mobile (optional)</label>
+              <input class="form-control" type="text" x-model="form.mobile">
+              <div class="field-error" x-text="(errors.mobile || []).join(', ')"></div>
+            </div>
           </div>
         </fieldset>
 

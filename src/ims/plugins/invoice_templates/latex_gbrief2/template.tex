@@ -36,20 +36,19 @@
 \Unterschrift{\VAR{invoice.signature}}
 
 % ---------------------------
-% Kontakt (Zeilen A-F); fields not yet modeled in IMS render guarded
-% with `is defined` so they light up once introduced
+% Kontakt (Zeilen A-F)
 % ---------------------------
-\BLOCK{if invoice.user.email is defined and invoice.user.email}
+\BLOCK{if invoice.user.email}
 \KontaktZeileA{\ZeilenLabel{\textbf{Mail}} \VAR{invoice.user.email}}
 \BLOCK{endif}
-\BLOCK{if invoice.user.www is defined and invoice.user.www}
+\BLOCK{if invoice.user.www}
 \KontaktZeileB{\ZeilenLabel{\textbf{Web}} \VAR{invoice.user.www}}
 \BLOCK{endif}
-\BLOCK{if invoice.user.fon_landline is defined and invoice.user.fon_landline}
-\KontaktZeileC{\ZeilenLabel{\textbf{Fon}} \VAR{invoice.user.fon_landline}}
+\BLOCK{if invoice.user.phone}
+\KontaktZeileC{\ZeilenLabel{\textbf{Fon}} \VAR{invoice.user.phone}}
 \BLOCK{endif}
-\BLOCK{if invoice.user.fon_mobile is defined and invoice.user.fon_mobile}
-\KontaktZeileD{\ZeilenLabel{\textbf{Mobil}} \VAR{invoice.user.fon_mobile}}
+\BLOCK{if invoice.user.mobile}
+\KontaktZeileD{\ZeilenLabel{\textbf{Mobil}} \VAR{invoice.user.mobile}}
 \BLOCK{endif}
 
 % ---------------------------

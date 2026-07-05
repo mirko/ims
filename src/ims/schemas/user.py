@@ -28,6 +28,15 @@ class UserSchema(Schema):
     )
     email = fields.Email(allow_none=True)
 
+    # optional contact details, shown on template letterheads when set
+    www = fields.String(allow_none=True, validate=validate.Length(max=64))
+    phone = fields.String(
+        allow_none=True, validate=validate.Regexp(r"^\+?[0-9 /-]*$")
+    )
+    mobile = fields.String(
+        allow_none=True, validate=validate.Regexp(r"^\+?[0-9 /-]*$")
+    )
+
     # Issuer tax identifiers; exactly one appears on each invoice,
     # resolved by treatment (see issuing.resolve_issuer_tax_ids).
     # The Steuernummer is mandatory - every German business has one and
@@ -153,6 +162,9 @@ USER_WRITABLE = (
     "city",
     "country_id",
     "email",
+    "www",
+    "phone",
+    "mobile",
     "tax_number",
     "vat_id",
     "ku_id",

@@ -48,6 +48,10 @@ class User(Base):
     city: Mapped[str | None] = mapped_column(Unicode(64))
     country_id: Mapped[str | None] = mapped_column(Unicode(2))
     email: Mapped[str | None] = mapped_column(Unicode(64))
+    # optional contact details for template letterheads
+    www: Mapped[str | None] = mapped_column(Unicode(64))
+    phone: Mapped[str | None] = mapped_column(Unicode(64))
+    mobile: Mapped[str | None] = mapped_column(Unicode(64))
     # Issuer tax identifiers. Every invoice must carry exactly one
     # (§ 14 Abs. 4 Nr. 2 UStG; § 34a UStDV for small-business invoices),
     # resolved at issue time as vat_id > ku_id (small business only) >

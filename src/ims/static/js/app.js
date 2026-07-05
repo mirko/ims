@@ -922,6 +922,9 @@ document.addEventListener("alpine:init", () => {
         city: u.city || "",
         country_id: u.country_id || "",
         email: u.email || "",
+        www: u.www || "",
+        phone: u.phone || "",
+        mobile: u.mobile || "",
         tax_number: u.tax_number || "",
         vat_id: u.vat_id || "",
         ku_id: u.ku_id || "",
@@ -1010,6 +1013,9 @@ document.addEventListener("alpine:init", () => {
         delete body.password_2;
       }
       if (!body.email) body.email = null;
+      if (!body.www) body.www = null;
+      if (!body.phone) body.phone = null;
+      if (!body.mobile) body.mobile = null;
       if (!body.locale_interface) body.locale_interface = null;
       if (!body.tax_number) body.tax_number = null;
       // only the selected EU identifier is submitted (backend enforces

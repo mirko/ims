@@ -30,6 +30,10 @@ PARTY_FIELDS = (
     "bank_name",
     "iban",
     "bic",
+    "email",
+    "www",
+    "phone",
+    "mobile",
 )
 
 
