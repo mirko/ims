@@ -369,6 +369,31 @@ Three layers, deliberately distinct - do not merge them:
    must use only context-provided localized strings and thereby serve
    any locale (English catalog fallback applies).
 
+### Placeholders: substituted at issue time, prose frozen after
+
+Placeholders in the prose fields (`::client_name::`, `::user_name-full::`,
+...) are replaced when the invoice is ISSUED, and the substituted text is
+what gets stored - the invoice records what was actually written to the
+recipient (gen1 did the same, deliberately). Consequences, all intended:
+
+- **Issued prose is frozen.** The stored salutation/body/footer/
+  valediction/signature are literals; nothing about them changes when
+  master data changes later. The rendered document (`final`) is immutable
+  anyway.
+- **Placeholders are not carried over.** "Edit as new" and cancellation
+  copy the stored prose verbatim; the placeholder markers were consumed
+  at issue time and no raw pre-substitution form is kept. If the client
+  was renamed X -> Y in the meantime, copied prose still reads "X" - the
+  form shows exactly what will be printed, so the mismatch is visible
+  before issuing, but spotting it is on the user.
+- **References re-resolve, literals do not.** On the new document the
+  following ARE current: the invoice number (always freshly claimed),
+  the client's name/address in the recipient block (resolved from the
+  live record via `client_id`), the template (current plugin), the
+  issuer's data from the user profile, and any placeholders typed into
+  the new form. Only prose copied from the source invoice stays as it
+  was.
+
 ### Built-in template inventory
 
 - `latex_gbrief` - PDF, the gen1-era German letter (local SEPA-extended
