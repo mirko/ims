@@ -23,9 +23,13 @@
         <h2 class="accordion-header">
           <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" :data-bs-target="'#inv' + inv.id">
             <span class="me-3 font-monospace" x-text="inv.number"></span>
-            <span class="me-auto" x-text="inv.client ? inv.client.name_full : ''"></span>
-            <span class="badge me-2" :class="stateBadge(inv).cls" x-text="stateBadge(inv).text"></span>
-            <span class="badge text-bg-light me-2" x-text="money(inv.amount_gross)"></span>
+            {# the client name is the row's ONLY growing element: Bootstrap's
+               accordion chevron carries margin-left:auto, and a second auto
+               margin here would split the free space and float the badges
+               mid-row at a name-length-dependent position #}
+            <span class="invoice-row-client flex-grow-1 text-truncate me-2" x-text="inv.client ? inv.client.name_full : ''"></span>
+            <span class="badge invoice-row-state me-3" :class="stateBadge(inv).cls" x-text="stateBadge(inv).text"></span>
+            <span class="invoice-row-amount me-2" x-text="money(inv.amount_gross)"></span>
           </button>
         </h2>
         <div class="accordion-collapse collapse" :id="'inv' + inv.id" data-bs-parent="#invoice_list">
