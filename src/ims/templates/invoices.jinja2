@@ -20,13 +20,12 @@
   {# same list idiom as the clients page: hoverable rows, row = link to
      the detail page (the former accordion body only duplicated facts
      the detail page shows anyway) #}
-  <div class="list-group">
+  <div class="list-group record-rows invoice-rows">
     <template x-for="inv in invoices" :key="inv.id">
-      <a class="list-group-item list-group-item-action d-flex align-items-center"
-         :href="'/invoices/' + inv.id">
-        <span class="invoice-row-number me-3 font-monospace" x-text="inv.number"></span>
-        <span class="invoice-row-client flex-grow-1 text-truncate text-center me-2" x-text="inv.client ? inv.client.name_full : ''"></span>
-        <span class="badge invoice-row-state me-3" :class="stateBadge(inv).cls" x-text="stateBadge(inv).text"></span>
+      <a class="list-group-item list-group-item-action" :href="'/invoices/' + inv.id">
+        <span class="font-monospace" x-text="inv.number"></span>
+        <span class="record-name text-truncate text-center" x-text="inv.client ? inv.client.name_full : ''"></span>
+        <span class="badge invoice-row-state" :class="stateBadge(inv).cls" x-text="stateBadge(inv).text"></span>
         <span class="invoice-row-amount" x-text="money(inv.amount_gross)"></span>
       </a>
     </template>

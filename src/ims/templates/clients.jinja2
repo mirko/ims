@@ -10,11 +10,10 @@
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
   <p class="text-body-secondary" x-show="loaded && !clients.length">No clients yet.</p>
 
-  <div class="list-group">
+  <div class="list-group record-rows client-rows">
     <template x-for="c in clients" :key="c.id">
-      <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-         :href="'/clients/' + c.id">
-        <span class="invoice-row-client flex-grow-1 text-truncate me-2" x-text="c.name_full"></span>
+      <a class="list-group-item list-group-item-action" :href="'/clients/' + c.id">
+        <span class="record-name text-truncate" x-text="c.name_full"></span>
         <span class="text-body-secondary text-nowrap" x-text="(c.zip_code || '') + ' ' + (c.city || '')"></span>
       </a>
     </template>
