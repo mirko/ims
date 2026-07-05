@@ -215,6 +215,25 @@
               <div class="field-error" x-text="(errors.currency || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
+              <label class="form-label">First day of business year</label>
+              <input class="form-control" type="date" x-model="form.date_businessyear_start"
+                     :disabled="anchorLocked">
+              <small class="form-text">
+                Ends: <span x-text="businessYearEnd"></span>
+                <span x-show="anchorLocked"> - fixed once invoices exist</span>
+              </small>
+              <div class="field-error" x-text="(errors.date_businessyear_start || []).join(', ')"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        {# deliberately OUTSIDE the frozen fieldset: bank data and payment
+           terms only affect FUTURE invoices and were never backend-frozen -
+           editable any time, business year active or not #}
+        <fieldset class="mb-4">
+          <legend class="h5">Payment</legend>
+          <div class="row g-3">
+            <div class="col-md-6">
               <label class="form-label">Bank account (printed on invoices, optional)</label>
               <input class="form-control mb-1" type="text" x-model="form.bank_name" placeholder="Bank name">
               <input class="form-control mb-1" type="text" x-model="form.iban" placeholder="IBAN">
@@ -237,16 +256,6 @@
                 many days. Both can be overridden per invoice.
               </small>
               <div class="field-error" x-text="(errors.default_payment_days || []).join(', ')"></div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">First day of business year</label>
-              <input class="form-control" type="date" x-model="form.date_businessyear_start"
-                     :disabled="anchorLocked">
-              <small class="form-text">
-                Ends: <span x-text="businessYearEnd"></span>
-                <span x-show="anchorLocked"> - fixed once invoices exist</span>
-              </small>
-              <div class="field-error" x-text="(errors.date_businessyear_start || []).join(', ')"></div>
             </div>
           </div>
         </fieldset>
