@@ -424,7 +424,9 @@
   \def\@evenfoot{\@oddfoot}}
 
 \IfFileExists{babel.sty}
-  {\RequirePackage[\sprache]{babel}[2001/03/01]}
+  % IMS: provide=* lets babel fall back to its bundled locale ini files
+  % (minimal TeX Live installs lack the legacy ngerman.ldf)
+  {\RequirePackage[\sprache, provide=*]{babel}[2001/03/01]}
   {\ClassError{g-brief}
     {Babel not installed !!!}
     {Get babel package !!!}}

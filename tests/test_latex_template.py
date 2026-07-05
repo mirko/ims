@@ -92,16 +92,18 @@ def test_gbrief_source_renders(render_context, monkeypatch):
 
 
 def test_gbrief_draft_watermark(render_context, monkeypatch):
+    # eso-pic, not draftwatermark: the latter breaks inside the g-brief
+    # classes' output routine (unbalanced color group at shipout)
     import ims.plugins.invoice_templates.latex_gbrief as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["draft"] = True
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-    assert r"\SetWatermarkText{DRAFT}" in source
+    assert "eso-pic" in source and "{DRAFT}" in source
 
     render_context["invoice"]["draft"] = False
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-    assert "draftwatermark" not in source
+    assert "eso-pic" not in source and "DRAFT" not in source
 
 
 def test_gbrief_cancellation_subject(render_context, monkeypatch):
@@ -166,13 +168,37 @@ def test_gbrief_renders_english_documents(render_context, monkeypatch):
     assert "Gesamtbetrag" not in source and "Umsatzsteuer" not in source
 
 
+def test_gbrief_template_compiles(render_context):
+    """REAL compilation of every language x draft combination. Two bugs
+    hid behind monkeypatched latex_to_pdf until user previews failed:
+    German documents never compiled on a minimal TeX Live (both class
+    forks load babel themselves; ngerman.ldf is absent without
+    texlive-lang-german - fixed with `provide=*` in the classes), and
+    draftwatermark broke both classes' output routine (replaced with
+    eso-pic). Skipped without a LaTeX toolchain."""
+    from ims.plugins import PluginError
+
+    for locale in ("de_DE", "en_GB"):
+        for draft in (True, False):
+            render_context["invoice"]["user"]["locale_invoices"] = locale
+            render_context["invoice"]["draft"] = draft
+            try:
+                _, pdf = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+            except PluginError as exc:
+                if "LaTeX" in str(exc) and "compilation" not in str(exc):
+                    pytest.skip("no LaTeX toolchain")
+                raise
+            assert pdf.startswith(b"%PDF"), (locale, draft)
+
+
 def test_gbrief2_template_compiles(render_context):
     """User-contributed g-brief2 template (customized class with letterhead
-    columns). Skipped without a LaTeX toolchain."""
+    columns), really compiled per language and draft mode. Skipped without
+    a LaTeX toolchain."""
     from ims.plugins import PluginError
 
     render_context["invoice"]["tax_ids"] = [
-        {"kind": "vat_id", "value": "DE123456789"}
+        {"kind": "vat_id", "label": "USt-IdNr.", "value": "DE123456789"}
     ]
     render_context["invoice"]["user"]["iban"] = "DE89370400440532013000"
     render_context["invoice"]["user"]["bank_name"] = "Musterbank"
@@ -181,15 +207,17 @@ def test_gbrief2_template_compiles(render_context):
     render_context["invoice"]["user"]["phone"] = "+49 30 1234"
     render_context["invoice"]["user"]["mobile"] = "+49 170 5678"
     for locale in ("de_DE", "en_GB"):
-        render_context["invoice"]["user"]["locale_invoices"] = locale
-        try:
-            source, pdf = INVOICE_TEMPLATES["gbrief2"].render(render_context)
-        except PluginError as exc:
-            if "LaTeX" in str(exc):
-                pytest.skip("no LaTeX toolchain")
-            raise
-        assert pdf.startswith(b"%PDF")
-        assert "DE89370400440532013000" in source
-        assert "max@example.org" in source and "example.org" in source
-        assert "+49 30 1234" in source and "+49 170 5678" in source
-        assert "provide=*" not in source  # class handles babel itself
+        for draft in (True, False):
+            render_context["invoice"]["user"]["locale_invoices"] = locale
+            render_context["invoice"]["draft"] = draft
+            try:
+                source, pdf = INVOICE_TEMPLATES["gbrief2"].render(render_context)
+            except PluginError as exc:
+                if "LaTeX" in str(exc) and "compilation" not in str(exc):
+                    pytest.skip("no LaTeX toolchain")
+                raise
+            assert pdf.startswith(b"%PDF"), (locale, draft)
+            assert "DE89370400440532013000" in source
+            assert "max@example.org" in source and "example.org" in source
+            assert "+49 30 1234" in source and "+49 170 5678" in source
+            assert "provide=*" not in source  # class handles babel itself

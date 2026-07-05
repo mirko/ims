@@ -101,6 +101,24 @@ re-learns them:
 - **SQLite concurrency**: serialization comes from the counter-row
   UPDATE (write lock) + `busy_timeout` pragma; correctness does not
   depend on SQLite's global write lock (the code is Postgres-ready).
+- **LaTeX packages lie about their age**: `draftwatermark` breaks inside
+  both g-brief classes' output routines (unbalanced colour group at
+  shipout: "Extra }" / keyval errors) - the draft watermark is drawn
+  with `eso-pic` + `graphicx` + `xcolor` instead. And a minimal TeX Live
+  has no `ngerman.ldf`, so German documents failed to compile while
+  English ones passed; both class forks now load babel with
+  `provide=*` (falls back to babel's bundled locale data). The fallback
+  hyphenates German with ENGLISH patterns - install `texlive-lang-german`
+  for correct hyphenation. Both bugs hid behind tests that monkeypatched
+  `latex_to_pdf`; `test_latex_template.py` now really compiles every
+  template x language x draft combination (skips without a toolchain).
+- **babel `ngerman` vs `german`**: `ngerman` = reformed 1996 orthography
+  (current, official since 1998; revised 2004/2006), `german` =
+  traditional 1901. The "n" is historical but the mapping never flipped
+  (`language.dat`: `german loadhyph-de-1901.tex` / `ngerman
+  loadhyph-de-1996.tex`; https://ctan.org/pkg/ngerman). Do not "fix"
+  `ngerman` to `german` - with `texlive-lang-german` installed that
+  selects pre-reform spelling and hyphenation.
 - **Locale identifiers, two worlds**: canonical storage is Babel
   underscore form (`de_DE`), validated at input; the browser is the only
   consumer needing BCP 47 and gets it via exactly one conversion
@@ -150,8 +168,13 @@ re-learns them:
 - **scrlttr2 template**: implemented and stashed as
   `scrlttr2-template.patch` (repo root; restore with `git am`). When
   re-applying, wire the new bank fields into a `firstfoot` komavar
-  block.
+  block and swap its `draftwatermark` block for the eso-pic watermark
+  used by the g-brief templates (see pitfall above), then compile-test
+  de/en x draft/final for real.
 - **Deployment**: TLS/rate limiting/login throttling belong to the
   reverse proxy; Alpine needs `unsafe-eval` if a CSP is ever added
   (swap to `@alpinejs/csp`); PDF rendering needs latexmk/pdflatex plus
-  the `draftwatermark` package at runtime.
+  `eso-pic`, `graphicx` and `xcolor` at runtime (all in
+  texlive-latex-recommended/base), and `texlive-lang-german` for proper
+  German hyphenation (documents compile without it via the classes'
+  babel `provide=*` fallback, but hyphenate with English patterns).
