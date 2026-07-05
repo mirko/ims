@@ -14,8 +14,8 @@
     <template x-for="c in clients" :key="c.id">
       <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
          :href="'/clients/' + c.id">
-        <span x-text="c.name_full"></span>
-        <span class="text-body-secondary" x-text="(c.zip_code || '') + ' ' + (c.city || '')"></span>
+        <span class="invoice-row-client flex-grow-1 text-truncate me-2" x-text="c.name_full"></span>
+        <span class="text-body-secondary text-nowrap" x-text="(c.zip_code || '') + ' ' + (c.city || '')"></span>
       </a>
     </template>
   </div>

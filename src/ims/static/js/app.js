@@ -255,7 +255,6 @@ document.addEventListener("alpine:init", () => {
     error: null,
     loaded: false,
     money,
-    fmtDate,
 
     async init() {
       const params = new URLSearchParams(window.location.search);

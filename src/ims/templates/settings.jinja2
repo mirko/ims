@@ -127,7 +127,7 @@
                        x-model="form.no_vat" :disabled="frozen">
                 <label class="form-check-label" for="user_no_vat">I do not state VAT (small business, § 19 UStG)</label>
               </div>
-              <small class="text-body-secondary" x-show="frozen">
+              <small class="form-text" x-show="frozen">
                 Frozen while the current business year contains invoices.
               </small>
               <div class="field-error" x-text="(errors.vats_id || []).join(', ')"></div>
@@ -135,7 +135,7 @@
             <div class="col-md-6">
               <label class="form-label">Tax number (Steuernummer) *</label>
               <input class="form-control" type="text" x-model="form.tax_number">
-              <small class="text-body-secondary">
+              <small class="form-text">
                 Required - the number your Finanzamt issued for the
                 business. NOT the personal 11-digit Steuer-ID.
               </small>
@@ -157,7 +157,7 @@
                 <label class="form-check-label" for="euid_ku"
                        :class="{ 'text-body-secondary': !form.no_vat }">
                   Kleinunternehmer-IdNr. (EU small business scheme)
-                  <small class="text-body-secondary" x-show="!form.no_vat">
+                  <small class="form-text" x-show="!form.no_vat">
                     - requires the small-business profile ("I do not state
                     VAT" above)
                   </small>
@@ -167,7 +167,7 @@
                      x-model="form.vat_id" placeholder="e.g. DE123456789">
               <input class="form-control mt-2" type="text" x-show="euIdKind === 'ku'"
                      x-model="form.ku_id">
-              <small class="text-body-secondary" x-show="euIdKind !== 'none'">
+              <small class="form-text" x-show="euIdKind !== 'none'">
                 When set, this identifier is printed on invoices instead of
                 the Steuernummer.
               </small>
@@ -193,7 +193,7 @@
               </select>
               <div class="field-error" x-text="(errors.invoice_nr_generator_id || []).join(', ')"></div>
               <template x-if="generator">
-                <small class="text-body-secondary">
+                <small class="form-text">
                   <span x-text="generator.desc"></span>
                   <span x-show="generator.examples">
                     Examples:
@@ -232,7 +232,7 @@
                   State a due date on invoices by default
                 </label>
               </div>
-              <small class="text-body-secondary">
+              <small class="form-text">
                 Default due date for new invoices: date of invoice + this
                 many days. Both can be overridden per invoice.
               </small>
@@ -242,7 +242,7 @@
               <label class="form-label">First day of business year</label>
               <input class="form-control" type="date" x-model="form.date_businessyear_start"
                      :disabled="anchorLocked">
-              <small class="text-body-secondary">
+              <small class="form-text">
                 Ends: <span x-text="businessYearEnd"></span>
                 <span x-show="anchorLocked"> - fixed once invoices exist</span>
               </small>
