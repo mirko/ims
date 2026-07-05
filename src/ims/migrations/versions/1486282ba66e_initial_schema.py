@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 8753ea61001c
+Revision ID: 1486282ba66e
 Revises: 
-Create Date: 2026-07-04 23:43:08.192452
+Create Date: 2026-07-05 11:10:19.459379
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '8753ea61001c'
+revision = '1486282ba66e'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -37,6 +37,9 @@ def upgrade():
     sa.Column('city', sa.Unicode(length=64), nullable=True),
     sa.Column('country_id', sa.Unicode(length=2), nullable=True),
     sa.Column('email', sa.Unicode(length=64), nullable=True),
+    sa.Column('www', sa.Unicode(length=64), nullable=True),
+    sa.Column('phone', sa.Unicode(length=64), nullable=True),
+    sa.Column('mobile', sa.Unicode(length=64), nullable=True),
     sa.Column('tax_number', sa.Unicode(length=32), nullable=True),
     sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
     sa.Column('ku_id', sa.Unicode(length=32), nullable=True),

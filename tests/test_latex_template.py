@@ -176,6 +176,10 @@ def test_gbrief2_template_compiles(render_context):
     ]
     render_context["invoice"]["user"]["iban"] = "DE89370400440532013000"
     render_context["invoice"]["user"]["bank_name"] = "Musterbank"
+    render_context["invoice"]["user"]["email"] = "max@example.org"
+    render_context["invoice"]["user"]["www"] = "example.org"
+    render_context["invoice"]["user"]["phone"] = "+49 30 1234"
+    render_context["invoice"]["user"]["mobile"] = "+49 170 5678"
     for locale in ("de_DE", "en_GB"):
         render_context["invoice"]["user"]["locale_invoices"] = locale
         try:
@@ -186,4 +190,6 @@ def test_gbrief2_template_compiles(render_context):
             raise
         assert pdf.startswith(b"%PDF")
         assert "DE89370400440532013000" in source
+        assert "max@example.org" in source and "example.org" in source
+        assert "+49 30 1234" in source and "+49 170 5678" in source
         assert "provide=*" not in source  # class handles babel itself
