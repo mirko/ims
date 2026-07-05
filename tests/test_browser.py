@@ -1,0 +1,146 @@
+"""Real-browser smoke tests: the JS test harness the frontend was missing.
+
+Supply-chain constraints (deliberate): the browser and driver are the
+DISTRO packages (apt: chromium, chromium-driver - signature-verified by
+apt); selenium from PyPI is only the pure-Python client. The chromedriver
+path is passed explicitly so selenium-manager's unverified driver
+auto-download from Google never triggers. Skipped entirely when the
+distro binaries are absent.
+
+The app under test runs in-process (waitress on an ephemeral port,
+per-test temporary database); the WebTest fixtures seed data through the
+same app instance the browser talks to.
+
+Assistant sessions: processes spawned by Claude Code run under a seccomp
+filter that Chromium immediately SIGTRAPs under, so the local launch is
+impossible there. Start a driver OUTSIDE that confinement
+(`chromedriver --port=9515`) and export
+IMS_WEBDRIVER_URL=http://127.0.0.1:9515 - the tests then connect to it
+instead of launching their own.
+"""
+
+import os
+import shutil
+import threading
+
+import pytest
+
+from .conftest import PASSWORD, api_headers, invoice_payload, login
+
+CHROMIUM = shutil.which("chromium")
+CHROMEDRIVER = shutil.which("chromedriver")
+REMOTE_URL = os.environ.get("IMS_WEBDRIVER_URL")
+
+pytestmark = pytest.mark.skipif(
+    not REMOTE_URL and not (CHROMIUM and CHROMEDRIVER),
+    reason="distro chromium/chromedriver not installed",
+)
+
+selenium = pytest.importorskip("selenium")
+
+from selenium import webdriver  # noqa: E402
+from selenium.common.exceptions import (  # noqa: E402
+    SessionNotCreatedException,
+    WebDriverException,
+)
+from selenium.webdriver import Chrome, ChromeOptions  # noqa: E402
+from selenium.webdriver.chrome.service import Service  # noqa: E402
+from selenium.webdriver.common.by import By  # noqa: E402
+from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
+
+
+@pytest.fixture
+def server(app):
+    from waitress.server import create_server
+
+    srv = create_server(app, host="127.0.0.1", port=0)
+    threading.Thread(target=srv.run, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.effective_port}"
+    srv.close()
+
+
+@pytest.fixture
+def browser():
+    opts = ChromeOptions()
+    if CHROMIUM:
+        opts.binary_location = CHROMIUM
+    for arg in (
+        "--headless=new",
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--window-size=1280,1024",
+    ):
+        opts.add_argument(arg)
+    opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
+    try:
+        if REMOTE_URL:
+            driver = webdriver.Remote(command_executor=REMOTE_URL, options=opts)
+        else:
+            driver = Chrome(service=Service(CHROMEDRIVER), options=opts)
+    except (SessionNotCreatedException, WebDriverException) as exc:
+        pytest.skip(f"browser failed to start ({exc.__class__.__name__}) - "
+                    "sandboxed environment? see module docstring")
+    driver.set_page_load_timeout(30)
+    yield driver
+    driver.quit()
+
+
+def severe_console(driver):
+    """SEVERE browser console entries (JS exceptions, failed requests)."""
+    return [
+        entry
+        for entry in driver.get_log("browser")
+        if entry["level"] == "SEVERE" and "favicon" not in entry["message"]
+    ]
+
+
+def visible_errors(driver):
+    return [
+        el.text
+        for el in driver.find_elements(By.CSS_SELECTOR, ".alert-danger")
+        if el.is_displayed() and el.text.strip()
+    ]
+
+
+def browser_login(driver, base_url):
+    driver.get(base_url + "/login")
+    driver.find_element(By.NAME, "username").send_keys("alice")
+    driver.find_element(By.NAME, "password").send_keys(PASSWORD)
+    driver.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
+    WebDriverWait(driver, 10).until(lambda d: "/login" not in d.current_url)
+
+
+def test_login_and_dashboard(server, browser):
+    browser_login(browser, server)
+    browser.get(server + "/")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
+    )
+    assert visible_errors(browser) == []
+    assert severe_console(browser) == []
+
+
+def test_invoice_detail_renders_document(server, browser, testapp, client_payload):
+    """Pins the invoice-detail regression: the document iframe lives inside
+    <template x-if="inv"> and rendering it too early surfaced as a phantom
+    "Network error" banner - only a real browser executes that path."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id),
+        headers=api_headers(token),
+        status=201,
+    ).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{created['id']}")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(
+            By.CSS_SELECTOR, "iframe.document-frame"
+        ).get_attribute("src").startswith("blob:")
+    )
+    assert visible_errors(browser) == []
+    assert severe_console(browser) == []
