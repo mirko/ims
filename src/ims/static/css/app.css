@@ -18,3 +18,21 @@
   font-size: 0.875em;
   color: var(--bs-danger);
 }
+
+/* Invoice list rows: state and amount are fixed-width columns so values
+   align vertically across rows; amounts right-aligned with tabular
+   figures, as any numeric column should be. */
+.invoice-row-client {
+  min-width: 0; /* flex items refuse to shrink below content otherwise */
+}
+
+.invoice-row-state {
+  min-width: 7.5rem; /* fits the longest state, "cancellation" */
+}
+
+.invoice-row-amount {
+  min-width: 8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
