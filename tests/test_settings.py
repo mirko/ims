@@ -86,6 +86,18 @@ def test_essentials_frozen_in_active_business_year(testapp, client_payload):
     body["city"] = "Frankfurt"
     testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
 
+    # bank data and payment terms are deliberately NOT frozen: they only
+    # affect future invoices (the settings page keeps them outside the
+    # disabled fieldset for the same reason)
+    body = _current_settings(testapp)
+    body["iban"] = "DE02120300000000202051"
+    body["bank_name"] = "Neue Bank"
+    body["default_payment_days"] = 30
+    body["default_due_notice"] = False
+    updated = testapp.put_json("/api/user", body, headers=api_headers(token), status=200).json
+    assert updated["iban"] == "DE02120300000000202051"
+    assert updated["default_payment_days"] == 30
+
 
 def test_username_uniqueness(testapp):
     token = login(testapp)
