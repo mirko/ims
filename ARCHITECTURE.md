@@ -354,8 +354,12 @@ Three layers, deliberately distinct - do not merge them:
    (`invoice.labels`, `group.vat_label`, `invoice.vat_label`).
 2. **Prose prefill chain** (weakest to strongest): the l10n catalogs
    ship a baseline for the five prose fields (`prose_default.*`,
-   placeholder-bearing, salutation/body/valediction as
-   [organisation, Mr., Mrs.] variants), and **text presets** - named,
+   placeholder-bearing). Data structures gender salutation/body/
+   valediction as [organisation, Mr., Mrs.] variant lists; consumers
+   fall back to variant [0] when [1]/[2] are unset, so a single-element
+   list acts as a generic text. The preset editor currently offers
+   variants only for the salutation (decision 2026-07); the capability
+   stays in schema and prefill logic. **Text presets** - named,
    language-specific, user-owned sets managed on their own page - beat
    that baseline. The invoice form offers only presets whose language
    matches the invoice locale; the user settings hold a *reference* to
