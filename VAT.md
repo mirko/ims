@@ -324,10 +324,10 @@ declares a treatment in `features.vat_treatments` **must print**:
   (subtracting `rate%` of the gross would be wrong - adding and removing
   VAT are not the same operation mirrored).
 
-Built-in templates: `latex_gbrief` and `latex_gbrief2` (PDF; de/en,
-bounded by their classes' text sets; gbrief2 uses a customized class
-with letterhead columns) and `simple_text` (text; language-neutral),
-all declaring all four treatments + multi-rate breakdown.
+Which templates exist and what each declares is registry/architecture
+information, not VAT law - see ARCHITECTURE.md ("Document localization:
+string ownership layers") and the plugin registry itself. This contract
+applies to every template regardless.
 
 ### Where the wording lives
 

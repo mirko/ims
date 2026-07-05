@@ -369,6 +369,17 @@ Three layers, deliberately distinct - do not merge them:
    must use only context-provided localized strings and thereby serve
    any locale (English catalog fallback applies).
 
+### Built-in template inventory
+
+- `latex_gbrief` - PDF, the gen1-era German letter (local SEPA-extended
+  fork of g-brief 4.0.2); languages de/en (class text sets).
+- `latex_gbrief2` - PDF, customized g-brief2 class with letterhead
+  columns (sender/contact/bank); languages de/en.
+- `simple_text` - plain text, language-neutral (catalog labels only).
+
+All declare the four VAT treatments and the multi-rate breakdown; the
+registry (`plugins.INVOICE_TEMPLATES`) is the runtime truth.
+
 ## UI language: deliberately English-only
 
 The web interface is not internationalized: all UI text (labels, hints,
