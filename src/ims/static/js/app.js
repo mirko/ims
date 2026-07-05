@@ -311,14 +311,22 @@ document.addEventListener("alpine:init", () => {
           api("/api/invoices/" + invoiceId),
           api("/api/user"),
         ]);
-        this.renderDocument();
       } catch (err) {
         this.error = parseError(err).message;
+        return;
+      }
+      // the iframe lives inside <template x-if="inv">, which Alpine only
+      // renders AFTER this tick - $refs.docframe does not exist yet here
+      await this.$nextTick();
+      try {
+        this.renderDocument();
+      } catch (err) {
+        this.error = "Could not display the document: " + err.message;
       }
     },
 
     renderDocument() {
-      if (!this.inv || !this.inv.final) return;
+      if (!this.inv || !this.inv.final || !this.$refs.docframe) return;
       const mime = this.inv.template ? this.inv.template.output_mime : "application/pdf";
       const bytes = Uint8Array.from(atob(this.inv.final), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));

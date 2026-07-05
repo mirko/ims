@@ -88,6 +88,13 @@ re-learns them:
 - **Alpine radios**: `x-model` compares string values, so boolean state
   never initializes the checked attribute - use `:checked` + `@change`
   (net/gross radios).
+- **Alpine `$refs` vs `x-if`**: elements inside `<template x-if>` are
+  rendered AFTER the current tick, so setting state and immediately
+  touching a `$ref` inside that block throws on `undefined` - `await
+  this.$nextTick()` first (invoice detail iframe). Related: a broad
+  `catch` around init must not funnel plain JS exceptions into
+  `parseError()`, which labels anything without `.status` as "Network
+  error" while devtools show no failed request at all.
 - **Gross/net asymmetry**: removing VAT is division by `(1 + r/100)`,
   never multiplication by `(1 - r/100)`. The backend never derives net
   from gross; gross is derived *additively* (net + quantized VAT) so the
