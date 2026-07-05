@@ -29,6 +29,10 @@ dev = [
     "pytest>=9",
     "webtest>=3",
     "pip-audit",
+    # browser tests drive the DISTRO chromium via the DISTRO chromedriver
+    # (apt: chromium chromium-driver); selenium is only the client library
+    # and must never fall back to selenium-manager's driver auto-download
+    "selenium>=4.45",
 ]
 
 [project.entry-points."paste.app_factory"]

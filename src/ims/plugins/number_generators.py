@@ -1,4 +1,5 @@
-from base64 import b64encode
+from base64 import b32encode
+from hashlib import sha256
 
 # The year part of a number comes from the BUSINESS year the invoice is
 # issued in (context["invoice"]["businessyear_start"]), not from today's
@@ -29,16 +30,16 @@ class YearPaddedSequence:
 class YearBase64Fibonacci:
     id = "7178cf70"
     version = "0.3"
-    name = "Year-Base64(client)-Fibonacci"
+    name = "Year-Base64(Sha256(client))-Fibonacci"
     desc = (
-        "Two-digit business year, base64 of the client name, Fibonacci "
+        "Two-digit business year, first 5 chars of base64 encoded hashed client's name, Fibonacci "
         "sequence number (demonstrates non-linear numbering)."
     )
     max = 25
     start = 5
     examples = [
-        ("15-TWlya28gVm9ndA-28657", "BusinessYear(2015) - base64(client) - Fibonacci(23)"),
-        ("12-Zm9vYmFy-233", "BusinessYear(2012) - base64(client) - Fibonacci(13)"),
+        ("12-UDRKD-233", "BusinessYear(2012) - base64(client) - Fibonacci(13)"),
+        ("15-NPVWW-28657", "BusinessYear(2015) - base64(client) - Fibonacci(23)"),
     ]
 
     @staticmethod
@@ -51,5 +52,7 @@ class YearBase64Fibonacci:
     def gen_nr(self, seq: int, context: dict) -> str:
         year = context["invoice"]["businessyear_start"]
         client_name = context["invoice"]["client"]["name_full"]
-        b64 = b64encode(client_name.encode("utf-8")).decode("ascii").rstrip("=")
-        return f"{year:%y}-{b64}-{self._fib(seq + self.start)}"
+        #b64 = b64encode(client_name.encode("utf-8")).decode("ascii").rstrip("=")
+        #return f"{year:%y}-{b64}-{self._fib(seq + self.start)}"
+        b32 = b32encode(sha256(client_name.encode('utf-8')).digest()).decode()
+        return f"{year:%y}-{b32[:5]}-{self._fib(seq + self.start)}"

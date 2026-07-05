@@ -158,9 +158,17 @@ re-learns them:
 - **UI translation**: wholesale or not at all (ARCHITECTURE.md "UI
   language"); the l10n mechanism extends naturally (`ui.*` namespace by
   `locale_interface`), the bulk of work is the full string surface.
-- **JS test harness**: frontend logic (entry-mode conversion, due-date
-  prefill, treatment filtering) is review-and-smoke verified only. If
-  form logic keeps growing, add a small JS test setup.
+- **JS test harness - DONE (2026-07)**: tests/test_browser.py drives
+  the DISTRO chromium through the DISTRO chromedriver (apt-signed; the
+  pip selenium package is only the client, and the explicit driver path
+  keeps selenium-manager from auto-downloading binaries). Two browser
+  bugs escaped review-and-smoke before this existed. Caveat: Chromium
+  cannot start under the seccomp filter Claude Code puts on spawned
+  processes - in assistant sessions the tests skip, or connect to an
+  externally started driver via IMS_WEBDRIVER_URL (see the module
+  docstring). Grow coverage here whenever frontend logic changes
+  (entry-mode conversion, due-date prefill, treatment filtering are
+  still uncovered).
 - **VAT roadmap**: further treatments (intra-community supply of goods,
   export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
   and W-IdNr watch are recorded in VAT.md.
