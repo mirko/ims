@@ -406,6 +406,9 @@ document.addEventListener("alpine:init", () => {
     clients: [],
     templates: [],
     treatments: [],
+    textPresets: [], // presets matching the invoice locale's language
+    presetId: "", // selected text preset ("" = built-in l10n defaults)
+    proseDefaults: {}, // l10n baseline (weakest prefill layer)
     inv: {
       client_id: "",
       template_id: "",
@@ -435,9 +438,22 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       try {
-        const [refdata, clients] = await Promise.all([api("/api/refdata"), api("/api/clients")]);
+        const [refdata, clients, presets] = await Promise.all([
+          api("/api/refdata"), api("/api/clients"), api("/api/text-presets"),
+        ]);
         this.templates = refdata.invoice_templates;
         this.treatments = refdata.vat_treatments;
+        this.proseDefaults = refdata.prose_defaults || {};
+        // language-specific presets: offer only those matching the
+        // invoice locale (matched by language part, like the l10n chain)
+        const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
+        this.textPresets = presets.filter(
+          (p) => p.language.replace("-", "_").split("_")[0] === language
+        );
+        const defaultPreset = (this.user.defaults || {}).text_preset_id;
+        if (defaultPreset && this.textPresets.some((p) => p.id === defaultPreset)) {
+          this.presetId = defaultPreset;
+        }
         this.clients = clients;
       } catch (err) {
         this.alert = parseError(err).message;
@@ -489,6 +505,7 @@ document.addEventListener("alpine:init", () => {
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
+      this.$watch("presetId", () => this.fillDefaults());
       this.$watch("treatment", () => {
         if (!this.withVat) {
           // clear the rates BEFORE flipping the entry mode: under a
@@ -602,25 +619,16 @@ document.addEventListener("alpine:init", () => {
           this.vatIncl = entity > 0; // private person: gross; company: net
         }
       }
-      // same fallback chain as the l10n catalogs: full locale ("de_DE")
-      // beats language ("de") beats English
-      const fullLocale = (this.user.locale_invoices || "en").replace("-", "_");
-      const language = fullLocale.split("_")[0];
-      const tmplDefaults = (this.template && this.template.features && this.template.features.defaults) || {};
+      // prefill chain: selected text preset beats the l10n baseline;
+      // gendered fields hold [organisation, Mr., Mrs.] variants
+      const preset = this.textPresets.find((p) => p.id === this.presetId);
+      const pick = (source, field) => {
+        const v = source && source[field];
+        if (Array.isArray(v)) return v[entity] || v[0] || null;
+        return v || null;
+      };
       for (const field of ["salutation", "body", "footer", "valediction", "signature"]) {
-        let value = null;
-        const userDefault = defaults[field];
-        if (typeof userDefault === "string") {
-          value = userDefault;
-        } else if (Array.isArray(userDefault)) {
-          value = userDefault[entity] || userDefault[0] || null;
-        }
-        if (!value) {
-          const t = tmplDefaults[field];
-          const list = t && (t[fullLocale] || t[language] || t.en);
-          if (typeof t === "string") value = t;
-          else if (list) value = list[entity] || list[0];
-        }
+        const value = pick(preset && preset.strings, field) || pick(this.proseDefaults, field);
         if (!value) continue;
         const current = this.inv[field];
         if (!current || current === this.autoFilled[field]) {
@@ -896,9 +904,107 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ----------------------------------------------------------- settings */
+  /* ------------------------------------------------------- text presets */
+  Alpine.data("textPresetsPage", () => ({
+    presets: [],
+    editing: null, // working copy; null = list view
+    loaded: false,
+    errors: {},
+    alert: null,
+    busy: false,
+
+    async init() {
+      await this.load();
+    },
+
+    async load() {
+      try {
+        this.presets = await api("/api/text-presets");
+        this.loaded = true;
+      } catch (err) {
+        this.alert = parseError(err).message;
+      }
+    },
+
+    _blankStrings() {
+      return {
+        salutation: ["", "", ""],
+        body: ["", "", ""],
+        valediction: ["", "", ""],
+        footer: "",
+        signature: "",
+      };
+    },
+
+    startNew() {
+      this.errors = {};
+      this.editing = { id: null, name: "", language: "", strings: this._blankStrings() };
+    },
+
+    edit(p) {
+      this.errors = {};
+      const strings = Object.assign(this._blankStrings(), JSON.parse(JSON.stringify(p.strings || {})));
+      for (const field of ["salutation", "body", "valediction"]) {
+        while (strings[field].length < 3) strings[field].push("");
+      }
+      this.editing = { id: p.id, name: p.name, language: p.language, strings };
+    },
+
+    cancelEdit() {
+      this.editing = null;
+      this.errors = {};
+    },
+
+    async save() {
+      this.busy = true;
+      this.errors = {};
+      this.alert = null;
+      // empty fields fall back to the built-in defaults - do not store them
+      const strings = {};
+      for (const [field, value] of Object.entries(this.editing.strings)) {
+        if (Array.isArray(value)) {
+          if (value.some((v) => v.trim())) strings[field] = value;
+        } else if (value.trim()) {
+          strings[field] = value;
+        }
+      }
+      const body = { name: this.editing.name, language: this.editing.language, strings };
+      try {
+        if (this.editing.id) {
+          await api("/api/text-presets/" + this.editing.id, { method: "PUT", body });
+        } else {
+          await api("/api/text-presets", { method: "POST", body });
+        }
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async remove() {
+      if (!confirm("Delete this text preset? Invoices are not affected.")) return;
+      this.busy = true;
+      try {
+        await api("/api/text-presets/" + this.editing.id, { method: "DELETE" });
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        this.alert = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+  }));
+
   Alpine.data("settingsPage", () => ({
     refdata: null,
     user: null,
+    textPresets: [],
     form: {},
     // which EU identifier applies: "none" | "vat" | "ku"; only the
     // selected one is submitted, the backend enforces exclusivity
@@ -910,7 +1016,9 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       try {
-        [this.refdata, this.user] = await Promise.all([api("/api/refdata"), api("/api/user")]);
+        [this.refdata, this.user, this.textPresets] = await Promise.all([
+          api("/api/refdata"), api("/api/user"), api("/api/text-presets"),
+        ]);
       } catch (err) {
         this.alert = parseError(err).message;
         return;
@@ -947,10 +1055,12 @@ document.addEventListener("alpine:init", () => {
         date_businessyear_start: isoDay(u.date_businessyear_start),
         locale_interface: u.locale_interface || "",
         locale_invoices: u.locale_invoices || "",
-        defaults: Object.assign(
-          { vat_incl: 0, template_id: "", salutation: ["", "", ""], body: ["", "", ""], valediction: ["", "", ""], signature: "" },
-          u.defaults || {}
-        ),
+        // config-only: prose defaults live in text presets / l10n now
+        defaults: {
+          vat_incl: (u.defaults || {}).vat_incl || 0,
+          template_id: (u.defaults || {}).template_id || "",
+          text_preset_id: (u.defaults || {}).text_preset_id || "",
+        },
       };
       this.euIdKind = u.vat_id ? "vat" : u.ku_id ? "ku" : "none";
       // the KU-IdNr option only exists for small-business profiles
@@ -995,24 +1105,14 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
-    templateDefaultsFor(field, entity) {
-      const t = this.refdata.invoice_templates.find((x) => x.id === this.form.defaults.template_id);
-      const d = t && t.features && t.features.defaults && t.features.defaults[field];
-      if (!d) return "";
-      if (typeof d === "string") return d;
-      // full locale -> language -> en, like the l10n catalogs
-      const fullLocale = (this.form.locale_invoices || "en").replace("-", "_");
-      const list = d[fullLocale] || d[fullLocale.split("_")[0]] || d.en;
-      if (!list) return "";
-      return list[entity] || list[0] || "";
-    },
-
     async save() {
       this.busy = true;
       this.alert = null;
       this.saved = false;
       this.errors = {};
       const body = Object.assign({}, this.form);
+      body.defaults = Object.assign({}, body.defaults);
+      if (!body.defaults.text_preset_id) delete body.defaults.text_preset_id;
       body.vats_id = body.no_vat ? null : body.vats_id || null;
       delete body.no_vat;
       if (!body.password) {

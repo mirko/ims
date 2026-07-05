@@ -96,6 +96,11 @@ def invoice_detail(request):
     return ctx
 
 
+@view_config(route_name="text_presets", renderer="text_presets.jinja2", permission="view")
+def text_presets(request):
+    return _page_context(request)
+
+
 @view_config(route_name="clients", renderer="clients.jinja2", permission="view")
 def clients(request):
     return _page_context(request)

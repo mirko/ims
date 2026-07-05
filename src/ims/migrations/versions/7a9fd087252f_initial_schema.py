@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 1486282ba66e
+Revision ID: 7a9fd087252f
 Revises: 
-Create Date: 2026-07-05 11:10:19.459379
+Create Date: 2026-07-05 20:13:46.681872
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '1486282ba66e'
+revision = '7a9fd087252f'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -81,6 +81,20 @@ def upgrade():
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_invoice_sequences_user_id_users')),
     sa.PrimaryKeyConstraint('user_id', 'businessyear_start', name=op.f('pk_invoice_sequences'))
     )
+    op.create_table('text_presets',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('name', sa.Unicode(length=64), nullable=False),
+    sa.Column('language', sa.Unicode(length=16), nullable=False),
+    sa.Column('strings', sa.JSON(), nullable=False),
+    sa.Column('date_created', sa.DateTime(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_text_presets_user_id_users')),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_text_presets')),
+    sa.UniqueConstraint('user_id', 'name', name=op.f('uq_text_presets_user_id'))
+    )
+    with op.batch_alter_table('text_presets', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_text_presets_user_id'), ['user_id'], unique=False)
+
     op.create_table('invoices',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -149,6 +163,10 @@ def downgrade():
         batch_op.drop_index('uq_invoices_user_number', sqlite_where=sa.text('draft IS 0'))
 
     op.drop_table('invoices')
+    with op.batch_alter_table('text_presets', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_text_presets_user_id'))
+
+    op.drop_table('text_presets')
     op.drop_table('invoice_sequences')
     op.drop_table('clients')
     op.drop_table('users')

@@ -2,6 +2,7 @@ from .client import ClientSchema
 from .invoice import InvoiceItemSchema, InvoiceSchema
 from .periodic import PeriodicSchema
 from .plugin import NumberGeneratorSchema, InvoiceTemplateSchema
+from .text_preset import TextPresetSchema
 from .user import UserSchema
 
 __all__ = [
@@ -11,6 +12,7 @@ __all__ = [
     "PeriodicSchema",
     "NumberGeneratorSchema",
     "InvoiceTemplateSchema",
+    "TextPresetSchema",
     "UserSchema",
 ]
 

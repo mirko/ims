@@ -90,6 +90,9 @@ class User(Base):
     clients = relationship(
         "Client", cascade="all, delete-orphan", back_populates="user"
     )
+    text_presets = relationship(
+        "TextPreset", cascade="all, delete-orphan", back_populates="user"
+    )
 
     # -- derived values ----------------------------------------------------
 

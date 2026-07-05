@@ -1,0 +1,91 @@
+{% extends "layout.jinja2" %}
+{% block title %}Text presets - IMS{% endblock %}
+{% block content %}
+<div x-data="textPresetsPage" x-cloak>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Text presets</h1>
+    <button class="btn btn-primary" @click="startNew()" x-show="!editing">New preset</button>
+  </div>
+
+  <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+  <p class="text-body-secondary" x-show="loaded && !presets.length && !editing">
+    No presets yet. A preset is a named set of prose texts (salutation, body,
+    footer, valediction, signature) you can assign while drafting an invoice;
+    without one, the built-in defaults for your invoice language apply.
+  </p>
+
+  <div class="list-group record-rows client-rows mb-4" x-show="!editing">
+    <template x-for="p in presets" :key="p.id">
+      <a class="list-group-item list-group-item-action" href="#" @click.prevent="edit(p)">
+        <span class="record-name text-truncate" x-text="p.name"></span>
+        <span class="text-body-secondary text-nowrap" x-text="p.language"></span>
+      </a>
+    </template>
+  </div>
+
+  <template x-if="editing">
+    <form @submit.prevent="save()">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Name</label>
+          <input class="form-control" type="text" x-model="editing.name" required>
+          <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Language</label>
+          <input class="form-control" type="text" x-model="editing.language"
+                 list="preset_languages" placeholder="de / en / de_AT ..." required>
+          <datalist id="preset_languages">
+            <option value="de"></option>
+            <option value="en"></option>
+          </datalist>
+          <small class="form-text">
+            The invoice form only offers presets matching the invoice language.
+          </small>
+          <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
+        </div>
+
+        <div class="col-12">
+          <small class="form-text">
+            Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
+            ::user_name::, ::user_name-first::, ::user_name-full::.
+            Empty fields fall back to the built-in defaults.
+          </small>
+        </div>
+
+        <template x-for="field in ['salutation', 'body', 'valediction']" :key="field">
+          <div class="col-12">
+            <div class="row g-2">
+              <template x-for="entity in [0, 1, 2]" :key="entity">
+                <div class="col-md-4">
+                  <label class="form-label text-capitalize">
+                    <span x-text="field"></span> (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
+                  </label>
+                  <input class="form-control" type="text" x-model="editing.strings[field][entity]">
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+        <div class="col-md-8">
+          <label class="form-label">Footer</label>
+          <input class="form-control" type="text" x-model="editing.strings.footer">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Signature</label>
+          <input class="form-control" type="text" x-model="editing.strings.signature">
+        </div>
+        <div class="field-error" x-text="(errors.strings || []).join(', ')"></div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" :disabled="busy"
+                x-text="editing.id ? 'Save preset' : 'Create preset'"></button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelEdit()">Cancel</button>
+        <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
+                :disabled="busy" @click="remove()">Delete</button>
+      </div>
+    </form>
+  </template>
+</div>
+{% endblock %}

@@ -58,39 +58,6 @@ class LatexGBrief2:
         "multi_page": True,
         "cancellation": True,
         "footer": True,
-        "defaults": {
-            "salutation": {
-                "en": [
-                    "To whom it may concern,",
-                    "Dear Mr. ::client_name::,",
-                    "Dear Mrs. ::client_name::,",
-                ],
-                "de": [
-                    "Sehr geehrte Damen und Herren der Firma ::client_name-full::,",
-                    "Sehr geehrter Herr ::client_name::,",
-                    "Sehr geehrte Frau ::client_name::,",
-                ],
-            },
-            "body": {
-                "en": ["I hereby allow myself to charge for the following services:"],
-                "de": ["Hiermit erlaube ich mir folgende Posten in Rechnung zu stellen:"],
-            },
-            "footer": {
-                "en": [
-                    "Please wire the stated amount within one week to the bank "
-                    "account mentioned below."
-                ],
-                "de": [
-                    "Bitte überweisen Sie den genannten Gesamtbetrag binnen einer "
-                    "Woche auf unten stehendes Konto."
-                ],
-            },
-            "valediction": {
-                "en": ["Best Regards"],
-                "de": ["Mit Dank und freundlichen Grüßen verbleibend"],
-            },
-            "signature": "::user_name-full::",
-        },
     }
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
