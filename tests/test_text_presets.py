@@ -106,3 +106,20 @@ def test_refdata_prose_defaults_by_language(testapp):
     by_lang = testapp.get("/api/refdata", status=200).json["prose_defaults_by_language"]
     assert set(by_lang) >= {"de", "en"}
     assert by_lang["en"]["salutation"][0] == "To whom it may concern,"
+
+
+def test_single_element_gendered_lists_act_as_generic(testapp):
+    """Gendering stays a capability of the data structure, but the UI
+    currently genders only the salutation - body/valediction arrive as
+    single-element lists and consumers fall back to variant [0]."""
+    token = login(testapp)
+    preset = dict(PRESET, name="Generic body", strings={
+        "salutation": ["Hallo,"],
+        "body": ["Wir berechnen wie folgt:"],
+        "valediction": ["Beste Grüße"],
+    })
+    created = testapp.post_json(
+        "/api/text-presets", preset, headers=api_headers(token), status=201
+    ).json
+    assert created["strings"]["body"] == ["Wir berechnen wie folgt:"]
+    assert created["strings"]["valediction"] == ["Beste Grüße"]

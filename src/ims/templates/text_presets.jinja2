@@ -53,21 +53,33 @@
           </small>
         </div>
 
-        <template x-for="field in ['salutation', 'body', 'valediction']" :key="field">
-          <div class="col-12">
-            <div class="row g-2">
-              <template x-for="entity in [0, 1, 2]" :key="entity">
-                <div class="col-md-4">
-                  <label class="form-label text-capitalize">
-                    <span x-text="field"></span> (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
-                  </label>
-                  <input class="form-control" type="text" x-model="editing.strings[field][entity]"
-                         :placeholder="baseline(field, entity)">
-                </div>
-              </template>
-            </div>
+        {# the data structure genders ALL prose fields ([org, Mr., Mrs.]);
+           the UI currently offers variants only for the salutation - the
+           other fields write variant [0], which consumers fall back to
+           when [1]/[2] are unset #}
+        <div class="col-12">
+          <div class="row g-2">
+            <template x-for="entity in [0, 1, 2]" :key="entity">
+              <div class="col-md-4">
+                <label class="form-label">
+                  Salutation (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
+                </label>
+                <input class="form-control" type="text" x-model="editing.strings.salutation[entity]"
+                       :placeholder="baseline('salutation', entity)">
+              </div>
+            </template>
           </div>
-        </template>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Body</label>
+          <textarea class="form-control" rows="3" x-model="editing.strings.body[0]"
+                    :placeholder="baseline('body', 0)"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Valediction</label>
+          <input class="form-control" type="text" x-model="editing.strings.valediction[0]"
+                 :placeholder="baseline('valediction', 0)">
+        </div>
         <div class="col-md-8">
           <label class="form-label">Footer</label>
           <input class="form-control" type="text" x-model="editing.strings.footer"

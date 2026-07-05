@@ -956,10 +956,12 @@ document.addEventListener("alpine:init", () => {
     },
 
     _blankStrings() {
+      // gendered fields are variant lists; the UI writes only [0] for
+      // body/valediction right now, further variants survive round-trips
       return {
         salutation: ["", "", ""],
-        body: ["", "", ""],
-        valediction: ["", "", ""],
+        body: [""],
+        valediction: [""],
         footer: "",
         signature: "",
       };
@@ -973,8 +975,10 @@ document.addEventListener("alpine:init", () => {
     edit(p) {
       this.errors = {};
       const strings = Object.assign(this._blankStrings(), JSON.parse(JSON.stringify(p.strings || {})));
-      for (const field of ["salutation", "body", "valediction"]) {
-        while (strings[field].length < 3) strings[field].push("");
+      while (strings.salutation.length < 3) strings.salutation.push("");
+      for (const field of ["body", "valediction"]) {
+        if (!Array.isArray(strings[field])) strings[field] = [strings[field] || ""];
+        if (!strings[field].length) strings[field] = [""];
       }
       this.editing = { id: p.id, name: p.name, language: p.language, strings };
     },
@@ -992,7 +996,9 @@ document.addEventListener("alpine:init", () => {
       const strings = {};
       for (const [field, value] of Object.entries(this.editing.strings)) {
         if (Array.isArray(value)) {
-          if (value.some((v) => v.trim())) strings[field] = value;
+          const trimmed = value.slice();
+          while (trimmed.length && !trimmed[trimmed.length - 1].trim()) trimmed.pop();
+          if (trimmed.length) strings[field] = trimmed;
         } else if (value.trim()) {
           strings[field] = value;
         }
