@@ -162,11 +162,13 @@ re-learns them:
   the DISTRO chromium through the DISTRO chromedriver (apt-signed; the
   pip selenium package is only the client, and the explicit driver path
   keeps selenium-manager from auto-downloading binaries). Two browser
-  bugs escaped review-and-smoke before this existed. Caveat: Chromium
-  cannot start under the seccomp filter Claude Code puts on spawned
-  processes - in assistant sessions the tests skip, or connect to an
-  externally started driver via IMS_WEBDRIVER_URL (see the module
-  docstring). Grow coverage here whenever frontend logic changes
+  bugs escaped review-and-smoke before this existed. Caveat: on the
+  reference host (unprivileged incus container, custom kernel) Debian
+  chromium 150 crashes on ANY headless start - a silent compiled-in
+  CHECK trap, not sandbox/GPU/limits (full diagnosis in the module
+  docstring of tests/test_browser.py); the tests skip until the engine
+  works or is swapped for WebKitGTK (webkit2gtk-driver + xvfb,
+  apt-signed). IMS_WEBDRIVER_URL connects to an external driver. Grow coverage here whenever frontend logic changes
   (entry-mode conversion, due-date prefill, treatment filtering are
   still uncovered).
 - **VAT roadmap**: further treatments (intra-community supply of goods,

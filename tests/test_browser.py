@@ -11,12 +11,14 @@ The app under test runs in-process (waitress on an ephemeral port,
 per-test temporary database); the WebTest fixtures seed data through the
 same app instance the browser talks to.
 
-Assistant sessions: processes spawned by Claude Code run under a seccomp
-filter that Chromium immediately SIGTRAPs under, so the local launch is
-impossible there. Start a driver OUTSIDE that confinement
-(`chromedriver --port=9515`) and export
-IMS_WEBDRIVER_URL=http://127.0.0.1:9515 - the tests then connect to it
-instead of launching their own.
+On the reference host (unprivileged incus container, custom kernel)
+Debian's chromium 150 crashes on ANY headless start with a silent
+compiled-in CHECK trap (int3 at file offset 0xcea6db7, near
+TemplateURLRef::HandleReplacement) - ruled out: sandbox, GPU, JIT,
+pkeys, rlimits, seccomp, locales, fresh profiles. The tests therefore
+skip there until the engine works or is swapped (candidate:
+webkit2gtk-driver + xvfb, both apt-signed). A driver reachable via
+IMS_WEBDRIVER_URL=http://... is used instead of a local launch.
 """
 
 import os
