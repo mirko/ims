@@ -134,14 +134,19 @@ re-learns them:
 - **VAT roadmap**: further treatments (intra-community supply of goods,
   export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
   and W-IdNr watch are recorded in VAT.md.
-- **Bank directory autofill**: bank name/IBAN/BIC are free fields with
-  ISO 13616 mod-97 IBAN validation. There is no free global BIC
-  directory (SWIFT's is commercial); the free official source for
-  Germany is the Bundesbank Bankleitzahlen file (quarterly), from which
-  IBAN -> BLZ -> bank name/BIC can be derived; the `schwifty` library
-  bundles such national registries. A vendored DE dataset (like
-  country-codes.json) enabling autofill-from-IBAN is a candidate
-  follow-up; the checksum validation already catches typos.
+- **Bank directory autofill - DECIDED AGAINST (2026-07)**: bank
+  name/IBAN/BIC stay free fields with ISO 13616 mod-97 IBAN validation
+  and ISO 9362 BIC format checks; BIC optional (SEPA is IBAN-only).
+  Rationale: the money-critical field (IBAN) is fully covered by the
+  checksum; bank name/BIC are informational (payments route by IBAN);
+  the only free registry (Bundesbank Bankleitzahlen, quarterly) covers
+  DE only - a partial-coverage island - and rots between updates
+  (constant German bank mergers), so a stale registry would actively
+  misvalidate; and it is the issuer's OWN account, entered once per
+  lifetime. Revisit trigger: handling CLIENT bank data at volume (e.g.
+  SEPA direct-debit mandates) - then via the `schwifty` library (bundles
+  national registries, shoulders the update burden), not a
+  hand-maintained vendored file.
 - **scrlttr2 template**: implemented and stashed as
   `scrlttr2-template.patch` (repo root; restore with `git am`). When
   re-applying, wire the new bank fields into a `firstfoot` komavar
