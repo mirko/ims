@@ -40,24 +40,39 @@
   margin-bottom: 0.25rem;
 }
 
-/* Invoice list rows: state and amount are fixed-width columns so values
-   align vertically across rows; amounts right-aligned with tabular
-   figures, as any numeric column should be. */
-.invoice-row-number {
-  min-width: 8rem; /* numbers vary by generator pattern; the recipient
-                      cell must not move with them */
+/* Record lists (invoices, clients): ONE set of column tracks shared by
+   all rows via subgrid, sized by the widest content. Per-row flexbox
+   plus min-widths cannot guarantee cross-row alignment - any cell
+   wider than its minimum shifts the rest of its row. */
+.record-rows {
+  display: grid;
+  column-gap: 1rem;
 }
 
-.invoice-row-client {
-  min-width: 0; /* flex items refuse to shrink below content otherwise */
+.record-rows > .list-group-item {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.invoice-rows {
+  grid-template-columns: max-content 1fr max-content max-content;
+}
+
+.client-rows {
+  grid-template-columns: 1fr max-content;
+}
+
+.record-name {
+  min-width: 0; /* grid items refuse to shrink below content otherwise */
 }
 
 .invoice-row-state {
-  min-width: 7.5rem; /* fits the longest state, "cancellation" */
+  min-width: 7.5rem; /* uniform pills; fits the longest, "cancellation" */
 }
 
 .invoice-row-amount {
-  min-width: 8rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
