@@ -23,10 +23,13 @@ def test_iban_validated_normalized_and_rendered(testapp, client_payload):
         "/api/invoices", invoice_payload(client["id"]),
         headers=api_headers(token), status=201,
     ).json
-    text = b64decode(created["final"]).decode()
-    assert "IBAN: DE89370400440532013000" in text
-    assert "BIC: COBADEFFXXX" in text
-    assert "Bank: Musterbank" in text
+    # whole lines, not substrings: a trim_blocks bug once glued the bank
+    # name to the IBAN label ("Bank: MusterbankIBAN: ...") and substring
+    # assertions still passed
+    lines = b64decode(created["final"]).decode().splitlines()
+    assert "Bank: Musterbank" in lines
+    assert "IBAN: DE89370400440532013000" in lines
+    assert "BIC: COBADEFFXXX" in lines
 
 
 def test_invalid_iban_and_bic_rejected(testapp):

@@ -55,9 +55,15 @@
 {{ tid.label }}: {{ tid.value }}
 {% endfor %}
 {% if invoice.user.iban %}
-{% if invoice.user.bank_name %}{{ invoice.labels.bank }}: {{ invoice.user.bank_name }}{% endif %}
+{# full-line tags only: trim_blocks eats the newline after an INLINE
+   endif, gluing this line to the next one #}
+{% if invoice.user.bank_name %}
+{{ invoice.labels.bank }}: {{ invoice.user.bank_name }}
+{% endif %}
 {{ invoice.labels.iban }}: {{ invoice.user.iban }}
-{% if invoice.user.bic %}{{ invoice.labels.bic }}: {{ invoice.user.bic }}{% endif %}
+{% if invoice.user.bic %}
+{{ invoice.labels.bic }}: {{ invoice.user.bic }}
+{% endif %}
 {% endif %}
 
 {{ invoice.footer }}
