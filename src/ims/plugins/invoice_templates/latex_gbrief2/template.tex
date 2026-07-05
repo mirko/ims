@@ -1,0 +1,154 @@
+\documentclass[a4paper,11pt,\VAR{invoice.latex_language}]{g-brief2}
+\usepackage[utf8]{inputenc}
+\usepackage{csquotes}
+\usepackage{textcomp}
+\usepackage[pass,a4paper]{geometry}
+\BLOCK{if invoice.draft}
+\usepackage{draftwatermark}
+\SetWatermarkText{DRAFT}
+\SetWatermarkScale{8}
+\SetWatermarkColor[rgb]{0.7,0,0}
+\BLOCK{endif}
+
+\MakeOuterQuote{"}
+
+\trennlinien
+
+% ---------------------------
+% Name im Briefkopf
+% ---------------------------
+\Name{\VAR{invoice.user.name_full}}
+
+% ---------------------------
+% Angaben des Absenders (Zeilen A-G)
+% ---------------------------
+\NameZeileA{\VAR{invoice.user.street} \VAR{invoice.user.house_nr}}
+\NameZeileB{\VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
+\NameZeileC{\VAR{invoice.user.country.name}}
+\NameZeileD{}
+\BLOCK{if invoice.tax_ids|length > 0}
+\NameZeileE{\ZeilenLabel{\textbf{\VAR{invoice.tax_ids[0].label}}} \VAR{invoice.tax_ids[0].value}}
+\BLOCK{endif}
+\BLOCK{if invoice.tax_ids|length > 1}
+\NameZeileF{\ZeilenLabel{\textbf{\VAR{invoice.tax_ids[1].label}}} \VAR{invoice.tax_ids[1].value}}
+\BLOCK{endif}
+
+\Unterschrift{\VAR{invoice.signature}}
+
+% ---------------------------
+% Kontakt (Zeilen A-F); fields not yet modeled in IMS render guarded
+% with `is defined` so they light up once introduced
+% ---------------------------
+\BLOCK{if invoice.user.email is defined and invoice.user.email}
+\KontaktZeileA{\ZeilenLabel{\textbf{Mail}} \VAR{invoice.user.email}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.www is defined and invoice.user.www}
+\KontaktZeileB{\ZeilenLabel{\textbf{Web}} \VAR{invoice.user.www}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.fon_landline is defined and invoice.user.fon_landline}
+\KontaktZeileC{\ZeilenLabel{\textbf{Fon}} \VAR{invoice.user.fon_landline}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.fon_mobile is defined and invoice.user.fon_mobile}
+\KontaktZeileD{\ZeilenLabel{\textbf{Mobil}} \VAR{invoice.user.fon_mobile}}
+\BLOCK{endif}
+
+% ---------------------------
+% Retouradresse (über dem Empfänger)
+% ---------------------------
+\RetourAdresse{\VAR{invoice.user.name_full} - \VAR{invoice.user.street} \VAR{invoice.user.house_nr} - \VAR{invoice.user.zip_code} \VAR{invoice.user.city} - \VAR{invoice.user.country.id} (\VAR{invoice.user.country.name})}
+
+% ---------------------------
+% Kontoverbindung (Zeilen A-F)
+% ---------------------------
+\BLOCK{if invoice.user.bank_name}
+\BankZeileA{\VAR{invoice.user.bank_name}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.iban}
+\BankZeileC{\ZeilenLabel{\textbf{\VAR{invoice.labels.iban}}} \VAR{invoice.user.iban}}
+\BLOCK{endif}
+\BLOCK{if invoice.user.bic}
+\BankZeileD{\ZeilenLabel{\textbf{\VAR{invoice.labels.bic}}} \VAR{invoice.user.bic}}
+\BLOCK{endif}
+
+\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.number}}
+\Datum{\VAR{invoice.date_issued}}
+
+\Anrede{\VAR{invoice.salutation}}
+\Gruss{\VAR{invoice.valediction}}{1cm}
+
+\Adresse{\VAR{invoice.client.name_full} \\
+    \VAR{invoice.client.street} \VAR{invoice.client.house_nr} \\
+    \VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
+    \VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}}
+
+\begin{document}
+\begin{g-brief}
+
+\VAR{invoice.body}
+~\\
+\begin{flushright}
+\begin{tabular}{l r c r}
+\BLOCK{if invoice.line_items and not invoice.no_vat}
+\BLOCK{for group in invoice.vat_groups}
+\hline
+\BLOCK{for item in group.lines}
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
+\BLOCK{endfor}
+\hline
+\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
+\hline
+\BLOCK{if invoice.vat_groups|length > 1}
+~\\
+~\\
+\BLOCK{endif}
+\BLOCK{endfor}
+\BLOCK{endif}
+\BLOCK{if invoice.line_items and invoice.no_vat}
+\hline
+\BLOCK{for item in invoice.line_items}
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
+\BLOCK{endfor}
+\BLOCK{endif}
+\BLOCK{if not invoice.line_items and not invoice.no_vat}
+\hline
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{invoice.vat_excl_hint})} \\
+\hline
+\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
+\hline
+\BLOCK{endif}
+\BLOCK{if not invoice.line_items and invoice.no_vat}
+\hline
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \\
+\BLOCK{endif}
+\hline
+\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
+\hline
+\end{tabular}
+\end{flushright}
+
+~\\
+~\\
+\VAR{invoice.labels.service_period}:
+\BLOCK{if invoice.date_service|length == 2}
+\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
+\BLOCK{else}
+\VAR{invoice.date_service[0]}
+\BLOCK{endif}
+\BLOCK{if invoice.payment_due}
+~\\
+~\\
+\VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
+\BLOCK{endif}
+\BLOCK{if invoice.vat_notice}
+~\\
+~\\
+\VAR{invoice.vat_notice}
+\BLOCK{endif}
+~\\
+~\\
+~\\
+\VAR{invoice.footer}
+~\\
+~\\
+\end{g-brief}
+\end{document}
