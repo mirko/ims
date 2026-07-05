@@ -1,7 +1,7 @@
 from pyramid.view import view_config
 
 from ... import refdata
-from ...l10n import prose_defaults
+from ...l10n import catalog_languages, prose_defaults
 from ...plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, available_to
 from ...schemas import InvoiceTemplateSchema, NumberGeneratorSchema
 
@@ -23,6 +23,9 @@ def get_refdata(request):
         # weakest layer of the invoice-form prefill chain (text preset
         # beats these); resolved for the user's invoice locale
         "prose_defaults": prose_defaults(user.locale_invoices or "en"),
+        "prose_defaults_by_language": {
+            lang: prose_defaults(lang) for lang in catalog_languages()
+        },
         "number_generators": NumberGeneratorSchema(many=True).dump(
             available_to(NUMBER_GENERATORS, user)
         ),

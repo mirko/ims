@@ -61,7 +61,8 @@
                   <label class="form-label text-capitalize">
                     <span x-text="field"></span> (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
                   </label>
-                  <input class="form-control" type="text" x-model="editing.strings[field][entity]">
+                  <input class="form-control" type="text" x-model="editing.strings[field][entity]"
+                         :placeholder="baseline(field, entity)">
                 </div>
               </template>
             </div>
@@ -69,11 +70,13 @@
         </template>
         <div class="col-md-8">
           <label class="form-label">Footer</label>
-          <input class="form-control" type="text" x-model="editing.strings.footer">
+          <input class="form-control" type="text" x-model="editing.strings.footer"
+                 :placeholder="baseline('footer', 0)">
         </div>
         <div class="col-md-4">
           <label class="form-label">Signature</label>
-          <input class="form-control" type="text" x-model="editing.strings.signature">
+          <input class="form-control" type="text" x-model="editing.strings.signature"
+                 :placeholder="baseline('signature', 0)">
         </div>
         <div class="field-error" x-text="(errors.strings || []).join(', ')"></div>
       </div>
