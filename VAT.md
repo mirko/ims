@@ -308,8 +308,18 @@ declares a treatment in `features.vat_treatments` **must print**:
   (`invoice.user.vat_id`, `.tax_number`, `.ku_id`,
   `invoice.client.vat_id`) are also in the context, but ONLY for
   placement freedom - a template must never print them as a set; the
-  exactly-one rule is asserted on the rendered output of both built-in
+  exactly-one rule is asserted on the rendered output of the built-in
   templates.
+- `invoice.issuer_tax_id` - single `{kind, label, value}`: the issuer's
+  OWN identifier (vat_id > ku_id > tax_number), independent of the
+  treatment. For a treatment-fixed letterhead/footer line that must not
+  grow into the reverse-charge pair (latex_gbrief2 uses it). A template
+  using it for the normal placement MUST still print `invoice.tax_ids`
+  wherever the list holds MORE than that identifier (reverse charge:
+  both parties' USt-IdNr, § 14a Abs. 1/5) - printing issuer_tax_id
+  alone would drop the customer's mandatory identifier. Under every
+  single-identifier treatment, issuer_tax_id equals tax_ids[0]; a
+  template should print one OR the other in that case, not both.
 - Under `standard` with items: the per-rate breakdown
   (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
   what `features.vat_breakdown_multi_rate` asserts.
