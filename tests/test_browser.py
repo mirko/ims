@@ -170,3 +170,20 @@ def test_invoice_detail_renders_document(server, browser, testapp, client_payloa
     )
     assert visible_errors(browser) == []
     assert severe_console(browser) == []
+
+
+def test_new_invoice_defaults_are_issuable(server, browser):
+    """A fresh form under the default treatment (standard, with VAT) must
+    default the VAT rate to the scheme's standard rate - it shipped with
+    "none" preselected, which the server rightly rejects (422) but the
+    form showed no highlighted field for (no error element under the
+    select, fixed alongside)."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
+    )
+    value = browser.execute_script(
+        "return document.querySelector('select[x-model=\"inv.vat_perc\"]').value"
+    )
+    assert value == "19", f"VAT rate defaults to {value!r} instead of the standard rate"
