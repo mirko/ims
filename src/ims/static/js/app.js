@@ -506,6 +506,10 @@ document.addEventListener("alpine:init", () => {
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
       this.$watch("presetId", () => this.fillDefaults());
+      // a with-VAT treatment needs a rate; default to the scheme's
+      // standard rate (first in the scheme) instead of "none"
+      this.$watch("treatment", () => this.syncVatRate());
+      this.syncVatRate();
       this.$watch("treatment", () => {
         if (!this.withVat) {
           // clear the rates BEFORE flipping the entry mode: under a
@@ -551,6 +555,16 @@ document.addEventListener("alpine:init", () => {
     get treatmentDef() {
       return this.treatments.find((t) => t.id === this.treatment) || null;
     },
+    syncVatRate() {
+      if (this.withVat) {
+        if (!this.inv.vat_perc && !this.inv.items.length) {
+          this.inv.vat_perc = this.vats[0] || "";
+        }
+      } else {
+        this.inv.vat_perc = "";
+      }
+    },
+
     get withVat() {
       return this.treatmentDef ? this.treatmentDef.with_vat : this.treatment === "standard";
     },

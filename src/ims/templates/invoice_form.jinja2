@@ -217,6 +217,7 @@
                     <option :value="v" x-text="v"></option>
                   </template>
                 </select>
+                <div class="field-error" x-text="(errors.vat_perc || []).join(', ')"></div>
               </div>
             </div>
           </template>
