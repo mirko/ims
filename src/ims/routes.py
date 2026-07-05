@@ -1,9 +1,17 @@
+from importlib.metadata import version
+
 from pyramid.security import NO_PERMISSION_REQUIRED
+from pyramid.static import QueryStringConstantCacheBuster
 
 
 def includeme(config):
     config.add_static_view(
-        "static", "ims:static", cache_max_age=3600, permission=NO_PERMISSION_REQUIRED
+        "static", "ims:static", cache_max_age=86400, permission=NO_PERMISSION_REQUIRED
+    )
+    # bust browser caches when the app version changes; without it a
+    # deploy serves stale CSS/JS until users hard-reload
+    config.add_cache_buster(
+        "ims:static", QueryStringConstantCacheBuster(version("ims"))
     )
 
     # pages
