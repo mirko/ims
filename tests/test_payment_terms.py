@@ -149,3 +149,35 @@ def test_cancellation_has_no_due_date(testapp, client_payload):
     assert "Zahlbar bis" not in b64decode(
         testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
     ).decode()
+
+def test_date_due_placeholder(testapp, client_payload):
+    """::date_due:: resolves AFTER the due-date resolution, formatted for
+    the invoice locale; empty when the invoice states no due date."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client_id,
+            date_issued="2026-07-06", date_due="2026-07-20",
+            body="Zahlbar bis spätestens ::date_due::.",
+        ),
+        headers=api_headers(token), status=201,
+    ).json
+    # alice's invoice locale is de_DE -> Babel medium format
+    assert created["body"] == "Zahlbar bis spätestens 20.07.2026."
+
+    no_due = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client_id,
+            with_due_date=False,
+            body="Frist: ::date_due::",
+        ),
+        headers=api_headers(token), status=201,
+    ).json
+    assert no_due["body"] == "Frist: "
+    assert no_due["date_due"] is None
