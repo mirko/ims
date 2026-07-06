@@ -192,6 +192,13 @@ def build_render_context(
             "issuer_tax_id": issuer_identifier(
                 user, invoice.vat_treatment or "standard"
             ),
+            # counterparty identifier when the treatment mandates one
+            # (reverse charge), else None - so placement-oriented
+            # templates never index into tax_ids or sniff its length
+            "customer_tax_id": next(
+                (dict(e) for e in tax_ids or [] if e["kind"] == "customer_vat_id"),
+                None,
+            ),
             "date_issued": invoice.date_issued,
             "date_due": invoice.date_due,
             "date_service_start": invoice.date_service_start,

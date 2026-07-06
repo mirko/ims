@@ -75,7 +75,12 @@
 \Adresse{\VAR{invoice.client.name_full} \\
     \VAR{invoice.client.street} \VAR{invoice.client.house_nr} \\
     \VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
-    \VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}}
+    \VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}
+    \BLOCK{if invoice.tax_ids|length == 2} \\
+    \\
+    VAT-ID: \VAR{invoice.tax_ids[1].value}
+    \BLOCK{endif}
+    }
 
 \begin{document}
 \begin{g-brief}
@@ -140,11 +145,9 @@
 ~\\
 \VAR{invoice.vat_notice}
 \BLOCK{endif}
-\BLOCK{if invoice.tax_ids|length > 1}
-\BLOCK{for tid in invoice.tax_ids}
+\BLOCK{if invoice.customer_tax_id}
 ~\\
-\VAR{tid.label}: \VAR{tid.value}
-\BLOCK{endfor}
+\VAR{invoice.customer_tax_id.label}: \VAR{invoice.customer_tax_id.value}
 \BLOCK{endif}
 ~\\
 ~\\

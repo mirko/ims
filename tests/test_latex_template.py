@@ -256,6 +256,7 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     # letterhead: the issuer's own identifier, without the pair labels
     assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
     assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
-    # body: both mandatory identifiers with their party labels
-    assert "USt-IdNr. des Leistenden: DE123456789" in source
+    # body: the counterparty's identifier via the NAMED slot (the
+    # issuer's is in the letterhead; no duplicate supplier line)
     assert "USt-IdNr. des Leistungsempfängers: FR40303265045" in source
+    assert "USt-IdNr. des Leistenden" not in source
