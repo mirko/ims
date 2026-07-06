@@ -310,16 +310,18 @@ declares a treatment in `features.vat_treatments` **must print**:
   placement freedom - a template must never print them as a set; the
   exactly-one rule is asserted on the rendered output of the built-in
   templates.
-- `invoice.issuer_tax_id` - single `{kind, label, value}`: the issuer's
-  OWN identifier (vat_id > ku_id > tax_number), independent of the
-  treatment. For a treatment-fixed letterhead/footer line that must not
-  grow into the reverse-charge pair (latex_gbrief2 uses it). A template
-  using it for the normal placement MUST still print `invoice.tax_ids`
-  wherever the list holds MORE than that identifier (reverse charge:
-  both parties' USt-IdNr, § 14a Abs. 1/5) - printing issuer_tax_id
-  alone would drop the customer's mandatory identifier. Under every
-  single-identifier treatment, issuer_tax_id equals tax_ids[0]; a
-  template should print one OR the other in that case, not both.
+- `invoice.issuer_tax_id` / `invoice.customer_tax_id` - the NAMED view
+  of the same resolution, for placement-oriented templates (so nobody
+  indexes into tax_ids or sniffs its length): `issuer_tax_id` is always
+  a single `{kind, label, value}` - the issuer's OWN identifier
+  (vat_id > ku_id > tax_number), treatment-independent, suited for a
+  fixed letterhead/footer line. `customer_tax_id` is the counterparty's
+  identifier `{kind, label, value}` whenever the treatment mandates one
+  (reverse charge: § 14a Abs. 1/5), else None. A template must either
+  loop over `tax_ids` OR print `issuer_tax_id` plus `customer_tax_id`
+  whenever the latter is set - both idioms render every mandatory
+  identifier; mixing them prints duplicates. latex_gbrief loops;
+  latex_gbrief2 uses the named pair.
 - Under `standard` with items: the per-rate breakdown
   (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
   what `features.vat_breakdown_multi_rate` asserts.

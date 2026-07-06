@@ -151,12 +151,13 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
             l10n.document_string(f"tax_id_label.{entry['kind']}", loc)
         )
         entry["value"] = escape(str(entry["value"]))
-    if inv.get("issuer_tax_id"):
-        entry = inv["issuer_tax_id"]
-        entry["label"] = escape(
-            l10n.document_string(f"tax_id_label.{entry['kind']}", loc)
-        )
-        entry["value"] = escape(str(entry["value"]))
+    for named in ("issuer_tax_id", "customer_tax_id"):
+        entry = inv.get(named)
+        if entry:
+            entry["label"] = escape(
+                l10n.document_string(f"tax_id_label.{entry['kind']}", loc)
+            )
+            entry["value"] = escape(str(entry["value"]))
 
     for field in TEXT_FIELDS:
         inv[field] = escape(inv[field] or "")
