@@ -406,6 +406,28 @@ recipient (gen1 did the same, deliberately). Consequences, all intended:
   the new form. Only prose copied from the source invoice stays as it
   was.
 
+### Drafts: raw stencils, consumed on issue
+
+Drafts store the form content RAW - placeholders unsubstituted, no
+number, no due-date resolution, no rendering; validation is relaxed to
+the point that an empty draft is legal (a client is only required to
+ISSUE). A draft therefore acts as a stencil: issuing re-resolves
+placeholders and references against current data at that moment.
+
+**Consume-on-issue is a deliberate decision (2026-07)**: issuing
+converts the draft row itself into the final invoice; the draft does
+not survive as a copy. Chosen over keep-on-issue so no pile of stale
+drafts accumulates whose text silently diverges from what was issued.
+The known cost: a draft is a stencil only UNTIL it is issued - and
+because prose freezes at issue time, "Edit as new" on the issued
+invoice reproduces the frozen text, not the placeholder form. For
+recurring needs use the tools meant for them: text presets for
+recurring prose, periodic invoices for recurring complete invoices,
+or simply keep a draft unissued as a master and duplicate its content
+manually before issuing. Revisit trigger: if "duplicate draft" gets
+requested, add it as a button rather than changing the issue
+semantics.
+
 ### Built-in template inventory
 
 - `latex_gbrief` - PDF, the gen1-era German letter (local SEPA-extended
