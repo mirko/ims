@@ -133,7 +133,7 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     if inv.get("date_due"):
         inv["payment_due"] = {
             "label": escape(l10n.document_string("payment_due_label", loc)),
-            "date": escape(format_date(inv["date_due"], format="dd.MM.y", locale=loc)),
+            "date": escape(format_date(inv["date_due"], format="medium", locale=loc)),
         }
     else:
         inv["payment_due"] = None

@@ -27,11 +27,12 @@ def test_unknown_language_falls_back_to_english():
 
 
 def test_regional_variant_falls_back_to_language():
-    # no de_AT.json exists; de.json serves it
-    assert (
-        l10n.document_string("vat_notice.small_business", Locale.parse("de_AT"))
-        == "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."
-    )
+    # no de_AT.json exists; de.json serves it - compare against the
+    # catalog, not a wording literal (wording is a product choice)
+    assert l10n.document_string(
+        "vat_notice.small_business", Locale.parse("de_AT")
+    ) == l10n.document_string("vat_notice.small_business", "de")
+    assert l10n.document_string("vat_notice.small_business", "de")
 
 
 def test_missing_key_yields_default():

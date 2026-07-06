@@ -8,6 +8,7 @@ entanglement. Here the pipeline is explicit and works on detached objects:
     placeholders -> sequence -> number -> render (template plugin) -> final
 """
 
+from babel.dates import format_date
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -32,6 +33,11 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
         "::user_name::": user.name or "",
         "::user_name-first::": user.name_first or "",
         "::user_name-full::": user.name_full or "",
+        # empty when the invoice deliberately states no due date; the
+        # substitution runs AFTER the due-date resolution on purpose
+        "::date_due::": format_date(
+            invoice.date_due, format="medium", locale=user.locale_invoices or "en"
+        ) if invoice.date_due else "",
     }
     for field in PLACEHOLDER_FIELDS:
         value = getattr(invoice, field)

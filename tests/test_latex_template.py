@@ -257,6 +257,10 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
     assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
     # body: the counterparty's identifier via the NAMED slot (the
-    # issuer's is in the letterhead; no duplicate supplier line)
-    assert "USt-IdNr. des Leistungsempfängers: FR40303265045" in source
-    assert "USt-IdNr. des Leistenden" not in source
+    # issuer's is in the letterhead; no duplicate supplier line).
+    # Labels come from the catalog - assert against it, not literals
+    from ims.l10n import document_string
+    customer_label = document_string("tax_id_label.customer_vat_id", "de")
+    supplier_label = document_string("tax_id_label.supplier_vat_id", "de")
+    assert f"{customer_label}: FR40303265045" in source
+    assert supplier_label not in source

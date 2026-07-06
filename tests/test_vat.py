@@ -66,7 +66,9 @@ def test_small_business_invoice_carries_the_19_ustg_notice(testapp, client_paylo
     assert created["amount_gross"] == created["amount"]  # never any VAT
     text = _final_text(created)
     # mandatory § 19 notice, localized (alice invoices in de_DE)
-    assert "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." in text
+    # the WORDING of the § 19 hint is a product choice (the law mandates
+    # only the hint itself) - assert the legally relevant content
+    assert "§ 19 UStG" in text and "keine Umsatzsteuer" in text
     # issuer tax identifier still present (§ 14 Abs. 4 Nr. 2)
     assert "USt-IdNr.: DE123456789" in text
 
@@ -171,9 +173,13 @@ def test_reverse_charge_requires_both_vat_ids(testapp, client_payload):
         status=201,
     ).json
     text = _final_text(created)
+    # PRESCRIBED wording (§ 14a Abs. 5 UStG) - this literal must never
+    # be weakened to a catalog lookup; the catalog has to contain it
     assert "Steuerschuldnerschaft des Leistungsempfängers" in text
-    assert "USt-IdNr. des Leistenden: DE123456789" in text
-    assert "USt-IdNr. des Leistungsempfängers: FR40303265045" in text
+    # labels are free wording - assert values with their catalog labels
+    from ims.l10n import document_string
+    assert f"{document_string('tax_id_label.supplier_vat_id', 'de')}: DE123456789" in text
+    assert f"{document_string('tax_id_label.customer_vat_id', 'de')}: FR40303265045" in text
 
     # issuer without own VAT ID (tax number alone is not enough here)
     body = _current_settings(testapp)
