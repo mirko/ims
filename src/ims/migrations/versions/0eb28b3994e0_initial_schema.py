@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 7a9fd087252f
+Revision ID: 0eb28b3994e0
 Revises: 
-Create Date: 2026-07-05 20:13:46.681872
+Create Date: 2026-07-06 07:37:52.757388
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '7a9fd087252f'
+revision = '0eb28b3994e0'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -98,7 +98,7 @@ def upgrade():
     op.create_table('invoices',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
-    sa.Column('client_id', sa.Integer(), nullable=False),
+    sa.Column('client_id', sa.Integer(), nullable=True),
     sa.Column('template_id', sa.String(length=8), nullable=True),
     sa.Column('nr_generator_id', sa.String(length=8), nullable=True),
     sa.Column('number', sa.String(length=64), nullable=True),

@@ -46,7 +46,7 @@ class InvoiceSchema(Schema):
     nr_generator_id = fields.String(dump_only=True)
     date_created = fields.DateTime(dump_only=True)
 
-    client_id = fields.Integer(required=True, validate=validate.Range(min=1))
+    client_id = fields.Integer(required=True, allow_none=True, validate=validate.Range(min=1))
     template_id = fields.String(required=True)  # existence checked in the view
     date_issued = fields.DateTime(required=True)
     date_service_start = fields.Date(required=True)

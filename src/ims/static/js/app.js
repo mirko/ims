@@ -252,9 +252,34 @@ document.addEventListener("alpine:init", () => {
     hasPrev: false,
     hasNext: false,
     invoices: [],
+    drafts: [],
     error: null,
     loaded: false,
     money,
+    fmtDate,
+
+    draftSlug(d) {
+      const parts = [fmtDate(d.date_created)];
+      if (d.client) parts.push(d.client.name_full);
+      if (d.date_service_start) {
+        const period = d.date_service_end && d.date_service_end !== d.date_service_start
+          ? fmtDate(d.date_service_start) + " - " + fmtDate(d.date_service_end)
+          : fmtDate(d.date_service_start);
+        parts.push(period);
+      }
+      if (d.amount) parts.push(money(d.amount));
+      return parts.join(" \u00b7 ");
+    },
+
+    async removeDraft(d) {
+      if (!confirm("Delete this draft?")) return;
+      try {
+        await api("/api/invoices/" + d.id, { method: "DELETE" });
+        this.drafts = this.drafts.filter((x) => x.id !== d.id);
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
 
     async init() {
       const params = new URLSearchParams(window.location.search);
@@ -269,6 +294,7 @@ document.addEventListener("alpine:init", () => {
         this.hasPrev = res.has_prev;
         this.hasNext = res.has_next;
         this.invoices = res.invoices;
+        this.drafts = res.drafts || [];
         this.loaded = true;
         history.replaceState(null, "", "/invoices?year=" + res.year);
       } catch (err) {
@@ -401,7 +427,8 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ------------------------------------------------------- invoice form */
-  Alpine.data("invoiceFormPage", (fromId) => ({
+  Alpine.data("invoiceFormPage", (fromId, draftId) => ({
+    draftId, // editing an existing draft when set
     user: IMSUser(),
     clients: [],
     templates: [],
@@ -462,7 +489,31 @@ document.addEventListener("alpine:init", () => {
       this.treatment = this.user.vats_id ? "standard" : "small_business";
       const defaults = this.user.defaults || {};
       if (defaults.template_id) this.inv.template_id = defaults.template_id;
-      if (fromId) {
+      if (this.draftId) {
+        try {
+          const src = await api("/api/invoices/" + this.draftId);
+          Object.assign(this.inv, {
+            client_id: src.client_id || "",
+            template_id: src.template_id || "",
+            salutation: src.salutation || "",
+            body: src.body || "",
+            footer: src.footer || "",
+            valediction: src.valediction || "",
+            signature: src.signature || "",
+            vat_perc: src.vat_perc || "",
+            amount: src.items.length ? "" : (src.amount || ""),
+            date_issued: src.date_issued ? isoDay(src.date_issued) : this.inv.date_issued,
+            date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
+            date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
+            date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
+            items: src.items.map((i) => ({ desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+          });
+          this.treatment = src.vat_treatment || "standard";
+          this.dueEnabled = !!src.date_due;
+        } catch (err) {
+          this.alert = parseError(err).message;
+        }
+      } else if (fromId) {
         try {
           const src = await api("/api/invoices/" + fromId);
           Object.assign(this.inv, {
@@ -735,6 +786,39 @@ document.addEventListener("alpine:init", () => {
       };
     },
 
+    draftPayload() {
+      const p = this.payload();
+      p.draft = true;
+      if (!p.client_id) delete p.client_id;
+      if (!p.template_id) delete p.template_id;
+      if (!p.date_issued) delete p.date_issued;
+      if (!p.date_service_start) delete p.date_service_start;
+      if (!p.date_service_end) delete p.date_service_end;
+      if (!this.inv.items.length && !this.inv.amount) delete p.amount;
+      delete p.with_due_date;
+      return p;
+    },
+
+    async saveDraft() {
+      this.busy = true;
+      this.alert = null;
+      this.errors = {};
+      try {
+        if (this.draftId) {
+          await api("/api/invoices/" + this.draftId, { method: "PUT", body: this.draftPayload() });
+        } else {
+          await api("/api/invoices", { method: "POST", body: this.draftPayload() });
+        }
+        window.location.href = "/invoices";
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
     async _submit(path, after) {
       this.busy = true;
       this.alert = null;
@@ -772,6 +856,27 @@ document.addEventListener("alpine:init", () => {
     },
 
     issueConfirmed() {
+      if (this.draftId) {
+        return (async () => {
+          this.busy = true;
+          this.alert = null;
+          this.errors = {};
+          try {
+            // persist current edits, then convert through the pipeline
+            await api("/api/invoices/" + this.draftId, { method: "PUT", body: this.draftPayload() });
+            const res = await api("/api/invoices/" + this.draftId + "/issue", {
+              method: "POST", body: { with_due_date: this.dueEnabled },
+            });
+            window.location.href = "/invoices/" + res.id;
+          } catch (err) {
+            const parsed = parseError(err);
+            this.errors = parsed.fields;
+            this.alert = parsed.message;
+          } finally {
+            this.busy = false;
+          }
+        })();
+      }
       return this._submit("/api/invoices", async (res) => {
         window.location.href = "/invoices/" + res.id;
       });
