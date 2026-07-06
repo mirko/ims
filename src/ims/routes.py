@@ -38,6 +38,7 @@ def includeme(config):
     config.add_route("api.invoices", "/api/invoices")
     config.add_route("api.invoice_preview", "/api/invoices/preview")
     config.add_route("api.invoice", r"/api/invoices/{id:\d+}")
+    config.add_route("api.invoice_issue", r"/api/invoices/{id:\d+}/issue")
     config.add_route("api.invoice_cancel", r"/api/invoices/{id:\d+}/cancel")
     config.add_route("api.text_presets", "/api/text-presets")
     config.add_route("api.text_preset", r"/api/text-presets/{id:\d+}")

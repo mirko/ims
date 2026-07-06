@@ -56,7 +56,8 @@ class Invoice(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
+    # nullable: DRAFTS may exist without a recipient; issuing requires one
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id"))
 
     template_id: Mapped[str | None] = mapped_column(String(8))
     nr_generator_id: Mapped[str | None] = mapped_column(String(8))

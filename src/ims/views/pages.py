@@ -86,6 +86,7 @@ def invoice_new(request):
         return HTTPFound(request.route_url("settings"))
     ctx = _page_context(request)
     ctx["from_invoice_id"] = request.params.get("from")
+    ctx["draft_id"] = request.params.get("draft")
     return ctx
 
 

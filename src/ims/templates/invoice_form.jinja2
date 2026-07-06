@@ -1,7 +1,7 @@
 {% extends "layout.jinja2" %}
 {% block title %}New invoice - IMS{% endblock %}
 {% block content %}
-<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }})" x-cloak
+<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }})" x-cloak
      @client-created="onClientCreated($event.detail)">
   <h1 class="h3 mb-4">New invoice</h1>
 
@@ -231,6 +231,8 @@
 
           <div class="d-grid gap-2">
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()">Preview</button>
+            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
+                    x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
             <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Issue invoice</button>
           </div>
         </div>

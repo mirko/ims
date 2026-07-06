@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, time
 
 from marshmallow import ValidationError
 from pyramid.view import view_config
@@ -11,6 +11,15 @@ from ...schemas import InvoiceSchema
 from ...schemas.invoice import INVOICE_WRITABLE
 from ...services import issuing
 from . import json_error, naive_utc, validation_error
+
+
+def _owned_invoice(request) -> Invoice | None:
+    return request.dbsession.execute(
+        select(Invoice).where(
+            Invoice.id == int(request.matchdict["id"]),
+            Invoice.user_id == request.identity.id,
+        )
+    ).scalar_one_or_none()
 
 
 def _owned_issued_invoice(request) -> Invoice | None:
@@ -84,6 +93,39 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     return invoice
 
 
+def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
+    """Store the payload on a DRAFT invoice: relaxed validation (partial),
+    no placeholder substitution, no due-date resolution, no number, no
+    rendering - drafts stay raw stencils; everything happens at issue."""
+    payload = dict(request.json_body)
+    payload.pop("draft", None)  # the routing flag, not a schema field
+    try:
+        data = InvoiceSchema().load(payload, partial=True)
+    except ValidationError as err:
+        return validation_error(request, err)
+    if data.get("client_id") is not None:
+        if _owned_client(request, data["client_id"]) is None:
+            return json_error(request, 422, errors={"client_id": ["unknown client"]})
+    template_id = data.get("template_id")
+    if template_id:
+        template = INVOICE_TEMPLATES.get(template_id)
+        if template is None or not is_available(template, request.identity):
+            return json_error(request, 422, errors={"template_id": ["unknown template"]})
+    for field in INVOICE_WRITABLE:
+        if field in data:
+            setattr(invoice, field, data[field])
+    invoice.date_issued = naive_utc(invoice.date_issued)
+    invoice.date_cleared = naive_utc(invoice.date_cleared)
+    if "items" in data:
+        invoice.items = [
+            InvoiceItem(pos=pos, desc=item["desc"], amount=item["amount"],
+                        vat_perc=item.get("vat_perc"))
+            for pos, item in enumerate(data["items"], start=1)
+        ]
+    invoice.draft = True
+    return invoice
+
+
 @view_config(route_name="api.invoices", renderer="json", request_method="GET", permission="view")
 def list_invoices(request):
     """Issued invoices of one year; the year is the page (as in gen1)."""
@@ -114,17 +156,24 @@ def list_invoices(request):
         )
         return request.dbsession.execute(stmt).scalar_one() > 0
 
+    drafts = request.dbsession.execute(
+        select(Invoice)
+        .where(Invoice.user_id == request.identity.id, Invoice.draft.is_(True))
+        .order_by(Invoice.date_created.desc())
+    ).scalars().all()
+
     return {
         "year": year,
         "has_prev": _exists(issued_year < year),
         "has_next": _exists(issued_year > year),
         "invoices": InvoiceSchema(many=True, exclude=("final",)).dump(invoices),
+        "drafts": InvoiceSchema(many=True, exclude=("final",)).dump(drafts),
     }
 
 
 @view_config(route_name="api.invoice", renderer="json", request_method="GET", permission="view")
 def get_invoice(request):
-    invoice = _owned_issued_invoice(request)
+    invoice = _owned_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
     return InvoiceSchema().dump(invoice)
@@ -144,6 +193,14 @@ def preview_invoice(request):
 
 @view_config(route_name="api.invoices", renderer="json", request_method="POST", permission="edit")
 def create_invoice(request):
+    if request.json_body.get("draft"):
+        result = _apply_draft(request, Invoice(user_id=request.identity.id))
+        if isinstance(result, dict):
+            return result
+        request.dbsession.add(result)
+        request.dbsession.flush()
+        request.response.status_int = 201
+        return InvoiceSchema().dump(result)
     result = _load_and_issue(request, draft=False)
     if isinstance(result, dict):
         return result
@@ -156,6 +213,63 @@ def create_invoice(request):
         )
     request.response.status_int = 201
     return InvoiceSchema().dump(result)
+
+
+@view_config(route_name="api.invoice", renderer="json", request_method="PUT", permission="edit")
+def update_draft(request):
+    """Drafts are fully editable; issued invoices are immutable (except
+    date_cleared via PATCH)."""
+    invoice = _owned_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    if not invoice.draft:
+        return json_error(request, 409, error="issued invoices are immutable")
+    result = _apply_draft(request, invoice)
+    if isinstance(result, dict):
+        return result
+    return InvoiceSchema().dump(result)
+
+
+@view_config(route_name="api.invoice_issue", renderer="json", request_method="POST", permission="edit")
+def issue_draft(request):
+    """Convert a draft into an issued invoice through the SAME pipeline as
+    direct creation: validation, VAT checks, due-date resolution,
+    placeholder substitution, number claim, rendering. The draft is
+    consumed - the row becomes the final invoice."""
+    invoice = _owned_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    if not invoice.draft:
+        return json_error(request, 409, error="invoice is already issued")
+    if invoice.client_id is None:
+        return json_error(request, 422, errors={"client_id": ["a client is required to issue"]})
+    if not invoice.template_id:
+        return json_error(request, 422, errors={"template_id": ["a template is required to issue"]})
+    if invoice.amount is None and not invoice.items:
+        return json_error(request, 422, errors={"amount": ["an amount is required to issue"]})
+    client = _owned_client(request, invoice.client_id)
+    body = request.json_body if request.body else {}
+    if invoice.date_issued is None:
+        # draft never got a date: issue as of today (midnight, storage
+        # convention for form-issued invoices)
+        invoice.date_issued = datetime.combine(date.today(), time.min)
+    invoice.draft = False
+    try:
+        issuing.issue(
+            request.dbsession,
+            request.identity,
+            client,
+            invoice,
+            with_due_date=body.get("with_due_date"),
+        )
+        request.dbsession.flush()
+    except issuing.InvoiceValidationError as exc:
+        return json_error(request, 422, errors=exc.errors)
+    except PluginError as exc:
+        return json_error(request, 412, exception=str(exc))
+    except IntegrityError:
+        return json_error(request, 409, error="numbering conflict, please retry")
+    return InvoiceSchema().dump(invoice)
 
 
 @view_config(route_name="api.invoice", renderer="json", request_method="PATCH", permission="edit")
@@ -183,9 +297,13 @@ def patch_invoice(request):
 
 @view_config(route_name="api.invoice", renderer="json", request_method="DELETE", permission="edit")
 def delete_invoice(request):
-    invoice = _owned_issued_invoice(request)
+    invoice = _owned_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
+    if invoice.draft:
+        # no number was claimed - drafts delete freely
+        request.dbsession.delete(invoice)
+        return {}
     last = request.identity.last_invoice
     if last is None or last.id != invoice.id:
         # deleting from the middle would corrupt the numbering sequence

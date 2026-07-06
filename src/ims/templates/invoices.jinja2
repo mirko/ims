@@ -9,6 +9,25 @@
 
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
 
+  {# drafts live above the year view: they have no issue date and thus
+     no place inside it. The row label is an on-the-fly display slug -
+     never persisted, may collide, changes as the draft is edited. #}
+  <div class="mb-4" x-show="drafts.length">
+    <h2 class="h6 text-body-secondary">Drafts</h2>
+    <div class="list-group record-rows client-rows">
+      <template x-for="d in drafts" :key="d.id">
+        <a class="list-group-item list-group-item-action" :href="'/invoices/new?draft=' + d.id">
+          <span class="record-name text-truncate">
+            <span class="badge text-bg-secondary me-2">draft</span>
+            <span x-text="draftSlug(d)"></span>
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-danger"
+                  @click.prevent.stop="removeDraft(d)">delete</button>
+        </a>
+      </template>
+    </div>
+  </div>
+
   <nav class="d-flex justify-content-center align-items-center gap-3 mb-3" x-show="loaded">
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; previous year</button>
     <strong x-text="year"></strong>

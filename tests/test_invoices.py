@@ -218,3 +218,69 @@ def test_list_ordered_by_issue_date_newest_first(testapp, client_payload):
 
     listing = testapp.get(f"/api/invoices?year={year}", status=200).json
     assert [i["id"] for i in listing["invoices"]] == [july_b, july_a, march, january]
+
+
+def test_draft_lifecycle(testapp, client_payload):
+    """Drafts: saved raw (placeholders intact, no number), freely editable
+    and deletable, converted through the SAME issuing pipeline on issue
+    (consume-on-issue: the row becomes the final invoice)."""
+    token = login(testapp)
+
+    # an EMPTY draft is legal - no client, no template, no amount
+    draft = testapp.post_json(
+        "/api/invoices", {"draft": True, "body": "Dear ::client_name::,"},
+        headers=api_headers(token), status=201,
+    ).json
+    assert draft["draft"] is True
+    assert draft["number"] is None
+    assert draft["client_id"] is None
+    assert draft["body"] == "Dear ::client_name::,"  # raw: a stencil
+
+    # drafts appear in their own listing block, not the year view
+    listing = testapp.get("/api/invoices", status=200).json
+    assert [d["id"] for d in listing["drafts"]] == [draft["id"]]
+    assert listing["invoices"] == []
+
+    # issuing an incomplete draft names what is missing
+    res = testapp.post_json(
+        f"/api/invoices/{draft['id']}/issue", {}, headers=api_headers(token), status=422
+    ).json
+    assert "client_id" in res["errors"]
+
+    # complete it via PUT
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    payload = invoice_payload(client_id)
+    payload["draft"] = True
+    updated = testapp.put_json(
+        f"/api/invoices/{draft['id']}", payload, headers=api_headers(token), status=200
+    ).json
+    assert updated["draft"] is True and updated["number"] is None
+
+    # issue: number claimed, placeholders substituted, draft consumed
+    issued = testapp.post_json(
+        f"/api/invoices/{draft['id']}/issue", {"with_due_date": True},
+        headers=api_headers(token), status=200,
+    ).json
+    assert issued["draft"] is False
+    assert issued["number"] is not None
+    assert "::client_name::" not in issued["salutation"]
+    assert issued["final"]
+
+    # the issued invoice is immutable and in the year view now
+    testapp.put_json(
+        f"/api/invoices/{issued['id']}", payload, headers=api_headers(token), status=409
+    )
+    listing = testapp.get("/api/invoices", status=200).json
+    assert listing["drafts"] == []
+    assert [i["id"] for i in listing["invoices"]] == [issued["id"]]
+
+
+def test_draft_delete_is_free(testapp, client_payload):
+    token = login(testapp)
+    draft = testapp.post_json(
+        "/api/invoices", {"draft": True}, headers=api_headers(token), status=201
+    ).json
+    testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=200)
+    assert testapp.get("/api/invoices", status=200).json["drafts"] == []
