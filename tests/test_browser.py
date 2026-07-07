@@ -216,3 +216,35 @@ def test_preset_select_shows_none_after_toggle_back(server, browser, testapp):
     )
     assert state[0] == 0, "closed dropdown shows nothing (selectedIndex -1)"
     assert "none" in state[1]
+
+
+def test_item_reorder_buttons(server, browser):
+    """Up/down controls rearrange the items array; server pos follows the
+    array order, so the buttons are the whole reordering feature."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
+    )
+    add = browser.find_element(By.XPATH, "//button[contains(., 'add item')]")
+    # layout shifts as rows appear; JS clicks avoid interception flakes
+    browser.execute_script("arguments[0].click()", add)
+    browser.execute_script("arguments[0].click()", add)
+    rows = browser.find_elements(By.CSS_SELECTOR, "tbody tr")
+    assert len(rows) == 2
+    rows[0].find_element(By.CSS_SELECTOR, "input[type=text]").send_keys("A")
+    rows[1].find_element(By.CSS_SELECTOR, "input[type=text]").send_keys("B")
+    # move the second row up
+    browser.execute_script(
+        "arguments[0].click()",
+        rows[1].find_element(By.CSS_SELECTOR, "button[title='move up']"),
+    )
+    values = [
+        r.find_element(By.CSS_SELECTOR, "input[type=text]").get_attribute("value")
+        for r in browser.find_elements(By.CSS_SELECTOR, "tbody tr")
+    ]
+    assert values == ["B", "A"]
+    # boundary buttons disabled
+    rows = browser.find_elements(By.CSS_SELECTOR, "tbody tr")
+    assert rows[0].find_element(By.CSS_SELECTOR, "button[title='move up']").get_attribute("disabled")
+    assert rows[1].find_element(By.CSS_SELECTOR, "button[title='move down']").get_attribute("disabled")

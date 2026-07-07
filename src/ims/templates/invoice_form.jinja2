@@ -140,7 +140,7 @@
                 </tr>
               </thead>
               <tbody>
-                <template x-for="(item, idx) in inv.items" :key="idx">
+                <template x-for="(item, idx) in inv.items" :key="item._uid ?? idx">
                   <tr>
                     <td x-text="idx + 1"></td>
                     <td><input class="form-control" type="text" x-model="item.desc"></td>
@@ -152,7 +152,16 @@
                         </template>
                       </select>
                     </td>
-                    <td><button type="button" class="btn btn-sm btn-outline-danger" @click="removeItem(idx)">&minus;</button></td>
+                    <td class="text-nowrap">
+                      <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" title="move up"
+                                :disabled="idx === 0" @click="moveItem(idx, -1)">&uarr;</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" title="move down"
+                                :disabled="idx === inv.items.length - 1" @click="moveItem(idx, 1)">&darr;</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" title="remove"
+                                @click="removeItem(idx)">&minus;</button>
+                      </div>
+                    </td>
                   </tr>
                 </template>
               </tbody>

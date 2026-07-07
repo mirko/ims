@@ -508,7 +508,7 @@ document.addEventListener("alpine:init", () => {
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
             date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
-            items: src.items.map((i) => ({ desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.dueEnabled = !!src.date_due;
@@ -531,7 +531,7 @@ document.addEventListener("alpine:init", () => {
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
-            items: src.items.map((i) => ({ desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
           });
           this.treatment = src.vat_treatment || "standard";
         } catch (err) {
@@ -757,11 +757,22 @@ document.addEventListener("alpine:init", () => {
       return this.totalNet + this.totalVat;
     },
 
+    _itemUid: 0, // stable x-for keys, so reordered rows keep their DOM
+
     addItem() {
-      this.inv.items.push({ desc: "", amount: "", vat_perc: this.withVat ? this.vats[0] || "" : "" });
+      this.inv.items.push({
+        _uid: ++this._itemUid,
+        desc: "", amount: "", vat_perc: this.withVat ? this.vats[0] || "" : "",
+      });
     },
     removeItem(index) {
       this.inv.items.splice(index, 1);
+    },
+    moveItem(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= this.inv.items.length) return;
+      const items = this.inv.items;
+      [items[index], items[target]] = [items[target], items[index]];
     },
 
     payload() {

@@ -1,4 +1,5 @@
 import re
+from base64 import b64decode
 from datetime import date
 
 from .conftest import api_headers, invoice_payload, login
@@ -284,3 +285,24 @@ def test_draft_delete_is_free(testapp, client_payload):
     ).json
     testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=200)
     assert testapp.get("/api/invoices", status=200).json["drafts"] == []
+
+
+def test_item_order_is_the_submitted_order(testapp, client_payload):
+    """pos is server-assigned from the array order (schema: dump-only) -
+    the frontend reorders by rearranging the array, nothing else."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    payload = invoice_payload(client_id, items=[
+        {"desc": "zweite", "amount": "20.00", "vat_perc": "19.00"},
+        {"desc": "erste", "amount": "10.00", "vat_perc": "19.00"},
+        {"desc": "dritte", "amount": "30.00", "vat_perc": "19.00"},
+    ])
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
+    ).json
+    assert [(i["pos"], i["desc"]) for i in created["items"]] == [
+        (1, "zweite"), (2, "erste"), (3, "dritte"),
+    ]
+    # the rendered document lists them in exactly that order
+    text = b64decode(created["final"]).decode()
+    assert text.index("zweite") < text.index("erste") < text.index("dritte")
