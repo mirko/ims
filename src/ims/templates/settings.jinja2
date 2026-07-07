@@ -307,7 +307,7 @@
             <div class="col-md-6">
               <label class="form-label">Default text preset</label>
               <select class="form-select" x-model.number="form.defaults.text_preset_id"
-                      x-effect="textPresets; form.defaults.text_preset_id; $nextTick(() => $el.value = form.defaults.text_preset_id)">
+                      x-effect="textPresets; form.defaults.text_preset_id; $nextTick(() => $el.value = form.defaults.text_preset_id || '')">
                 <option value="">none - use the built-in defaults</option>
                 <template x-for="p in textPresets" :key="p.id">
                   <option :value="p.id" x-text="p.name + ' (' + p.language + ')'"></option>

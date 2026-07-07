@@ -13,7 +13,7 @@
         <div class="col-md-6">
           <label class="form-label">Client</label>
           <div class="input-group">
-            <select class="form-select" x-model.number="inv.client_id" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id)">
+            <select class="form-select" x-model.number="inv.client_id" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id || '')">
               <option value="">choose...</option>
               <template x-for="c in clients" :key="c.id">
                 <option :value="c.id" x-text="c.name_full"></option>
@@ -52,7 +52,7 @@
           {# prose prefill source; "none" falls back to the built-in
              defaults. Only presets matching the invoice language show. #}
           <select class="form-select" x-model.number="presetId"
-                  x-effect="textPresets; presetId; $nextTick(() => $el.value = presetId)">
+                  x-effect="textPresets; presetId; $nextTick(() => $el.value = presetId || '')">
             <option value="">none (built-in defaults)</option>
             <template x-for="p in textPresets" :key="p.id">
               <option :value="p.id" x-text="p.name"></option>
