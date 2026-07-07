@@ -26,10 +26,12 @@ def test_iban_validated_normalized_and_rendered(testapp, client_payload):
     # whole lines, not substrings: a trim_blocks bug once glued the bank
     # name to the IBAN label ("Bank: MusterbankIBAN: ...") and substring
     # assertions still passed
+    from ims.l10n import document_string
     lines = b64decode(created["final"]).decode().splitlines()
-    assert "Bank: Musterbank" in lines
-    assert "IBAN: DE89370400440532013000" in lines
-    assert "BIC: COBADEFFXXX" in lines
+    # labels come from the catalog (free wording) - values are the contract
+    assert f"{document_string('doc_label.bank', 'de')}: Musterbank" in lines
+    assert f"{document_string('doc_label.iban', 'de')}: DE89370400440532013000" in lines
+    assert f"{document_string('doc_label.bic', 'de')}: COBADEFFXXX" in lines
 
 
 def test_invalid_iban_and_bic_rejected(testapp):

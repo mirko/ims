@@ -45,6 +45,12 @@ Terminology, because it is chronically confused:
 
 ---
 
+- **§ 3a UStG** - place of supply for services: B2B at the recipient's
+  seat (Abs. 2), third-country B2C catalog services at the recipient
+  (Abs. 4) - the legal basis of `non_taxable_abroad`.
+  <https://www.gesetze-im-internet.de/ustg_1980/__3a.html>
+  (verified 2026-07-07)
+
 ## 2. Domain model
 
 ### 2.1 Treatments (the central enum)
@@ -63,6 +69,7 @@ flags only, **no wording** (wording lives in the l10n catalogs, § 4):
 | `standard` | true | `regular` | false | § 14 Abs. 4 |
 | `small_business` | false | `small_business` | false | § 19 / § 34a |
 | `exempt` | false | `regular` | false | e.g. § 4 UStG, § 14 Abs. 4 Nr. 8 |
+| `non_taxable_abroad` | false | `any` | false | § 3a UStG (place of supply) |
 | `reverse_charge` | false | `any` | true | § 13b / § 14a / Art. 196 VAT Directive |
 
 Flag semantics:
@@ -74,8 +81,21 @@ Flag semantics:
 - `requires_vat_ids` - the USt-IdNr of **both** parties must exist and be
   printed; the identifier chain (§ 3.2) is suspended.
 
+`non_taxable_abroad` is a DIFFERENT legal category than `exempt`:
+§ 4 exempts a supply that IS taxable in Germany; § 3a places the supply
+outside Germany, so German VAT never attaches ("nicht steuerbar", not
+"steuerfrei") - different notice, different USt-Voranmeldung line.
+Covers services to foreign businesses (§ 3a Abs. 2) and the § 3a Abs. 4
+catalog services to third-country consumers. `issuer: any` on purpose -
+place-of-supply rules bind small-business issuers equally, and the § 19
+notice would be inapposite abroad. No counterparty identifier is
+required (B2C third country is lawful); the issuer's own identifier
+resolves through the normal chain.
+
 Not yet modeled (extension candidates, see § 8): intra-community supply
-of goods, export to third countries, OSS/destination-country B2C.
+of goods, export to third countries (GOODS - the § 6 Ausfuhrlieferung;
+services to third countries are covered by `non_taxable_abroad`),
+OSS/destination-country B2C.
 
 ### 2.2 Identifier fields
 
@@ -208,7 +228,14 @@ Keys relevant to VAT:
 - `vat_notice.<treatment id>` - the mandatory notice; `standard` has
   none (key absent -> empty string). Current wording (de): § 19 notice
   for `small_business`, "Die Leistung ist umsatzsteuerfrei." for
-  `exempt`, "Steuerschuldnerschaft des Leistungsempfängers
+  `exempt` (DESIGN NOTE: § 14 Abs. 4 Nr. 8 requires a hint that an
+  exemption applies; naming the concrete reason - "steuerfrei nach
+  § 4 Nr. 21 UStG" - is administrative practice (UStAE 14.6) and best
+  added via the footer prose or a preset until a dedicated reason field
+  exists), "Die Leistung ist im Inland nicht steuerbar (Leistungsort:
+  Sitz des Leistungsempfängers)." for `non_taxable_abroad` (kept free
+  of statute citations on purpose - none are prescribed), and
+  "Steuerschuldnerschaft des Leistungsempfängers
   (Reverse-Charge-Verfahren)." for `reverse_charge`.
 - `tax_id_label.<kind>` - labels for the identifier kinds
   (`tax_number`, `vat_id`, `ku_id`, `supplier_vat_id`,

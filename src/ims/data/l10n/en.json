@@ -26,5 +26,6 @@
   "prose_default.footer": "Please wire the total amount to the bank account stated below.",
   "prose_default.valediction": "Best regards",
   "prose_default.signature": "::user_name-full::",
-  "prose_default.payment_terms": "Payment due by ::date_due::."
+  "prose_default.payment_terms": "Payment due by ::date_due::.",
+  "vat_notice.non_taxable_abroad": "Not subject to German VAT (place of supply: the recipient's location)."
 }

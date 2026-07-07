@@ -25,9 +25,16 @@ def test_due_date_defaults_to_profile_payment_term(testapp, client_payload):
     issued = date.fromisoformat(created["date_issued"][:10])
     assert created["date_due"] == (issued + timedelta(days=14)).isoformat()
     # the rendered document states the due date (alice invoices in de_DE)
-    # the l10n baseline wording, with ::date_due:: resolved
+    # the l10n baseline wording, with ::date_due:: resolved - assert
+    # against the catalog, wording is free
+    from babel.dates import format_date
+    from ims.l10n import document_string
     text = b64decode(created["final"]).decode()
-    assert "Zahlbar ohne Abzug bis" in text
+    expected = document_string("prose_default.payment_terms", "de").replace(
+        "::date_due::",
+        format_date(date.fromisoformat(created["date_due"]), format="medium", locale="de_DE"),
+    )
+    assert expected in text
     assert "::date_due::" not in text
 
     # changing the profile default applies to the next invoice
@@ -91,7 +98,7 @@ def test_invoice_without_any_due_date(testapp, client_payload):
         status=201,
     ).json
     assert created["date_due"] is None
-    assert "Zahlbar ohne Abzug" not in b64decode(created["final"]).decode()
+    assert created["payment_terms"] is None
 
     # contradiction: no due date wanted, but a date supplied
     res = testapp.post_json(
@@ -149,9 +156,10 @@ def test_cancellation_has_no_due_date(testapp, client_payload):
         f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
     ).json
     assert cancellation["date_due"] is None
-    assert "Zahlbar ohne Abzug" not in b64decode(
-        testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
-    ).decode()
+    # semantic, not wording: no due date -> no payment-terms prose at all
+    assert testapp.get(
+        f"/api/invoices/{cancellation['id']}", status=200
+    ).json["payment_terms"] is None
 
 def test_date_due_placeholder(testapp, client_payload):
     """::date_due:: resolves AFTER the due-date resolution, formatted for

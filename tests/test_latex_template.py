@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 
 from ims.models import Client, Invoice, InvoiceItem, User
+from ims.l10n import document_string
 from ims.plugins import load_builtin_plugins, INVOICE_TEMPLATES
 from ims.plugins.renderers import escape_latex
 from ims.services.issuing import build_render_context, resolve_issuer_tax_ids
@@ -88,7 +89,7 @@ def test_gbrief_source_renders(render_context, monkeypatch):
     assert "3,50" in source
     assert "1.243,50" in source  # gross total, German grouping
     # the issuer's tax identifier is mandatory on every invoice
-    assert "Steuernummer: 12/345/67890" in source
+    assert f"{document_string('tax_id_label.tax_number', 'de')}: 12/345/67890" in source
 
 
 def test_gbrief_draft_watermark(render_context, monkeypatch):
@@ -112,7 +113,7 @@ def test_gbrief_cancellation_subject(render_context, monkeypatch):
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["cancels"] = {"number": "26-00001"}
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-    assert "Stornorechnung" in source
+    assert document_string("doc_label.cancellation", "de") in source
 
 
 def test_gbrief_prints_exactly_one_identifier(monkeypatch):
@@ -146,9 +147,10 @@ def test_gbrief_prints_exactly_one_identifier(monkeypatch):
         resolve_issuer_tax_ids(user, client, invoice),
     )
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(ctx)
-    assert "USt-IdNr.: DE123456789" in source  # the resolution winner
-    assert "Steuernummer:" not in source
-    assert "Kleinunternehmer-IdNr.:" not in source
+    vat_label = document_string("tax_id_label.vat_id", "de")
+    assert f"{vat_label}: DE123456789" in source  # the resolution winner
+    assert f"{document_string('tax_id_label.tax_number', 'de')}:" not in source
+    assert f"{document_string('tax_id_label.ku_id', 'de')}:" not in source
     assert "FR40303265045" not in source  # client id only on reverse charge
 
 
@@ -274,7 +276,11 @@ def test_scrlttr2_template_compiles(render_context):
 
     # markers come from issuer_tax_id in the first-page footer (the
     # fixture user has only a Steuernummer configured)
-    for locale, marker in (("de_DE", "Steuernummer"), ("en_GB", "Tax number")):
+    markers = {
+        "de_DE": document_string("tax_id_label.tax_number", "de"),
+        "en_GB": document_string("tax_id_label.tax_number", "en"),
+    }
+    for locale, marker in markers.items():
         for draft in (True, False):
             render_context["invoice"]["user"]["locale_invoices"] = locale
             render_context["invoice"]["draft"] = draft

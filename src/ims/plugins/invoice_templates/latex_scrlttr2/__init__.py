@@ -47,7 +47,7 @@ class LatexScrlttr2:
     output_mime = "application/pdf"
     features = {
         "preview": True,
-        "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],
+        "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge", "non_taxable_abroad"],
         "vat_breakdown_multi_rate": True,
         # scrlttr2/babel are language-agnostic; the shared babel mapping
         # is the only bound
