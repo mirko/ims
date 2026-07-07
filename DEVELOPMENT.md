@@ -113,6 +113,19 @@ re-learns them:
   synchronizes in-memory objects, which can hide the staleness a
   race-condition test is trying to create - simulate concurrent writers
   with a separate engine/connection.
+- **SQLite `ALTER TABLE RENAME` rewrites inbound foreign keys**: since
+  SQLite 3.25 `RENAME TABLE invoices TO invoices_old` also rewrites the
+  FK definitions in OTHER tables (`invoice_items`, `periodics`) to point
+  at the new name. The draft-feature rebuild (rename -> create fresh
+  `invoices` -> drop `invoices_old`) thus left those FKs dangling at a
+  vanished table; issuing an invoice with items then 500'd on the item
+  INSERT (`no such table: invoices_old`), and it stayed silent until a
+  real issue because the test suite uses `create_all` (no rebuild path).
+  Fix for any live-DB table rebuild: wrap it in `PRAGMA
+  legacy_alter_table=ON` + `PRAGMA foreign_keys=OFF` (SQLite's
+  documented 12-step alter), which keeps the final rename from touching
+  other tables' schemas; afterwards `PRAGMA foreign_key_check` must be
+  empty. Better yet, prefer additive `ADD COLUMN` and avoid rebuilds.
 - **SQLite concurrency**: serialization comes from the counter-row
   UPDATE (write lock) + `busy_timeout` pragma; correctness does not
   depend on SQLite's global write lock (the code is Postgres-ready).
