@@ -15,7 +15,7 @@ from babel.numbers import format_decimal
 
 from ... import l10n
 
-TEXT_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
+TEXT_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "signature")
 PARTY_FIELDS = (
     "name",
     "name_first",
@@ -129,14 +129,6 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
 
     # Zahlungsziel, structured: templates compose label and date
     # themselves (bold labels, line breaks, own wording - their choice);
-    # None when the invoice deliberately states no due date
-    if inv.get("date_due"):
-        inv["payment_due"] = {
-            "label": escape(l10n.document_string("payment_due_label", loc)),
-            "date": escape(format_date(inv["date_due"], format="medium", locale=loc)),
-        }
-    else:
-        inv["payment_due"] = None
 
     # legally required statements: the VAT notice for the treatment and
     # the tax identifiers - localized (l10n catalogs, keyed by the invoice

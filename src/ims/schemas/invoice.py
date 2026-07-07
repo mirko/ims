@@ -68,6 +68,7 @@ class InvoiceSchema(Schema):
     body = fields.String(allow_none=True)
     footer = fields.String(allow_none=True)
     valediction = fields.String(allow_none=True)
+    payment_terms = fields.String(allow_none=True)
     signature = fields.String(allow_none=True)
     items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
 
@@ -123,5 +124,6 @@ INVOICE_WRITABLE = (
     "body",
     "footer",
     "valediction",
+    "payment_terms",
     "signature",
 )

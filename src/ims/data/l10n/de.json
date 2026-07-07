@@ -1,5 +1,4 @@
 {
-  "payment_due_label": "Zahlbar bis",
   "tax_id_label.tax_number": "Steuernummer",
   "tax_id_label.vat_id": "USt-IdNr.",
   "tax_id_label.ku_id": "Kleinunternehmer-IdNr.",
@@ -26,5 +25,6 @@
   "prose_default.body": "Hiermit erlaube ich mir, folgende Posten in Rechnung zu stellen:",
   "prose_default.footer": "Bitte überweisen Sie den Gesamtbetrag auf das unten genannte Konto.",
   "prose_default.valediction": "Mit freundlichen Grüßen",
-  "prose_default.signature": "::user_name-full::"
+  "prose_default.signature": "::user_name-full::",
+  "prose_default.payment_terms": "Zahlbar ohne Abzug bis ::date_due::."
 }

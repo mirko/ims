@@ -14,12 +14,12 @@ from decimal import Decimal
 
 from sqlalchemy import select, update
 
-from .. import refdata
+from .. import l10n, refdata
 from ..models import Client, Invoice, InvoiceItem, InvoiceSequence, Periodic, User
 from ..models.user import utcnow
 from ..plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, PluginError, is_available
 
-PLACEHOLDER_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
+PLACEHOLDER_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "signature")
 
 
 def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
@@ -218,6 +218,7 @@ def build_render_context(
             "body": invoice.body,
             "footer": invoice.footer,
             "valediction": invoice.valediction,
+            "payment_terms": invoice.payment_terms,
             "signature": invoice.signature,
             "line_items": [
                 {
@@ -450,6 +451,16 @@ def issue(
                 "date_due", "The due date cannot lie before the date of invoice"
             )
 
+    if invoice.date_due is None:
+        # a payment-terms line without a due date is meaningless (and
+        # ::date_due:: would substitute to nothing) - drop it entirely
+        invoice.payment_terms = None
+    elif not invoice.payment_terms:
+        # an invoice WITH a due date always states it: callers that skip
+        # the form (API, periodics) get the l10n baseline wording
+        invoice.payment_terms = l10n.document_string(
+            "prose_default.payment_terms", user.locale_invoices or "en"
+        )
     replace_placeholders(invoice, user, client)
     if invoice.items:
         # items are authoritative for the net amount

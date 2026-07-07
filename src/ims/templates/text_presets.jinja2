@@ -80,12 +80,18 @@
           <input class="form-control" type="text" x-model="editing.strings.valediction[0]"
                  :placeholder="baseline('valediction', 0)">
         </div>
-        <div class="col-md-8">
+        <div class="col-md-6">
+          <label class="form-label">Zahlungsziel (payment terms)</label>
+          <input class="form-control" type="text" x-model="editing.strings.payment_terms"
+                 :placeholder="baseline('payment_terms', 0)">
+          <small class="form-text">::date_due:: resolves to the invoice's due date.</small>
+        </div>
+        <div class="col-md-6">
           <label class="form-label">Footer</label>
           <input class="form-control" type="text" x-model="editing.strings.footer"
                  :placeholder="baseline('footer', 0)">
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <label class="form-label">Signature</label>
           <input class="form-control" type="text" x-model="editing.strings.signature"
                  :placeholder="baseline('signature', 0)">

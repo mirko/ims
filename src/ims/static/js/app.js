@@ -447,6 +447,7 @@ document.addEventListener("alpine:init", () => {
       body: "",
       footer: "",
       valediction: "",
+      payment_terms: "",
       signature: "",
       vat_perc: "",
       items: [],
@@ -499,6 +500,7 @@ document.addEventListener("alpine:init", () => {
             body: src.body || "",
             footer: src.footer || "",
             valediction: src.valediction || "",
+            payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             vat_perc: src.vat_perc || "",
             amount: src.items.length ? "" : (src.amount || ""),
@@ -523,6 +525,7 @@ document.addEventListener("alpine:init", () => {
             body: src.body || "",
             footer: src.footer || "",
             valediction: src.valediction || "",
+            payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             vat_perc: src.vat_perc || "",
             amount: src.items.length ? "" : src.amount,
@@ -692,7 +695,7 @@ document.addEventListener("alpine:init", () => {
         if (Array.isArray(v)) return v[entity] || v[0] || null;
         return v || null;
       };
-      for (const field of ["salutation", "body", "footer", "valediction", "signature"]) {
+      for (const field of ["salutation", "body", "footer", "valediction", "payment_terms", "signature"]) {
         const value = pick(preset && preset.strings, field) || pick(this.proseDefaults, field);
         if (!value) continue;
         const current = this.inv[field];
@@ -775,6 +778,7 @@ document.addEventListener("alpine:init", () => {
         body: this.inv.body,
         footer: this.inv.footer,
         valediction: this.inv.valediction,
+        payment_terms: this.dueEnabled ? this.inv.payment_terms : null,
         signature: this.inv.signature,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
@@ -1068,6 +1072,7 @@ document.addEventListener("alpine:init", () => {
         body: [""],
         valediction: [""],
         footer: "",
+        payment_terms: "",
         signature: "",
       };
     },

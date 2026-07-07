@@ -75,6 +75,9 @@ class Invoice(Base):
     body: Mapped[str | None] = mapped_column(UnicodeText)
     footer: Mapped[str | None] = mapped_column(UnicodeText)
     valediction: Mapped[str | None] = mapped_column(UnicodeText)
+    # payment-terms wording ("Zahlbar bis ::date_due::."); raw until issue,
+    # cleared when the invoice deliberately states no due date
+    payment_terms: Mapped[str | None] = mapped_column(UnicodeText)
     signature: Mapped[str | None] = mapped_column(UnicodeText)
 
     date_created: Mapped[datetime] = mapped_column(

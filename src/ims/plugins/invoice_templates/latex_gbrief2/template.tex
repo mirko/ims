@@ -135,10 +135,10 @@
 \BLOCK{else}
 \VAR{invoice.date_service[0]}
 \BLOCK{endif}
-\BLOCK{if invoice.payment_due}
+\BLOCK{if invoice.payment_terms}
 ~\\
 ~\\
-\VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
+\VAR{invoice.payment_terms}
 \BLOCK{endif}
 \BLOCK{if invoice.vat_notice}
 ~\\

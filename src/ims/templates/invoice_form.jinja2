@@ -100,6 +100,16 @@
         </div>
 
         <div class="col-12">
+          <label class="form-label">Zahlungsziel (payment terms)</label>
+          <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!dueEnabled">
+          <small class="form-text">
+            Printed on the invoice; ::date_due:: resolves to the due date.
+            Cleared automatically when no due date is stated.
+          </small>
+          <div class="field-error" x-text="(errors.payment_terms || []).join(', ')"></div>
+        </div>
+
+        <div class="col-12">
           <label class="form-label">Salutation</label>
           <input class="form-control" type="text" x-model="inv.salutation">
         </div>

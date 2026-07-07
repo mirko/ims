@@ -51,7 +51,8 @@ def prose_defaults(locale) -> dict:
     [organisation, Mr., Mrs.] variants; consumers pick by client entity."""
     return {
         field: document_string(f"prose_default.{field}", locale, default="")
-        for field in ("salutation", "body", "footer", "valediction", "signature")
+        for field in ("salutation", "body", "footer", "valediction",
+                      "payment_terms", "signature")
     }
 
 
