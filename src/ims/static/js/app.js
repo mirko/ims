@@ -458,6 +458,8 @@ document.addEventListener("alpine:init", () => {
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
+    pendingPrefill: null, // {field: newValue} conflicts awaiting the user's call
+    loading: true, // suppress the conflict dialog while init populates fields
     errors: {},
     alert: null,
     busy: false,
@@ -596,6 +598,9 @@ document.addEventListener("alpine:init", () => {
         }
       });
       this.fillDefaults();
+      // init is done populating: from here, prefill conflicts on
+      // manually edited fields surface the dialog instead of silence
+      this.loading = false;
     },
 
     get client() {
@@ -677,6 +682,12 @@ document.addEventListener("alpine:init", () => {
     /* defaults: user overrides template, both per entity (0 org / 1 m / 2 f)
      * and per invoice locale; only fields still holding an auto-filled or
      * empty value are overwritten (ported from gen1). */
+    prefillLabels: {
+      salutation: "Salutation", body: "Text", footer: "Footer",
+      valediction: "Valediction", payment_terms: "Payment terms",
+      signature: "Signature",
+    },
+
     fillDefaults() {
       const client = this.client;
       const entity = client ? client.entity : 0;
@@ -690,6 +701,7 @@ document.addEventListener("alpine:init", () => {
       }
       // prefill chain: selected text preset beats the l10n baseline;
       // gendered fields hold [organisation, Mr., Mrs.] variants
+      const conflicts = {};
       const preset = this.textPresets.find((p) => p.id === this.presetId);
       const pick = (source, field) => {
         const v = source && source[field];
@@ -707,8 +719,30 @@ document.addEventListener("alpine:init", () => {
         if (!current || current === this.autoFilled[field]) {
           this.inv[field] = value;
           this.autoFilled[field] = value;
+        } else if (!this.loading && current !== value) {
+          // manually edited AND the change implies a different default:
+          // do not clobber silently, but do not stay silent either -
+          // collect and let the user decide (modal)
+          conflicts[field] = value;
         }
       }
+      if (Object.keys(conflicts).length) {
+        this.pendingPrefill = conflicts;
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("modal_prefill")
+        ).show();
+      }
+    },
+
+    applyPendingPrefill() {
+      for (const [field, value] of Object.entries(this.pendingPrefill || {})) {
+        this.inv[field] = value;
+        this.autoFilled[field] = value;
+      }
+      this.pendingPrefill = null;
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("modal_prefill")
+      ).hide();
     },
 
     /* amounts: entered values are interpreted as net or gross depending on

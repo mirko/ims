@@ -19,14 +19,16 @@ def test_language_catalog_is_used():
 
 
 def test_unknown_language_falls_back_to_english():
-    assert (
-        l10n.document_string("tax_id_label.vat_id", Locale.parse("fr_FR"))
-        == "VAT ID"
-    )
-    assert (
-        l10n.document_string("vat_notice.exempt", "nl")
-        == "This supply is exempt from VAT."
-    )
+    # an unknown language resolves to the English catalog entry - assert
+    # equality with the English lookup, not a wording literal
+    assert l10n.document_string(
+        "tax_id_label.vat_id", Locale.parse("fr_FR")
+    ) == l10n.document_string("tax_id_label.vat_id", "en")
+    assert l10n.document_string(
+        "vat_notice.exempt", "nl"
+    ) == l10n.document_string("vat_notice.exempt", "en")
+    # and it is genuinely the English one, not empty
+    assert l10n.document_string("vat_notice.exempt", "en")
 
 
 def test_regional_variant_falls_back_to_language():

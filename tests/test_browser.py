@@ -248,3 +248,60 @@ def test_item_reorder_buttons(server, browser):
     rows = browser.find_elements(By.CSS_SELECTOR, "tbody tr")
     assert rows[0].find_element(By.CSS_SELECTOR, "button[title='move up']").get_attribute("disabled")
     assert rows[1].find_element(By.CSS_SELECTOR, "button[title='move down']").get_attribute("disabled")
+
+
+def test_prefill_conflict_dialog(server, browser, testapp):
+    """A setting change that would prefill a DIFFERENT default into a
+    hand-edited field raises the choice dialog; an auto-filled field
+    still swaps silently (no false conflict)."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(lambda d: d.find_element(By.ID, "due_enabled"))
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'input[x-model="inv.payment_terms"]').get_attribute("value")
+    )
+    pt = browser.find_element(By.CSS_SELECTOR, 'input[x-model="inv.payment_terms"]')
+    shown = lambda: browser.execute_script(
+        "return document.getElementById('modal_prefill').classList.contains('show')"
+    )
+    toggle = lambda: browser.execute_script(
+        "arguments[0].click()", browser.find_element(By.ID, "due_enabled")
+    )
+
+    # auto-filled field: toggle swaps silently
+    before = pt.get_attribute("value")
+    toggle()
+    WebDriverWait(browser, 5).until(lambda d: pt.get_attribute("value") != before)
+    assert not shown()
+    toggle()
+
+    # hand-edited field: toggle raises the dialog, field left intact
+    pt.clear()
+    pt.send_keys("Custom terms.")
+    # let Alpine flush the typed value into its model before the watcher
+    # reads it (else the toggle sees the old auto-filled value)
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).inv.payment_terms", pt
+        ) == "Custom terms."
+    )
+    toggle()
+    WebDriverWait(browser, 5).until(lambda d: shown())
+    assert pt.get_attribute("value") == "Custom terms."
+
+    settled = lambda: browser.execute_script(
+        "return !document.getElementById('modal_prefill').classList.contains('show')"
+        " && !document.querySelector('.modal-backdrop')"
+    )
+
+    # keep my edits
+    browser.execute_script("document.querySelector('#modal_prefill .btn-secondary').click()")
+    WebDriverWait(browser, 5).until(lambda d: settled())
+    assert pt.get_attribute("value") == "Custom terms."
+
+    # replace with defaults
+    toggle()
+    WebDriverWait(browser, 5).until(lambda d: shown())
+    browser.execute_script("document.querySelector('#modal_prefill .btn-primary').click()")
+    WebDriverWait(browser, 5).until(lambda d: not shown())
+    assert pt.get_attribute("value") != "Custom terms."
