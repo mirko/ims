@@ -451,15 +451,17 @@ def issue(
                 "date_due", "The due date cannot lie before the date of invoice"
             )
 
-    if invoice.date_due is None:
-        # a payment-terms line without a due date is meaningless (and
-        # ::date_due:: would substitute to nothing) - drop it entirely
-        invoice.payment_terms = None
-    elif not invoice.payment_terms:
-        # an invoice WITH a due date always states it: callers that skip
-        # the form (API, periodics) get the l10n baseline wording
+    if not invoice.payment_terms and invoice.cancels_id is None:
+        # callers that skip the form (API, periodics) get the l10n
+        # baseline wording - the variant follows the due-date decision.
+        # Cancellations stay silent: they never request payment.
+        key = (
+            "prose_default.payment_terms"
+            if invoice.date_due is not None
+            else "prose_default.payment_terms_no_due"
+        )
         invoice.payment_terms = l10n.document_string(
-            "prose_default.payment_terms", user.locale_invoices or "en"
+            key, user.locale_invoices or "en"
         )
     replace_placeholders(invoice, user, client)
     if invoice.items:

@@ -255,8 +255,10 @@ is prose: `invoices.payment_terms` (a text-preset/prose-default field
 carrying `::date_due::`), substituted at issue like the other prose
 fields. An invoice WITH a due date always states it - the pipeline
 falls back to the l10n baseline wording when no prose was provided
-(API callers, periodics); without a due date the line is dropped
-entirely (a `::date_due::` would substitute to nothing). A concrete date is
+(API callers, periodics); WITHOUT a due date the no-due variant
+(`prose_default.payment_terms_no_due`) applies instead, and the form's
+prefill follows the due-date checkbox. Cancellations never carry a
+payment line - they do not request payment. A concrete date is
 stored rather than the delta so that unpaid-and-due invoices can be
 filtered with a plain `date_cleared IS NULL AND date_due < today` (a
 dunning view can build on this later). The due date must not precede the

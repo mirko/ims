@@ -52,7 +52,7 @@ def prose_defaults(locale) -> dict:
     return {
         field: document_string(f"prose_default.{field}", locale, default="")
         for field in ("salutation", "body", "footer", "valediction",
-                      "payment_terms", "signature")
+                      "payment_terms", "payment_terms_no_due", "signature")
     }
 
 

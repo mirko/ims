@@ -99,11 +99,11 @@
         </div>
 
         <div class="col-12">
-          <label class="form-label">Zahlungsziel (payment terms)</label>
-          <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!dueEnabled">
+          <label class="form-label">Payment terms</label>
+          <input class="form-control" type="text" x-model="inv.payment_terms">
           <small class="form-text">
             Printed on the invoice; ::date_due:: resolves to the due date.
-            Cleared automatically when no due date is stated.
+            The prefill follows the due-date checkbox.
           </small>
           <div class="field-error" x-text="(errors.payment_terms || []).join(', ')"></div>
         </div>

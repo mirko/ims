@@ -560,6 +560,7 @@ document.addEventListener("alpine:init", () => {
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
       this.$watch("presetId", () => this.fillDefaults());
+      this.$watch("dueEnabled", () => this.fillDefaults());
       // a with-VAT treatment needs a rate; default to the scheme's
       // standard rate (first in the scheme) instead of "none"
       this.$watch("treatment", () => this.syncVatRate());
@@ -696,7 +697,11 @@ document.addEventListener("alpine:init", () => {
         return v || null;
       };
       for (const field of ["salutation", "body", "footer", "valediction", "payment_terms", "signature"]) {
-        const value = pick(preset && preset.strings, field) || pick(this.proseDefaults, field);
+        // the payment line has a no-due-date variant; the prefill follows
+        // the checkbox, hand-edited text survives via autoFilled as usual
+        const source = field === "payment_terms" && !this.dueEnabled
+          ? "payment_terms_no_due" : field;
+        const value = pick(preset && preset.strings, source) || pick(this.proseDefaults, source);
         if (!value) continue;
         const current = this.inv[field];
         if (!current || current === this.autoFilled[field]) {
@@ -789,7 +794,7 @@ document.addEventListener("alpine:init", () => {
         body: this.inv.body,
         footer: this.inv.footer,
         valediction: this.inv.valediction,
-        payment_terms: this.dueEnabled ? this.inv.payment_terms : null,
+        payment_terms: this.inv.payment_terms || null,
         signature: this.inv.signature,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
@@ -1084,6 +1089,7 @@ document.addEventListener("alpine:init", () => {
         valediction: [""],
         footer: "",
         payment_terms: "",
+        payment_terms_no_due: "",
         signature: "",
       };
     },
