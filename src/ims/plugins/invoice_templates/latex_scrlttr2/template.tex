@@ -17,6 +17,11 @@
 \setkomavar{subject}{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \VAR{invoice.number}}
 \setkomavar{date}{\VAR{invoice.date_issued}}
 \setkomavar{invoice}{\VAR{invoice.number}}
+% the service period joins the reference line (same row as invoice
+% number and date), as a custom KOMA reference field
+\newkomavar[\VAR{invoice.labels.service_period}]{serviceperiod}
+\addtoreffields{serviceperiod}
+\setkomavar{serviceperiod}{\BLOCK{if invoice.date_service|length == 2}\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}\BLOCK{else}\VAR{invoice.date_service[0]}\BLOCK{endif}}
 \setkomavar{signature}{\VAR{invoice.signature}}
 \BLOCK{if invoice.user.phone}
 \setkomavar{fromphone}{\VAR{invoice.user.phone}}
@@ -87,13 +92,6 @@
 \hline
 \end{tabular}
 \end{flushright}
-
-\VAR{invoice.labels.service_period}:
-\BLOCK{if invoice.date_service|length == 2}
-\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
-\BLOCK{else}
-\VAR{invoice.date_service[0]}
-\BLOCK{endif}
 
 \BLOCK{if invoice.payment_due}
 \VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
