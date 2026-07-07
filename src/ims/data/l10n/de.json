@@ -27,5 +27,6 @@
   "prose_default.valediction": "Mit freundlichen Grüßen",
   "prose_default.signature": "::user_name-full::",
   "prose_default.payment_terms": "Bitte überweisen Sie den Gesamtbetrag bis zum ::date_due:: auf die genannte Kontoverbindung.",
-  "vat_notice.non_taxable_abroad": "Die Leistung ist im Inland nicht steuerbar (Leistungsort: Sitz des Leistungsempfängers)."
+  "vat_notice.non_taxable_abroad": "Die Leistung ist im Inland nicht steuerbar (Leistungsort: Sitz des Leistungsempfängers).",
+  "prose_default.payment_terms_no_due": "Bitte überweisen Sie den Gesamtbetrag auf die genannte Kontoverbindung."
 }

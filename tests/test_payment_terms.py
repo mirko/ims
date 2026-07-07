@@ -98,7 +98,11 @@ def test_invoice_without_any_due_date(testapp, client_payload):
         status=201,
     ).json
     assert created["date_due"] is None
-    assert created["payment_terms"] is None
+    # no due date -> the no-due wording (never the ::date_due:: variant)
+    from ims.l10n import document_string
+    assert created["payment_terms"] == document_string(
+        "prose_default.payment_terms_no_due", "de"
+    )
 
     # contradiction: no due date wanted, but a date supplied
     res = testapp.post_json(

@@ -81,10 +81,16 @@
                  :placeholder="baseline('valediction', 0)">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Zahlungsziel (payment terms)</label>
+          <label class="form-label">Payment terms</label>
           <input class="form-control" type="text" x-model="editing.strings.payment_terms"
                  :placeholder="baseline('payment_terms', 0)">
           <small class="form-text">::date_due:: resolves to the invoice's due date.</small>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Payment terms (no due date)</label>
+          <input class="form-control" type="text" x-model="editing.strings.payment_terms_no_due"
+                 :placeholder="baseline('payment_terms_no_due', 0)">
+          <small class="form-text">Used when the invoice states no due date.</small>
         </div>
         <div class="col-md-6">
           <label class="form-label">Footer</label>
