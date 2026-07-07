@@ -272,9 +272,8 @@ def test_scrlttr2_template_compiles(render_context):
     toolchain."""
     from ims.plugins import PluginError
 
-    render_context["invoice"]["tax_ids"] = [
-        {"kind": "tax_number", "value": "12/345/67890"}
-    ]
+    # markers come from issuer_tax_id in the first-page footer (the
+    # fixture user has only a Steuernummer configured)
     for locale, marker in (("de_DE", "Steuernummer"), ("en_GB", "Tax number")):
         for draft in (True, False):
             render_context["invoice"]["user"]["locale_invoices"] = locale
