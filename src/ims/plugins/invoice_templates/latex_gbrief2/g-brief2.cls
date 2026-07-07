@@ -54,11 +54,11 @@
 \VorschubV = 0.0mm
 
 \def\sprache{ngerman}
-\def\adresstext{Adresse\/:}
-\def\telefontext{Telefon\/:}
-\def\internettext{Internet\/:}
-\def\kontakttext{Kontakt\/:}
-\def\banktext{Bankverbindung\/:}
+\def\adresstext{Adresse}
+\def\telefontext{Telefon}
+\def\internettext{Internet}
+\def\kontakttext{Kontakt}
+\def\banktext{Bankverbindung}
 \def\ihrzeichentext{\footnotesize\textsc{Ihr Zeichen}}
 \def\ihrschreibentext{\footnotesize\textsc{Ihr Schreiben vom}}
 \def\meinzeichentext{\footnotesize\textsc{Mein Zeichen}}
@@ -94,11 +94,11 @@
 
 \DeclareOption{german}{
   \def\sprache{german}
-  \def\adresstext{Adresse\/:}
-  \def\telefontext{Telefon\/:}
-  \def\internettext{Internet\/:}
-  \def\kontakttext{Kontakt\/:}
-  \def\banktext{Bankverbindung\/:}
+  \def\adresstext{Adresse}
+  \def\telefontext{Telefon}
+  \def\internettext{Internet}
+  \def\kontakttext{Kontakt}
+  \def\banktext{Bankverbindung}
   \def\ihrzeichentext{\footnotesize\textsc{Ihr Zeichen}}
   \def\ihrschreibentext{\footnotesize\textsc{Ihr Schreiben vom}}
   \def\meinzeichentext{\footnotesize\textsc{Mein Zeichen}}
@@ -110,11 +110,11 @@
 
 \DeclareOption{ngerman}{
   \def\sprache{ngerman}
-  \def\adresstext{Adresse\/:}
-  \def\telefontext{Telefon\/:}
-  \def\internettext{Internet\/:}
-  \def\kontakttext{Kontakt\/:}
-  \def\banktext{Bankverbindung\/:}
+  \def\adresstext{Adresse}
+  \def\telefontext{Telefon}
+  \def\internettext{Internet}
+  \def\kontakttext{Kontakt}
+  \def\banktext{Bankverbindung}
   \def\ihrzeichentext{\footnotesize\textsc{Ihr Zeichen}}
   \def\ihrschreibentext{\footnotesize\textsc{Ihr Schreiben vom}}
   \def\meinzeichentext{\footnotesize\textsc{Mein Zeichen}}
@@ -126,11 +126,11 @@
 
 \DeclareOption{english}{
   \def\sprache{english}
-  \def\adresstext{Address\/:}
-  \def\telefontext{Phone\/:}
-  \def\internettext{Internet\/:}
-  \def\kontakttext{Contact\/:}
-  \def\banktext{Bank\/:}
+  \def\adresstext{Address}
+  \def\telefontext{Phone}
+  \def\internettext{Internet}
+  \def\kontakttext{Contact}
+  \def\banktext{Bank}
   \def\ihrzeichentext{\footnotesize\textsc{Your Ref.}}
   \def\ihrschreibentext{\footnotesize\textsc{Your Mail}}
   \def\meinzeichentext{\footnotesize\textsc{My Ref.}}
@@ -139,11 +139,11 @@
 
 \DeclareOption{american}{
   \def\sprache{american}
-  \def\adresstext{Address\/:}
-  \def\telefontext{Phone\/:}
-  \def\internettext{Internet\/:}
-  \def\kontakttext{Contact\/:}
-  \def\banktext{Bank\/:}
+  \def\adresstext{Address}
+  \def\telefontext{Phone}
+  \def\internettext{Internet}
+  \def\kontakttext{Contact}
+  \def\banktext{Bank}
   \def\ihrzeichentext{\footnotesize\textsc{Your Ref.}}
   \def\ihrschreibentext{\footnotesize\textsc{Your Mail}}
   \def\meinzeichentext{\footnotesize\textsc{My Ref.}}
@@ -273,6 +273,9 @@
 
 \newif\iftrennlinien\trennlinienfalse
 \def\trennlinien{\trennlinientrue}
+% IMS: repeat the issuer-info footer on EVERY page (default: page 1 only)
+\newif\iffussueberall\fussueberallfalse
+\def\fussueberall{\fussueberalltrue}
 
 \newif\iflochermarke\lochermarkefalse
 \def\lochermarke{\lochermarketrue}
@@ -327,7 +330,11 @@
   \vspace{-2.955pt} \fi
 
   \ifx \anrede\empty \else \anrede \par \fi\nobreak
-  \addtolength\textheight{63mm}}
+  \addtolength\textheight{63mm}
+  % IMS: with \fussueberall the first-page foot sits 13.4mm lower, so
+  % grant the freed space to the page-1 body (later pages use the
+  % regular geometry and need nothing)
+  \iffussueberall\enlargethispage{13.4mm}\fi}
   { \renewcommand{\baselinestretch}{1.0}
   \ifcase \@ptsize\relax \normalsize \or \small \or \footnotesize \fi
 
@@ -377,7 +384,8 @@
     \end{picture}
     \hfill
   }
-  \def\@oddfoot{
+  % IMS: footer body extracted so regularpage can reuse it
+  \gdef\gbrieffussinhalt{
     \unitlength1mm
     \begin{picture}(0,0)
       \put(-9,0){\parbox{180mm}{
@@ -442,7 +450,7 @@
           \equal{\namezeilee}{\empty} \and \equal{\namezeilef}{\empty} \and
           \equal{\namezeileg}{\empty}}
 
-          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{name}{\bf \name} \\
+          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{name}{\textbf{\textsc{\name}}} \\
             \namezeilea \hspace*{0mm} \\ \namezeileb \hspace*{0mm} \\
             \namezeilec \hspace*{0mm} \\ \namezeiled \hspace*{0mm} \\
             \namezeilee \hspace*{0mm} \\ \namezeilef \hspace*{0mm} \\
@@ -452,7 +460,7 @@
           \equal{\adresszeilea}{\empty} \and \equal{\adresszeileb}{\empty} \and
           \equal{\adresszeilec}{\empty} \and \equal{\adresszeiled}{\empty} \and
           \equal{\adresszeilee}{\empty} \and \equal{\adresszeilef}{\empty}}
-          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{adresse}{\bf \adresstext} \\
+          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{adresse}{\textbf{\textsc{\adresstext}}} \\~\\
             \adresszeilea \hspace*{0mm} \\ \adresszeileb \hspace*{0mm} \\
             \adresszeilec \hspace*{0mm} \\ \adresszeiled \hspace*{0mm} \\
             \adresszeilee \hspace*{0mm} \\ \adresszeilef \hspace*{0mm}
@@ -461,7 +469,7 @@
           \equal{\kontaktzeilea}{\empty} \and \equal{\kontaktzeileb}{\empty} \and
 	  \equal{\kontaktzeilec}{\empty} \and \equal{\kontaktzeiled}{\empty} \and
           \equal{\kontaktzeilee}{\empty} \and \equal{\kontaktzeilef}{\empty}}
-          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{kontakt}{\bf \kontakttext} \\
+          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{kontakt}{\textbf{\textsc{\kontakttext}}} \\~\\
             \kontaktzeilea\hspace*{0mm} \\ \kontaktzeileb\hspace*{0mm} \\
             \kontaktzeilec\hspace*{0mm} \\ \kontaktzeiled\hspace*{0mm} \\
             \kontaktzeilee\hspace*{0mm} \\ \kontaktzeilef\hspace*{0mm}
@@ -470,12 +478,19 @@
           \equal{\bankzeilea}{\empty} \and \equal{\bankzeileb}{\empty} \and
           \equal{\bankzeilec}{\empty} \and \equal{\bankzeiled}{\empty} \and
           \equal{\bankzeilee}{\empty} \and \equal{\bankzeilef}{\empty}}
-          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{bank}{\bf \banktext} \\
+          {}{\begin{minipage}[t]{\@blockbreite}\zeilenlabel@wahl{bank}{\textbf{\textsc{\banktext}}} \\~\\
             \bankzeilea\hspace*{0mm} \\ \bankzeileb\hspace*{0mm} \\
             \bankzeilec\hspace*{0mm} \\ \bankzeiled\hspace*{0mm} \\
             \bankzeilee\hspace*{0mm} \\ \bankzeilef\hspace*{0mm}
           \end{minipage}}}}
     \end{picture} \hfill}
+  % IMS: with \fussueberall the first-page foot shifts 13.4mm down to
+  % the regular-page anchor - the class's original first-page geometry
+  % (headsep/textheight interplay) parks it higher, which only shows
+  % once later pages have a footer to compare against
+  \def\@oddfoot{\iffussueberall
+      \unitlength1mm\begin{picture}(0,0)\put(0,-13.4){\gbrieffussinhalt}\end{picture}\hfill
+    \else \gbrieffussinhalt \fi}
   \def\@evenhead{\@oddhead} \def\@evenfoot{\@oddfoot}}
 
 \def\ps@regularpage{ \headheight36pt\def\@oddhead{\unitlength1mm
@@ -485,7 +500,9 @@
         \datum}}}
       \iftrennlinien \put(0,0){\rule{165mm}{0.5pt}} \fi
     \end{picture}\hfill}
-  \def\@oddfoot{\empty} \def\@evenhead{\@oddhead}
+  % IMS: with \fussueberall the info footer appears on every page
+  \def\@oddfoot{\iffussueberall \gbrieffussinhalt \else \empty \fi}
+  \def\@evenhead{\@oddhead}
   \def\@evenfoot{\@oddfoot}}
 
 
