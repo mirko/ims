@@ -1,7 +1,9 @@
 \documentclass[a4paper,fontsize=11pt,DIN,parskip=half,fromalign=right]{scrlttr2}
 \usepackage[utf8]{inputenc}
+\usepackage{csquotes}
 \usepackage[\VAR{invoice.latex_language}, provide=*]{babel}
 \usepackage{textcomp}
+\MakeOuterQuote{"}
 \BLOCK{if invoice.draft}
 % eso-pic, not draftwatermark: consistent with the g-brief templates
 % (where draftwatermark breaks the output routine) - one idiom everywhere
@@ -28,13 +30,17 @@
 \setkomavar{fromurl}{\VAR{invoice.user.www}}
 \KOMAoptions{fromurl=true}
 \BLOCK{endif}
-\BLOCK{if invoice.user.iban}
-% bank details in the first-page footer (DIN letters put them there);
-% shown only when an IBAN is configured
+% first-page footer, the scrlttr2 analog of gbrief2's letterhead
+% columns: the issuer's OWN identifier (treatment-independent - the
+% reverse-charge pair never reshapes it) plus bank details if configured
 \setkomavar{firstfoot}{\parbox{\textwidth}{\centering\scriptsize
-\BLOCK{if invoice.user.bank_name}\VAR{invoice.labels.bank}: \VAR{invoice.user.bank_name} \quad \BLOCK{endif}\VAR{invoice.labels.iban}: \VAR{invoice.user.iban}\BLOCK{if invoice.user.bic} \quad \VAR{invoice.labels.bic}: \VAR{invoice.user.bic}\BLOCK{endif}}}
-\KOMAoptions{firstfoot=true}
+\textbf{\VAR{invoice.issuer_tax_id.label}} \VAR{invoice.issuer_tax_id.value}%
+\BLOCK{if invoice.user.iban}
+\\[1pt]
+\BLOCK{if invoice.user.bank_name}\textbf{\VAR{invoice.labels.bank}} \VAR{invoice.user.bank_name} \quad \BLOCK{endif}\textbf{\VAR{invoice.labels.iban}} \VAR{invoice.user.iban}\BLOCK{if invoice.user.bic} \quad \textbf{\VAR{invoice.labels.bic}} \VAR{invoice.user.bic}\BLOCK{endif}
 \BLOCK{endif}
+}}
+\KOMAoptions{firstfoot=true}
 
 \begin{document}
 \begin{letter}{%
@@ -97,9 +103,9 @@
 \VAR{invoice.vat_notice}
 \BLOCK{endif}
 
-\BLOCK{for tid in invoice.tax_ids}
-\VAR{tid.label}: \VAR{tid.value}\BLOCK{if not loop.last}\\\BLOCK{endif}
-\BLOCK{endfor}
+\BLOCK{if invoice.customer_tax_id}
+\VAR{invoice.customer_tax_id.label}: \VAR{invoice.customer_tax_id.value}
+\BLOCK{endif}
 
 \VAR{invoice.footer}
 
