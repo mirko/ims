@@ -187,3 +187,32 @@ def test_new_invoice_defaults_are_issuable(server, browser):
         "return document.querySelector('select[x-model=\"inv.vat_perc\"]').value"
     )
     assert value == "19", f"VAT rate defaults to {value!r} instead of the standard rate"
+
+
+def test_preset_select_shows_none_after_toggle_back(server, browser, testapp):
+    """Alpine's .number modifier turns the empty option's "" into null;
+    the select re-sync effect must coerce that back to "" - otherwise
+    selectedIndex lands at -1 and the closed dropdown displays nothing."""
+    from selenium.webdriver.support.ui import Select
+
+    token = login(testapp)
+    testapp.post_json(
+        "/api/text-presets", {"name": "P1", "language": "de", "strings": {}},
+        headers=api_headers(token), status=201,
+    )
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'select[x-model\\.number="presetId"]')
+    )
+    sel = browser.find_element(By.CSS_SELECTOR, 'select[x-model\\.number="presetId"]')
+    picker = Select(sel)
+    WebDriverWait(browser, 10).until(lambda d: len(picker.options) >= 2)
+    picker.select_by_index(1)
+    picker.select_by_index(0)
+    state = browser.execute_script(
+        "return [arguments[0].selectedIndex, arguments[0].options[arguments[0].selectedIndex]?.text]",
+        sel,
+    )
+    assert state[0] == 0, "closed dropdown shows nothing (selectedIndex -1)"
+    assert "none" in state[1]
