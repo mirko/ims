@@ -29,7 +29,7 @@ class SimpleText:
         "preview": True,
         # which VAT treatments this template can render correctly,
         # including their mandatory notices and tax-ID lines
-        "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge"],
+        "vat_treatments": ["standard", "small_business", "exempt", "reverse_charge", "non_taxable_abroad"],
         # renders the per-rate breakdown required when items carry
         # different VAT rates (§ 14 Abs. 4 Nr. 7 UStG)
         "vat_breakdown_multi_rate": True,

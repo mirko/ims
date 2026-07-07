@@ -6,6 +6,7 @@ from base64 import b64decode
 
 import pytest
 
+from ims.l10n import document_string
 from ims.plugins import INVOICE_TEMPLATES, load_builtin_plugins
 from ims.plugins.invoice_templates.simple_text import SimpleText
 
@@ -66,11 +67,13 @@ def test_small_business_invoice_carries_the_19_ustg_notice(testapp, client_paylo
     assert created["amount_gross"] == created["amount"]  # never any VAT
     text = _final_text(created)
     # mandatory § 19 notice, localized (alice invoices in de_DE)
-    # the WORDING of the § 19 hint is a product choice (the law mandates
-    # only the hint itself) - assert the legally relevant content
-    assert "§ 19 UStG" in text and "keine Umsatzsteuer" in text
+    # the WORDING is free; the catalog value must appear in the document
+    # and must satisfy the legal content (a hint to § 19)
+    notice = document_string("vat_notice.small_business", "de")
+    assert notice in text
+    assert "§ 19" in notice
     # issuer tax identifier still present (§ 14 Abs. 4 Nr. 2)
-    assert "USt-IdNr.: DE123456789" in text
+    assert f"{document_string('tax_id_label.vat_id', 'de')}: DE123456789" in text
 
 
 def test_treatment_must_match_issuer(testapp, client_payload):
@@ -250,7 +253,7 @@ def test_tax_id_resolution_priority(testapp, client_payload):
         status=201,
     ).json
     text = _final_text(created)
-    assert "USt-IdNr.: DE123456789" in text
+    assert f"{document_string('tax_id_label.vat_id', 'de')}: DE123456789" in text
     assert "Steuernummer:" not in text  # one identifier, not two
 
     # without a VAT ID, the KU-IdNr serves on small-business invoices
@@ -435,3 +438,55 @@ def test_template_language_capability(testapp, client_payload):
     ).json
     text = _final_text(created)
     assert "Invoice " in text and "TOTAL" in text
+
+
+def test_non_taxable_abroad_treatment(testapp, client_payload):
+    """Place of supply abroad (§ 3a UStG): no VAT, the nicht-steuerbar
+    notice (NOT the § 4 exempt wording), the issuer's own identifier -
+    no counterparty requirements (B2C third country is legal)."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", dict(client_payload, country_id="US"),
+        headers=api_headers(token), status=201,
+    ).json["id"]
+
+    # VAT rates are rejected under this treatment
+    bad = invoice_payload(client_id, vat_treatment="non_taxable_abroad")
+    res = testapp.post_json("/api/invoices", bad, headers=api_headers(token), status=422).json
+    assert "vat_perc" in res["errors"]
+
+    payload = invoice_payload(client_id, vat_treatment="non_taxable_abroad", vat_perc=None)
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
+    ).json
+    assert created["amount_gross"] == created["amount"]
+    text = b64decode(created["final"]).decode()
+    notice = document_string("vat_notice.non_taxable_abroad", "de")
+    assert notice in text
+    # the § 4 exempt notice must not leak into this treatment
+    assert document_string("vat_notice.exempt", "de") not in text
+    assert f"{document_string('tax_id_label.vat_id', 'de')}: DE123456789" in text
+
+
+def test_non_taxable_abroad_for_small_business_issuer(testapp, client_payload):
+    """issuer "any": Kleinunternehmer invoice a US client without the
+    (inapposite) § 19 notice."""
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["vats_id"] = None
+    body["vat_id"] = None
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    client_id = testapp.post_json(
+        "/api/clients", dict(client_payload, country_id="US"),
+        headers=api_headers(token), status=201,
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, vat_treatment="non_taxable_abroad", vat_perc=None),
+        headers=api_headers(token), status=201,
+    ).json
+    text = b64decode(created["final"]).decode()
+    assert document_string("vat_notice.non_taxable_abroad", "de") in text
+    assert document_string("vat_notice.small_business", "de") not in text
+    assert f"{document_string('tax_id_label.tax_number', 'de')}: 12/345/67890" in text

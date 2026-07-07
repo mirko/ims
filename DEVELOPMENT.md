@@ -59,6 +59,14 @@ LLM can pick up the project cold and continue with the same priorities.
 - **Tests before commit**, and every found bug gets a pinning test.
   Assertions go against *rendered documents* (decoded base64 output)
   where the contract is the document, not just the model.
+- **Wording-free assertions**: catalog strings are product wording and
+  change freely - tests assert them via `document_string()` /
+  `prose_defaults()` lookups (content requirements are then pinned on
+  the CATALOG value, e.g. `"§ 19" in notice`), or semantically via API
+  fields. Hardcoded literals are reserved for legally PRESCRIBED text
+  (the § 14a Abs. 5 reverse-charge notice - deliberately a literal so a
+  catalog rewording fails the suite) and template-identity strings
+  (e.g. g-brief's own fixed wording).
 - **Verification style**: prefer in-process WebTest
   (`TestApp(get_app("development.ini"))`) over background `pserve` +
   curl for smoke checks - the harness reaps background processes and

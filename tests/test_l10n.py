@@ -12,9 +12,10 @@ def test_language_catalog_is_used():
         l10n.document_string("tax_id_label.tax_number", Locale.parse("de_DE"))
         == "Steuernummer"
     )
-    assert l10n.document_string(
-        "prose_default.payment_terms", "de"
-    ) == "Zahlbar ohne Abzug bis ::date_due::."
+    value = l10n.document_string("prose_default.payment_terms", "de")
+    # wording is free (product choice); the catalog must exist and carry
+    # the placeholder the pipeline resolves
+    assert "::date_due::" in value
 
 
 def test_unknown_language_falls_back_to_english():

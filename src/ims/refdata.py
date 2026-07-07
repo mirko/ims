@@ -129,6 +129,18 @@ VAT_TREATMENTS = {
         "issuer": "regular",
         "requires_vat_ids": False,
     },
+    "non_taxable_abroad": {
+        "id": "non_taxable_abroad",
+        # place of supply abroad (§ 3a UStG): NOT taxable in Germany -
+        # a different legal category than "exempt" (§ 4: taxable but
+        # freed); different notice, different Voranmeldung line
+        "name": "Not taxable in Germany (place of supply abroad)",
+        "with_vat": False,
+        # small-business issuers too: place-of-supply rules apply to them
+        # equally, and the § 19 notice would be inapposite abroad
+        "issuer": "any",
+        "requires_vat_ids": False,
+    },
     "reverse_charge": {
         "id": "reverse_charge",
         "name": "Reverse charge (recipient owes the VAT)",

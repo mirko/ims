@@ -94,18 +94,19 @@ def test_deleting_default_preset_clears_reference(testapp):
 
 def test_refdata_carries_prose_defaults(testapp):
     login(testapp)  # alice: locale_invoices de_DE
+    from ims.l10n import prose_defaults
     prose = testapp.get("/api/refdata", status=200).json["prose_defaults"]
-    assert prose["salutation"][0] == "Sehr geehrte Damen und Herren,"
-    assert prose["salutation"][1].startswith("Sehr geehrter Herr")
-    assert "::user_name-full::" in prose["signature"]
-    assert prose["valediction"] == "Mit freundlichen Grüßen"
+    # wording is free: the API must serve exactly the catalog (de_DE user)
+    assert prose == prose_defaults("de_DE")
+    assert isinstance(prose["salutation"], list) and len(prose["salutation"]) == 3
 
 
 def test_refdata_prose_defaults_by_language(testapp):
     login(testapp)
+    from ims.l10n import prose_defaults
     by_lang = testapp.get("/api/refdata", status=200).json["prose_defaults_by_language"]
     assert set(by_lang) >= {"de", "en"}
-    assert by_lang["en"]["salutation"][0] == "To whom it may concern,"
+    assert by_lang["en"] == prose_defaults("en")
 
 
 def test_single_element_gendered_lists_act_as_generic(testapp):
