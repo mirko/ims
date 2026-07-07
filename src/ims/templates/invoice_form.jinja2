@@ -330,5 +330,39 @@
       </div>
     </div>
   </div>
+
+  {# a setting change (preset, due-date, client) would prefill different
+     defaults, but some fields were edited by hand - let the user choose
+     rather than silently skipping or clobbering #}
+  <div class="modal fade" id="modal_prefill" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Replace edited fields?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  @click="pendingPrefill = null"></button>
+        </div>
+        <div class="modal-body">
+          <p>
+            This change suggests different default text for fields you have
+            already edited. Keep your version, or replace these with the
+            new defaults?
+          </p>
+          <ul class="mb-0">
+            <template x-for="field in Object.keys(pendingPrefill || {})" :key="field">
+              <li><span x-text="prefillLabels[field] || field"></span></li>
+            </template>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                  @click="pendingPrefill = null">Keep my edits</button>
+          <button type="button" class="btn btn-primary" @click="applyPendingPrefill()">
+            Replace with defaults
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
