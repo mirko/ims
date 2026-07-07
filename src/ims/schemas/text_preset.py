@@ -3,7 +3,7 @@ from marshmallow import Schema, ValidationError, fields, validate, validates_sch
 from .. import refdata
 
 # prose fields a preset may provide; anything else is rejected
-PROSE_FIELDS = ("salutation", "body", "footer", "valediction", "signature")
+PROSE_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "signature")
 # fields carrying entity-gendered variants ([organisation, Mr., Mrs.])
 GENDERED = ("salutation", "body", "valediction")
 

@@ -25,7 +25,10 @@ def test_due_date_defaults_to_profile_payment_term(testapp, client_payload):
     issued = date.fromisoformat(created["date_issued"][:10])
     assert created["date_due"] == (issued + timedelta(days=14)).isoformat()
     # the rendered document states the due date (alice invoices in de_DE)
-    assert "Zahlbar bis:" in b64decode(created["final"]).decode()
+    # the l10n baseline wording, with ::date_due:: resolved
+    text = b64decode(created["final"]).decode()
+    assert "Zahlbar ohne Abzug bis" in text
+    assert "::date_due::" not in text
 
     # changing the profile default applies to the next invoice
     body = _current_settings(testapp)
@@ -88,7 +91,7 @@ def test_invoice_without_any_due_date(testapp, client_payload):
         status=201,
     ).json
     assert created["date_due"] is None
-    assert "Zahlbar bis" not in b64decode(created["final"]).decode()
+    assert "Zahlbar ohne Abzug" not in b64decode(created["final"]).decode()
 
     # contradiction: no due date wanted, but a date supplied
     res = testapp.post_json(
@@ -146,7 +149,7 @@ def test_cancellation_has_no_due_date(testapp, client_payload):
         f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
     ).json
     assert cancellation["date_due"] is None
-    assert "Zahlbar bis" not in b64decode(
+    assert "Zahlbar ohne Abzug" not in b64decode(
         testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
     ).decode()
 

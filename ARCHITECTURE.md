@@ -196,7 +196,7 @@ translation; lookup falls back full locale -> language -> English, so
 adding a language means adding a file. At render time the strings are
 selected by the user's invoice locale, escaped by the active renderer,
 and handed to templates as ready strings (`invoice.vat_notice`,
-`invoice.tax_ids`, `invoice.payment_due`). A template's obligation
+`invoice.tax_ids`, `invoice.payment_terms`). A template's obligation
 shrinks to printing them - which its `features` declare and the pipeline
 verifies.
 
@@ -250,7 +250,13 @@ treatments, client-VAT-ID warning) - but the server-side checks in
 
 `users.default_payment_days` (default 14) is the profile-level payment
 term; each invoice stores its resolved `date_due` - an explicit override,
-or `date_issued + default` computed at issue time. A concrete date is
+or `date_issued + default` computed at issue time. The PRINTED wording
+is prose: `invoices.payment_terms` (a text-preset/prose-default field
+carrying `::date_due::`), substituted at issue like the other prose
+fields. An invoice WITH a due date always states it - the pipeline
+falls back to the l10n baseline wording when no prose was provided
+(API callers, periodics); without a due date the line is dropped
+entirely (a `::date_due::` would substitute to nothing). A concrete date is
 stored rather than the delta so that unpaid-and-due invoices can be
 filtered with a plain `date_cleared IS NULL AND date_due < today` (a
 dunning view can build on this later). The due date must not precede the
@@ -264,7 +270,7 @@ payload carries a load-only tri-state `with_due_date` (true = explicit or
 computed date, false = none - supplying a date alongside is a 422
 contradiction, absent = the profile default `default_due_notice`
 decides). `date_due = NULL` is the single representation of "no due
-date"; templates check it (via the structured `invoice.payment_due`,
+date"; templates check it (via the resolved `invoice.payment_terms`,
 `{label, date}`) and omit the
 notice, and such invoices can never become overdue.
 

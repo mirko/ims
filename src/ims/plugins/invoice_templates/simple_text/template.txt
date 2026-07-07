@@ -45,8 +45,8 @@
 
 {{ invoice.labels.service_period }}: {{ invoice.date_service | join(' - ') }}
 
-{% if invoice.payment_due %}
-{{ invoice.payment_due.label }}: {{ invoice.payment_due.date }}
+{% if invoice.payment_terms %}
+{{ invoice.payment_terms }}
 {% endif %}
 {% if invoice.vat_notice %}
 {{ invoice.vat_notice }}

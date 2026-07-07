@@ -1,5 +1,4 @@
 {
-  "payment_due_label": "Payment due by",
   "tax_id_label.tax_number": "Tax number",
   "tax_id_label.vat_id": "VAT ID",
   "tax_id_label.ku_id": "Small business ID (KU-IdNr.)",
@@ -26,5 +25,6 @@
   "prose_default.body": "I hereby allow myself to charge for the following services:",
   "prose_default.footer": "Please wire the total amount to the bank account stated below.",
   "prose_default.valediction": "Best regards",
-  "prose_default.signature": "::user_name-full::"
+  "prose_default.signature": "::user_name-full::",
+  "prose_default.payment_terms": "Payment due by ::date_due::."
 }

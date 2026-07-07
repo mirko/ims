@@ -8,7 +8,7 @@
 % eso-pic, not draftwatermark: consistent with the g-brief templates
 % (where draftwatermark breaks the output routine) - one idiom everywhere
 \usepackage{eso-pic,graphicx,xcolor}
-\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{55}{\scalebox{7}{\textcolor[rgb]{0.85,0.75,0.75}{DRAFT}}}}}}
+\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{55}{\scalebox{15}{\textcolor[rgb]{0.85,0.75,0.75}{DRAFT}}}}}}
 \BLOCK{endif}
 
 \setkomavar{fromname}{\VAR{invoice.user.name_full}}
@@ -24,26 +24,42 @@
 \setkomavar{serviceperiod}{\BLOCK{if invoice.date_service|length == 2}\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}\BLOCK{else}\VAR{invoice.date_service[0]}\BLOCK{endif}}
 \setkomavar{signature}{\VAR{invoice.signature}}
 \BLOCK{if invoice.user.phone}
-\setkomavar{fromphone}{\VAR{invoice.user.phone}}
-\KOMAoptions{fromphone=true}
-\BLOCK{endif}
-\BLOCK{if invoice.user.email}
-\setkomavar{fromemail}{\VAR{invoice.user.email}}
-\KOMAoptions{fromemail=true}
-\BLOCK{endif}
-\BLOCK{if invoice.user.www}
-\setkomavar{fromurl}{\VAR{invoice.user.www}}
-\KOMAoptions{fromurl=true}
-\BLOCK{endif}
+%\setkomavar{fromphone}{\VAR{invoice.user.phone}}
+%\KOMAoptions{fromphone=true}
+%\BLOCK{endif}
+%\BLOCK{if invoice.user.email}
+%\setkomavar{fromemail}{\VAR{invoice.user.email}}
+%\KOMAoptions{fromemail=true}
+%\BLOCK{endif}
+%\BLOCK{if invoice.user.www}
+%\setkomavar{fromurl}{\VAR{invoice.user.www}}
+%\KOMAoptions{fromurl=true}
+%\BLOCK{endif}
 % first-page footer, the scrlttr2 analog of gbrief2's letterhead
 % columns: the issuer's OWN identifier (treatment-independent - the
 % reverse-charge pair never reshapes it) plus bank details if configured
 \setkomavar{firstfoot}{\parbox{\textwidth}{\centering\scriptsize
-\textbf{\VAR{invoice.issuer_tax_id.label}} \VAR{invoice.issuer_tax_id.value}%
+\textbf{\VAR{invoice.user.name_full}}\\
+\VAR{invoice.user.street} \quad \VAR{invoice.user.house_nr} \quad \VAR{invoice.user.zip_code} \quad \VAR{invoice.user.city} \quad \VAR{invoice.user.country.name}
+\\[1pt]
+\BLOCK{if invoice.user.www}
+\textbf{Web} {\VAR{invoice.user.www}}
+\BLOCK{endif}
+\quad
+\BLOCK{if invoice.user.email}
+\textbf{E-Mail} {\VAR{invoice.user.email}}
+\BLOCK{endif}
+\quad
+\BLOCK{if invoice.user.phone}
+\textbf{Fon} {\VAR{invoice.user.phone}}
+\BLOCK{endif}
+\quad
 \BLOCK{if invoice.user.iban}
 \\[1pt]
 \BLOCK{if invoice.user.bank_name}\textbf{\VAR{invoice.labels.bank}} \VAR{invoice.user.bank_name} \quad \BLOCK{endif}\textbf{\VAR{invoice.labels.iban}} \VAR{invoice.user.iban}\BLOCK{if invoice.user.bic} \quad \textbf{\VAR{invoice.labels.bic}} \VAR{invoice.user.bic}\BLOCK{endif}
 \BLOCK{endif}
+\\[1pt]
+\textbf{\VAR{invoice.issuer_tax_id.label}} \VAR{invoice.issuer_tax_id.value}
 }}
 \KOMAoptions{firstfoot=true}
 
@@ -93,8 +109,8 @@
 \end{tabular}
 \end{flushright}
 
-\BLOCK{if invoice.payment_due}
-\VAR{invoice.payment_due.label}: \VAR{invoice.payment_due.date}
+\BLOCK{if invoice.payment_terms}
+\VAR{invoice.payment_terms}
 \BLOCK{endif}
 
 \BLOCK{if invoice.vat_notice}
