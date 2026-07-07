@@ -3,10 +3,10 @@
 \usepackage[\VAR{invoice.latex_language}, provide=*]{babel}
 \usepackage{textcomp}
 \BLOCK{if invoice.draft}
-\usepackage{draftwatermark}
-\SetWatermarkText{DRAFT}
-\SetWatermarkScale{8}
-\SetWatermarkColor[rgb]{0.7,0,0}
+% eso-pic, not draftwatermark: consistent with the g-brief templates
+% (where draftwatermark breaks the output routine) - one idiom everywhere
+\usepackage{eso-pic,graphicx,xcolor}
+\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{55}{\scalebox{7}{\textcolor[rgb]{0.85,0.75,0.75}{DRAFT}}}}}}
 \BLOCK{endif}
 
 \setkomavar{fromname}{\VAR{invoice.user.name_full}}
@@ -16,6 +16,25 @@
 \setkomavar{date}{\VAR{invoice.date_issued}}
 \setkomavar{invoice}{\VAR{invoice.number}}
 \setkomavar{signature}{\VAR{invoice.signature}}
+\BLOCK{if invoice.user.phone}
+\setkomavar{fromphone}{\VAR{invoice.user.phone}}
+\KOMAoptions{fromphone=true}
+\BLOCK{endif}
+\BLOCK{if invoice.user.email}
+\setkomavar{fromemail}{\VAR{invoice.user.email}}
+\KOMAoptions{fromemail=true}
+\BLOCK{endif}
+\BLOCK{if invoice.user.www}
+\setkomavar{fromurl}{\VAR{invoice.user.www}}
+\KOMAoptions{fromurl=true}
+\BLOCK{endif}
+\BLOCK{if invoice.user.iban}
+% bank details in the first-page footer (DIN letters put them there);
+% shown only when an IBAN is configured
+\setkomavar{firstfoot}{\parbox{\textwidth}{\centering\scriptsize
+\BLOCK{if invoice.user.bank_name}\VAR{invoice.labels.bank}: \VAR{invoice.user.bank_name} \quad \BLOCK{endif}\VAR{invoice.labels.iban}: \VAR{invoice.user.iban}\BLOCK{if invoice.user.bic} \quad \VAR{invoice.labels.bic}: \VAR{invoice.user.bic}\BLOCK{endif}}}
+\KOMAoptions{firstfoot=true}
+\BLOCK{endif}
 
 \begin{document}
 \begin{letter}{%

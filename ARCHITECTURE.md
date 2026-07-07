@@ -434,6 +434,10 @@ semantics.
   fork of g-brief 4.0.2); languages de/en (class text sets).
 - `latex_gbrief2` - PDF, customized g-brief2 class with letterhead
   columns (sender/contact/bank); languages de/en.
+- `latex_scrlttr2` - PDF, KOMA-Script scrlttr2 (DIN 5008): configures
+  the maintained class instead of forking it; bank details in the
+  first-page footer, contact fields as komavars; languages bounded only
+  by the shared babel mapping.
 - `simple_text` - plain text, language-neutral (catalog labels only).
 
 All declare the four VAT treatments and the multi-rate breakdown; the

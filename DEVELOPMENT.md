@@ -191,12 +191,6 @@ re-learns them:
   SEPA direct-debit mandates) - then via the `schwifty` library (bundles
   national registries, shoulders the update burden), not a
   hand-maintained vendored file.
-- **scrlttr2 template**: implemented and stashed as
-  `scrlttr2-template.patch` (repo root; restore with `git am`). When
-  re-applying, wire the new bank fields into a `firstfoot` komavar
-  block and swap its `draftwatermark` block for the eso-pic watermark
-  used by the g-brief templates (see pitfall above), then compile-test
-  de/en x draft/final for real.
 - **Deployment**: TLS/rate limiting/login throttling belong to the
   reverse proxy; Alpine needs `unsafe-eval` if a CSP is ever added
   (swap to `@alpinejs/csp`); PDF rendering needs latexmk/pdflatex plus
