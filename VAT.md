@@ -336,11 +336,15 @@ declares a treatment in `features.vat_treatments` **must print**:
 
 - `invoice.vat_notice` (string, possibly empty) - the mandatory
   treatment notice.
-- `invoice.cancellation_reference` (string or None) - set on
-  cancellations: the localized reference to the original invoice
-  ("Storno zu Rechnung {number} vom {date}."). A template MUST print
-  it: it is what lets the cancellation omit the original's prose
-  (§ 31 Abs. 5 UStDV) - cancellations no longer copy body/footer.
+- `invoice.labels.cancellation` - on cancellations this label is
+  FORMATTED with the original invoice's {number} and {date} (catalog:
+  `doc_label.cancellation`, e.g. "Stornorechnung zu {number} vom
+  {date}"). A template MUST print it (all built-ins do, in the
+  subject line): the reference to the original is what lets the
+  cancellation omit the original's prose (§ 31 Abs. 5 UStDV) -
+  cancellations do not copy body/footer. When rewording the catalog
+  entry, the {number} placeholder must stay; dropping it would remove
+  the legally required reference.
 - `invoice.tax_ids` - list of `{kind, label, value}`. This is the
   pipeline's **resolved selection** (§ 3.2), not the set of configured
   identifiers: exactly one entry, or the supplier/customer pair for

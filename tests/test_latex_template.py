@@ -115,7 +115,13 @@ def test_gbrief_cancellation_subject(render_context, monkeypatch):
         "number": "26-00001", "date_issued": datetime(2026, 6, 1),
     }
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-    assert document_string("doc_label.cancellation", "de") in source
+    # the label carries the ORIGINAL's number and date (this is the
+    # legally required reference; see VAT.md rendering contract)
+    from babel.dates import format_date
+    expected = document_string("doc_label.cancellation", "de").format(
+        number="26-00001", date=format_date(datetime(2026, 6, 1), format="medium", locale="de_DE")
+    )
+    assert expected in source
 
 
 def test_gbrief_prints_exactly_one_identifier(monkeypatch):
