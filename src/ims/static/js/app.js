@@ -358,6 +358,11 @@ document.addEventListener("alpine:init", () => {
       this.$refs.docframe.src = url;
     },
 
+    /* a cancellation is refundable only once the ORIGINAL was paid */
+    get refundBlocked() {
+      return !!(this.inv && this.inv.cancels && !this.inv.cancels.date_cleared);
+    },
+
     get isLast() {
       return this.user && this.user.last_invoice && this.inv && this.user.last_invoice.id === this.inv.id;
     },

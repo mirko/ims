@@ -24,6 +24,9 @@ class _RelatedInvoiceSchema(Schema):
     id = fields.Integer(dump_only=True)
     number = fields.String(dump_only=True)
     date_issued = fields.DateTime(dump_only=True)
+    # the ORIGINAL's paid state: a cancellation can only be "refunded"
+    # once the original was actually paid
+    date_cleared = fields.DateTime(dump_only=True)
     amount = fields.Decimal(places=2, as_string=True, dump_only=True)
 
 
