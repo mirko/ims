@@ -8,7 +8,7 @@
   "vat_notice.exempt": "This supply is exempt from VAT.",
   "vat_notice.reverse_charge": "Reverse charge: VAT to be accounted for by the recipient (Art. 196 of the EU VAT Directive).",
   "doc_label.invoice": "Invoice",
-  "doc_label.cancellation": "Cancellation",
+  "doc_label.cancellation": "Cancellation of invoice {number} dated {date}",
   "doc_label.date": "Date",
   "doc_label.total": "Total",
   "doc_label.service_period": "Service period",
@@ -30,6 +30,5 @@
   "vat_notice.non_taxable_abroad": "Not subject to German VAT (place of supply: the recipient's location).",
   "prose_default.payment_terms_no_due": "Please transfer the total amount to the stated bank account.",
   "doc_label.invoice_number": "Invoice number",
-  "doc_label.invoice_number_short": "Inv. no.",
-  "cancellation_reference": "Cancellation of invoice {number} dated {date}."
+  "doc_label.invoice_number_short": "Inv. no."
 }

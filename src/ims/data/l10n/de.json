@@ -8,7 +8,7 @@
   "vat_notice.exempt": "Die Leistung ist umsatzsteuerfrei.",
   "vat_notice.reverse_charge": "Steuerschuldnerschaft des Leistungsempfängers (Reverse-Charge-Verfahren).",
   "doc_label.invoice": "Rechnung",
-  "doc_label.cancellation": "Stornorechnung",
+  "doc_label.cancellation": "Stornorechnung zu {number} vom {date}",
   "doc_label.date": "Datum",
   "doc_label.total": "Gesamtbetrag",
   "doc_label.service_period": "Leistungszeitraum",
@@ -30,6 +30,5 @@
   "vat_notice.non_taxable_abroad": "Die Leistung ist im Inland nicht steuerbar (Leistungsort: Sitz des Leistungsempfängers).",
   "prose_default.payment_terms_no_due": "Bitte überweisen Sie den Gesamtbetrag auf die genannte Kontoverbindung.",
   "doc_label.invoice_number": "Rechnungsnummer",
-  "doc_label.invoice_number_short": "R-Nr.",
-  "cancellation_reference": "Storno zu Rechnung {number} vom {date}."
+  "doc_label.invoice_number_short": "R-Nr."
 }

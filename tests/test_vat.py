@@ -520,7 +520,7 @@ def test_cancellation_references_original_and_drops_prose(testapp, client_payloa
     text = b64decode(
         testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
     ).decode()
-    expected = document_string("cancellation_reference", "de").format(
+    expected = document_string("doc_label.cancellation", "de").format(
         number=created["number"],
         date=format_date(
             datetime.fromisoformat(created["date_issued"]), format="medium", locale="de_DE"

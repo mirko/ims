@@ -11,9 +11,6 @@
 
 {{ invoice.salutation }}
 
-{% if invoice.cancellation_reference %}
-{{ invoice.cancellation_reference }}
-{% endif %}
 {{ invoice.body }}
 
 {% if invoice.line_items and not invoice.no_vat %}
