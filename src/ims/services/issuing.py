@@ -495,12 +495,11 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         amount=-invoice.amount if invoice.amount is not None else None,
         vat_perc=invoice.vat_perc,
         vat_treatment=invoice.vat_treatment,
-        salutation=invoice.salutation,
-        # body/footer deliberately NOT copied (decision 2026-07-08): the
-        # printed reference to the original invoice imports its supply
-        # description (§ 31 Abs. 5 UStDV); copied payment-requesting
-        # footer prose was misleading on a document that requests none
-        valediction=invoice.valediction,
+        # prose deliberately NOT copied (decisions 2026-07-08): the
+        # reference to the original imports its supply description
+        # (§ 31 Abs. 5 UStDV), the copied payment-requesting footer was
+        # misleading, and salutation/valediction read oddly on a purely
+        # informative document - the cancellation is a terse counterpart
         signature=invoice.signature,
         date_issued=utcnow(),
         date_due=None,  # nothing to pay on a cancellation
