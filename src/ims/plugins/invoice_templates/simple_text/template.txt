@@ -1,3 +1,7 @@
+{% if invoice.draft %}
+*** DRAFT ***
+
+{% endif %}
 {{ invoice.user.name_full }} - {{ invoice.user.street }} {{ invoice.user.house_nr }} - {{ invoice.user.zip_code }} {{ invoice.user.city }} - {{ invoice.user.country.id }} ({{ invoice.user.country.name }})
 
 

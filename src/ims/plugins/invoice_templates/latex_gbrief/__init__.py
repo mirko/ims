@@ -34,13 +34,16 @@ SUPPORTED_LANGUAGES = ["de", "en"]
 class LatexGBrief:
     id = "bc70dee1"
     version = "0.2"
-    name = "LaTeX G-Brief (letter style, de/en)"
+    name = "LaTeX g-brief (legacy)"
     desc = (
         "Letter-style invoice based on the LaTeX g-brief class: items, "
         "multiple VAT rates, explicit no-VAT, cancellations, drafts with "
         "watermark."
     )
     output_mime = "application/pdf"
+    # superseded by latex_gbrief2 (the reference template); kept so
+    # existing invoices keep their template metadata, hidden for new ones
+    deprecated = True
     features = {
         "preview": True,
         # bounded by the g-brief class's own text sets; the pipeline
@@ -54,7 +57,7 @@ class LatexGBrief:
         "vat_breakdown_multi_rate": True,
         "salutation": True,
         "body": True,
-        "items": {"pos": True, "desc": True, "amount": True, "vat": True},
+        "items": {"pos": False, "desc": True, "amount": True, "vat": True},
         "multi_page": True,
         "cancellation": True,
         "footer": True,

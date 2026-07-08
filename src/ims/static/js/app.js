@@ -653,6 +653,9 @@ document.addEventListener("alpine:init", () => {
       const language = (this.user.locale_invoices || "en").split(/[-_]/)[0];
       return this.templates.filter((t) => {
         const features = t.features || {};
+        // legacy templates stay resolvable for existing invoices but are
+        // not offered for new ones
+        if (t.deprecated && t.id !== this.inv.template_id) return false;
         if (!(features.vat_treatments || []).includes(this.treatment)) return false;
         if (features.languages && !features.languages.includes(language)) return false;
         return true;

@@ -1,0 +1,153 @@
+"""Capability conformance: every registered template's DECLARED features
+must match what its rendering actually does. The pipeline enforces some
+flags at issue time (languages, vat_treatments, items, multi-rate); this
+suite verifies the declarations themselves are honest, so the enforcement
+never lets an invoice through that the template then renders incompletely.
+
+latex_gbrief2 is the REFERENCE template (decision 2026-07-08): it must
+support the full current feature set; regressions there fail loudest."""
+
+import importlib
+from datetime import date, datetime
+from decimal import Decimal
+
+import pytest
+from babel.dates import format_date
+
+from ims.l10n import document_string
+from ims.models import Client, Invoice, InvoiceItem, User
+from ims.plugins import INVOICE_TEMPLATES, load_builtin_plugins
+from ims.services.issuing import build_render_context, resolve_issuer_tax_ids
+
+
+def _render_source(template, ctx, monkeypatch):
+    """Render and return the SOURCE, monkeypatching the PDF step away for
+    LaTeX templates (conformance is about content, compile tests cover
+    the toolchain)."""
+    module = importlib.import_module(type(template).__module__)
+    if hasattr(module, "latex_to_pdf"):
+        monkeypatch.setattr(module, "latex_to_pdf", lambda s, resource_dir=None: b"")
+    source, _ = template.render(ctx)
+    return source
+
+
+def _context(*, treatment="standard", items=(), draft=False, cancels=None,
+             client_country="DE", client_vat=None):
+    load_builtin_plugins()
+    user = User(
+        username="a", password_hash="x", name="Max Mustermann", entity=0,
+        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
+        currency="EUR", locale_invoices="de_DE",
+        tax_number="12/345/67890", vat_id="DE123456789",
+    )
+    client = Client(
+        name="ACME Corp", entity=0, street="S", house_nr="2", zip_code="2",
+        city="H", country_id=client_country, vat_id=client_vat,
+    )
+    invoice = Invoice(
+        template_id="x", vat_treatment=treatment, number="26-00042",
+        amount=Decimal("100.00"),
+        vat_perc=None if (items or treatment in ("small_business", "exempt",
+                                                 "reverse_charge",
+                                                 "non_taxable_abroad"))
+        else Decimal("19.00"),
+        salutation="GRUSSFORMEL-MARKER,", body="RUMPF-MARKER Text.",
+        footer="FUSS-MARKER Text.", valediction="MfG", signature="Max",
+        payment_terms="ZAHLUNGSZIEL-MARKER bis 20.07.2026.",
+        date_issued=datetime(2026, 7, 8), date_service_start=date(2026, 6, 1),
+        date_service_end=date(2026, 6, 30), draft=draft,
+        items=[InvoiceItem(pos=i + 1, desc=d, amount=a, vat_perc=v)
+               for i, (d, a, v) in enumerate(items)],
+    )
+    ctx = build_render_context(
+        user, client, invoice, date(2026, 1, 1),
+        resolve_issuer_tax_ids(user, client, invoice),
+    )
+    if cancels:
+        ctx["invoice"]["cancels"] = cancels
+    return ctx
+
+
+def _templates():
+    load_builtin_plugins()
+    return sorted(INVOICE_TEMPLATES.values(), key=lambda t: t.id)
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_prose_capabilities_render(template, monkeypatch):
+    ctx = _context()
+    source = _render_source(template, ctx, monkeypatch)
+    f = template.features
+    for flag, marker in (("salutation", "GRUSSFORMEL-MARKER"),
+                         ("body", "RUMPF-MARKER"),
+                         ("footer", "FUSS-MARKER")):
+        if f.get(flag):
+            assert marker in source, f"{template.id} declares {flag} but drops it"
+    # payment terms are part of the current feature set - the reference
+    # contract expects every template to print the resolved line
+    assert "ZAHLUNGSZIEL-MARKER" in source, f"{template.id} drops payment_terms"
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_items_capability_renders(template, monkeypatch):
+    f = template.features
+    if not f.get("items"):
+        pytest.skip("template declares no item support")
+    ctx = _context(items=(("POSTEN-EINS", Decimal("50.00"), Decimal("19.00")),
+                          ("POSTEN-ZWEI", Decimal("30.00"), Decimal("7.00"))))
+    source = _render_source(template, ctx, monkeypatch)
+    assert "POSTEN-EINS" in source and "POSTEN-ZWEI" in source
+    if f.get("vat_breakdown_multi_rate"):
+        # both rates appear as distinct group labels
+        assert source.count("zzgl.") >= 2, (
+            f"{template.id} declares multi-rate breakdown but does not "
+            "render both groups")
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_cancellation_capability_renders_reference(template, monkeypatch):
+    if not template.features.get("cancellation"):
+        pytest.skip("template declares no cancellation support")
+    ctx = _context(cancels={"number": "26-00001",
+                            "date_issued": datetime(2026, 6, 1)})
+    source = _render_source(template, ctx, monkeypatch)
+    expected = document_string("doc_label.cancellation", "de").format(
+        number="26-00001",
+        date=format_date(datetime(2026, 6, 1), format="medium", locale="de_DE"),
+    )
+    assert expected in source, (
+        f"{template.id} declares cancellation support but does not print "
+        "the formatted reference label (legally required, VAT.md § 6)")
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_preview_capability_marks_drafts(template, monkeypatch):
+    if not template.features.get("preview"):
+        pytest.skip("template declares no preview support")
+    source = _render_source(template, _context(draft=True), monkeypatch)
+    assert "DRAFT" in source, (
+        f"{template.id} declares preview but a draft renders without a "
+        "visible draft marker")
+    source = _render_source(template, _context(draft=False), monkeypatch)
+    assert "DRAFT" not in source
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_declared_treatments_render_their_notices(template, monkeypatch):
+    f = template.features
+    for treatment in f.get("vat_treatments", ()):
+        kwargs = {"treatment": treatment}
+        if treatment == "reverse_charge":
+            kwargs.update(client_country="FR", client_vat="FR40303265045")
+        ctx = _context(**kwargs)
+        source = _render_source(template, ctx, monkeypatch)
+        notice = document_string(f"vat_notice.{treatment}", "de")
+        if notice:
+            # compare against the raw notice's distinctive start; escaping
+            # may alter special characters further in
+            assert notice.split()[0] in source, (
+                f"{template.id} declares {treatment} but drops its notice")
+        if treatment == "reverse_charge":
+            assert "FR40303265045" in source, (
+                f"{template.id}: reverse charge without the customer's "
+                "VAT id (required pair, § 14a)")

@@ -290,7 +290,7 @@
               <label class="form-label">Default template</label>
               <select class="form-select" x-model="form.defaults.template_id" x-effect="refdata; form.defaults.template_id; $nextTick(() => $el.value = form.defaults.template_id)">
                 <option value="">none</option>
-                <template x-for="t in refdata.invoice_templates" :key="t.id">
+                <template x-for="t in refdata.invoice_templates.filter((t) => !t.deprecated)" :key="t.id">
                   <option :value="t.id" x-text="t.name"></option>
                 </template>
               </select>
