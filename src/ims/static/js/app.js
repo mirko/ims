@@ -856,6 +856,14 @@ document.addEventListener("alpine:init", () => {
     },
 
     async saveDraft() {
+      // the template draft IS the periodic's content: edits apply to
+      // every invoice it issues from now on (already-issued ones are
+      // frozen) - say so before persisting
+      if (this.periodicName && !confirm(
+        `This draft is the template of periodic "${this.periodicName}". ` +
+        "Saving changes what ALL its future invoices will contain " +
+        "(already-issued invoices are unaffected). Save?"
+      )) return;
       this.busy = true;
       this.alert = null;
       this.errors = {};
