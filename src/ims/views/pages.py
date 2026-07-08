@@ -97,6 +97,11 @@ def invoice_detail(request):
     return ctx
 
 
+@view_config(route_name="periodics", renderer="periodics.jinja2", permission="view")
+def periodics(request):
+    return _page_context(request)
+
+
 @view_config(route_name="text_presets", renderer="text_presets.jinja2", permission="view")
 def text_presets(request):
     return _page_context(request)

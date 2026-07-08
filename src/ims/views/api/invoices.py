@@ -5,7 +5,7 @@ from pyramid.view import view_config
 from sqlalchemy import extract, func, select
 from sqlalchemy.exc import IntegrityError
 
-from ...models import Client, Invoice, InvoiceItem
+from ...models import Client, Invoice, InvoiceItem, Periodic
 from ...plugins import INVOICE_TEMPLATES, PluginError, is_available
 from ...schemas import InvoiceSchema
 from ...schemas.invoice import INVOICE_WRITABLE
@@ -29,6 +29,12 @@ def _owned_issued_invoice(request) -> Invoice | None:
             Invoice.user_id == request.identity.id,
             Invoice.draft.is_(False),
         )
+    ).scalar_one_or_none()
+
+
+def _referencing_periodic(request, invoice_id) -> Periodic | None:
+    return request.dbsession.execute(
+        select(Periodic).where(Periodic.template_id == invoice_id)
     ).scalar_one_or_none()
 
 
@@ -162,12 +168,24 @@ def list_invoices(request):
         .order_by(Invoice.date_created.desc())
     ).scalars().all()
 
+    dumped_drafts = InvoiceSchema(many=True, exclude=("final",)).dump(drafts)
+    # a draft serving as a periodic's template is protected (no manual
+    # issue/delete) - the listing says so instead of failing later
+    references = dict(request.dbsession.execute(
+        select(Periodic.template_id, Periodic.name).where(
+            Periodic.user_id == request.identity.id
+        )
+    ).all())
+    for entry in dumped_drafts:
+        if entry["id"] in references:
+            entry["periodic_name"] = references[entry["id"]]
+
     return {
         "year": year,
         "has_prev": _exists(issued_year < year),
         "has_next": _exists(issued_year > year),
         "invoices": InvoiceSchema(many=True, exclude=("final",)).dump(invoices),
-        "drafts": InvoiceSchema(many=True, exclude=("final",)).dump(drafts),
+        "drafts": dumped_drafts,
     }
 
 
@@ -176,7 +194,12 @@ def get_invoice(request):
     invoice = _owned_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
-    return InvoiceSchema().dump(invoice)
+    dumped = InvoiceSchema().dump(invoice)
+    if invoice.draft:
+        periodic = _referencing_periodic(request, invoice.id)
+        if periodic is not None:
+            dumped["periodic_name"] = periodic.name
+    return dumped
 
 
 @view_config(route_name="api.invoice_preview", renderer="json", request_method="POST", permission="edit")
@@ -245,6 +268,13 @@ def issue_draft(request):
         return json_error(request, 422, errors={"client_id": ["a client is required to issue"]})
     if not invoice.template_id:
         return json_error(request, 422, errors={"template_id": ["a template is required to issue"]})
+    periodic = _referencing_periodic(request, invoice.id)
+    if periodic is not None:
+        return json_error(
+            request, 409,
+            error=f'this draft is the template of periodic "{periodic.name}" - '
+                  "issuing would consume it (issue via the periodic instead)",
+        )
     if invoice.amount is None and not invoice.items:
         return json_error(request, 422, errors={"amount": ["an amount is required to issue"]})
     client = _owned_client(request, invoice.client_id)
@@ -301,6 +331,13 @@ def delete_invoice(request):
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
     if invoice.draft:
+        periodic = _referencing_periodic(request, invoice.id)
+        if periodic is not None:
+            return json_error(
+                request, 409,
+                error=f'this draft is the template of periodic "{periodic.name}" - '
+                      "stop the periodic first",
+            )
         # no number was claimed - drafts delete freely
         request.dbsession.delete(invoice)
         return {}

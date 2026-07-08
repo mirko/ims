@@ -3,6 +3,7 @@
 \usepackage{csquotes}
 \usepackage{textcomp}
 \usepackage[pass,a4paper]{geometry}
+\usepackage{xltabular}
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \BLOCK{if invoice.draft}
@@ -54,7 +55,7 @@
 % ---------------------------
 % Retouradresse (über dem Empfänger)
 % ---------------------------
-\RetourAdresse{\VAR{invoice.user.name_full} - \VAR{invoice.user.street} \VAR{invoice.user.house_nr} - \VAR{invoice.user.zip_code} \VAR{invoice.user.city} - \VAR{invoice.user.country.id} (\VAR{invoice.user.country.name})}
+\RetourAdresse{\VAR{invoice.user.name_full} - \VAR{invoice.user.street} \VAR{invoice.user.house_nr} - \VAR{invoice.user.country.id}-\VAR{invoice.user.zip_code} \VAR{invoice.user.city}}
 
 % ---------------------------
 % Kontoverbindung (Zeilen A-F)
@@ -69,7 +70,7 @@
 \BankZeileD{\ZeilenLabel{\textbf{\VAR{invoice.labels.bic}}} \VAR{invoice.user.bic}}
 \BLOCK{endif}
 
-\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.number}}
+\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.labels.invoice_number_short}: \VAR{invoice.number}}
 \Datum{\VAR{invoice.date_issued}}
 
 \Anrede{\VAR{invoice.salutation}}
@@ -77,11 +78,10 @@
 
 \Adresse{\VAR{invoice.client.name_full} \\
     \VAR{invoice.client.street} \VAR{invoice.client.house_nr} \\
-    \VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
-    \VAR{invoice.client.country.id} - \VAR{invoice.client.country.name}
-    \BLOCK{if invoice.tax_ids|length == 2} \\
-    \\
-    VAT-ID: \VAR{invoice.tax_ids[1].value}
+    \VAR{invoice.client.country.id}-\VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
+    \VAR{invoice.client.country.name|upper}
+    \BLOCK{if invoice.customer_tax_id}
+    VAT-ID: \VAR{invoice.customer_tax_id}
     \BLOCK{endif}
     }
 
@@ -91,15 +91,16 @@
 \VAR{invoice.body}
 ~\\
 \begin{flushright}
-\begin{tabular}{l r c r}
+\begin{xltabular}[r]{\linewidth}{lrr}
 \BLOCK{if invoice.line_items and not invoice.no_vat}
 \BLOCK{for group in invoice.vat_groups}
 \hline
 \BLOCK{for item in group.lines}
-\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
+%\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
 \hline
-\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
+\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} \\
 \hline
 \BLOCK{if invoice.vat_groups|length > 1}
 ~\\
@@ -110,24 +111,24 @@
 \BLOCK{if invoice.line_items and invoice.no_vat}
 \hline
 \BLOCK{for item in invoice.line_items}
-\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
+\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and not invoice.no_vat}
 \hline
- & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{invoice.vat_excl_hint})} \\
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} \\
 \hline
-\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} & \\
+\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} \\
 \hline
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and invoice.no_vat}
 \hline
- & \VAR{invoice.amount} & \VAR{invoice.user.currency} & \\
+ & \VAR{invoice.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endif}
 \hline
-\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \VAR{invoice.user.currency} & \\
+\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \textbf{\VAR{invoice.user.currency}} \\
 \hline
-\end{tabular}
+\end{xltabular}
 \end{flushright}
 
 ~\\

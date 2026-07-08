@@ -19,9 +19,12 @@
         <a class="list-group-item list-group-item-action" :href="'/invoices/new?draft=' + d.id">
           <span class="record-name text-truncate">
             <span class="badge text-bg-secondary me-2">draft</span>
+            <span class="badge text-bg-info me-2" x-show="d.periodic_name"
+                  x-text="'periodic: ' + d.periodic_name"></span>
             <span x-text="draftSlug(d)"></span>
           </span>
           <button type="button" class="btn btn-sm btn-outline-danger"
+                  x-show="!d.periodic_name"
                   @click.prevent.stop="removeDraft(d)">delete</button>
         </a>
       </template>

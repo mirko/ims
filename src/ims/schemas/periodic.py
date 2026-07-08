@@ -1,4 +1,4 @@
-from marshmallow import Schema, fields
+from marshmallow import Schema, fields, validate
 
 from .invoice import InvoiceSchema
 
@@ -6,11 +6,18 @@ from .invoice import InvoiceSchema
 class PeriodicSchema(Schema):
     id = fields.Integer(dump_only=True)
     user_id = fields.Integer(dump_only=True)
-    name = fields.String(dump_only=True)
-    interval = fields.Integer(dump_only=True)
-    date_first = fields.Date(dump_only=True)
     times_issued = fields.Integer(dump_only=True)
-    pre_post = fields.Boolean(dump_only=True)
+
+    name = fields.String(required=True, validate=validate.Length(min=1, max=128))
+    # the template DRAFT (ownership and draft-ness checked in the view)
+    template_id = fields.Integer(required=True, validate=validate.Range(min=1))
+    # billing interval in months
+    interval = fields.Integer(
+        required=True, validate=validate.Range(min=1, max=36)
+    )
+    date_first = fields.Date(required=True)
+    # False = invoice BEFORE the service period, True = after it
+    pre_post = fields.Boolean(load_default=False)
 
     date_issue = fields.Date(dump_only=True)
     date_last = fields.Date(dump_only=True)
@@ -18,3 +25,10 @@ class PeriodicSchema(Schema):
     date_service_end = fields.Date(dump_only=True)
 
     template = fields.Nested(InvoiceSchema(exclude=("final",)), dump_only=True)
+
+
+# name is always editable; the schedule (and the template reference)
+# freezes once invoices were issued - service periods derive from the
+# anchor, editing it would silently shift already-billed periods
+PERIODIC_WRITABLE = ("name", "template_id", "interval", "date_first", "pre_post")
+PERIODIC_FROZEN_AFTER_ISSUE = ("template_id", "interval", "date_first", "pre_post")
