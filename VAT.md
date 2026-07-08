@@ -214,11 +214,12 @@ an invoice a template cannot render correctly is rejected (422 on
 Cancellations copy `vat_treatment` from the original and re-run the full
 validation at issue time (so e.g. removing a client's VAT ID after a
 reverse-charge invoice makes the *cancellation* fail with 422 - fix the
-client first). They do NOT copy body/footer prose (2026-07-08): the
-rendered reference to the original invoice imports its supply
-description per § 31 Abs. 5 UStDV, and copied footer prose requesting
-payment was misleading. Items, service period, salutation/valediction/
-signature and the treatment notice are kept. Periodic issuance copies
+client first). They do NOT copy prose (2026-07-08): the rendered
+reference to the original invoice imports its supply description per
+§ 31 Abs. 5 UStDV, copied footer prose requesting payment was
+misleading, and salutation/valediction read oddly on a purely
+informative document. Items, service period, signature and the
+treatment notice are kept. Periodic issuance copies
 the treatment from the template invoice and validates likewise.
 
 ---

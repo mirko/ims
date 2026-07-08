@@ -516,6 +516,8 @@ def test_cancellation_references_original_and_drops_prose(testapp, client_payloa
     ).json
     assert cancellation["body"] is None
     assert cancellation["footer"] is None
+    assert cancellation["salutation"] is None
+    assert cancellation["valediction"] is None
 
     text = b64decode(
         testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
