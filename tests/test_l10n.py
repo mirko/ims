@@ -43,3 +43,12 @@ def test_regional_variant_falls_back_to_language():
 def test_missing_key_yields_default():
     assert l10n.document_string("vat_notice.standard", "de") == ""
     assert l10n.document_string("no_such_key", "de", default="x") == "x"
+
+def test_invoice_number_labels_present():
+    """Full and abbreviated invoice-number labels ship for both languages
+    (the abbreviation is free wording - § 14 Abs. 4 Nr. 4 mandates the
+    number, not any caption)."""
+    for lang in ("de", "en"):
+        assert l10n.document_string("doc_label.invoice_number", lang)
+        assert l10n.document_string("doc_label.invoice_number_short", lang)
+    assert l10n.document_string("doc_label.invoice_number_short", "de") == "R-Nr."

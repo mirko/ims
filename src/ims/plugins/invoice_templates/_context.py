@@ -124,7 +124,8 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     inv["labels"] = {
         key: escape(l10n.document_string(f"doc_label.{key}", loc))
         for key in ("invoice", "cancellation", "date", "total",
-                    "service_period", "bank", "iban", "bic")
+                    "service_period", "bank", "iban", "bic",
+                    "invoice_number", "invoice_number_short")
     }
 
     # Zahlungsziel, structured: templates compose label and date

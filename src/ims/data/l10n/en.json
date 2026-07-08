@@ -1,9 +1,9 @@
 {
   "tax_id_label.tax_number": "Tax number",
-  "tax_id_label.vat_id": "VAT ID",
+  "tax_id_label.vat_id": "VAT-ID",
   "tax_id_label.ku_id": "Small business ID (KU-IdNr.)",
-  "tax_id_label.supplier_vat_id": "Supplier VAT ID",
-  "tax_id_label.customer_vat_id": "Customer VAT ID",
+  "tax_id_label.supplier_vat_id": "Issuer VAT-ID",
+  "tax_id_label.customer_vat_id": "Customer VAT-ID",
   "vat_notice.small_business": "No VAT charged pursuant to the small business scheme (§ 19 UStG).",
   "vat_notice.exempt": "This supply is exempt from VAT.",
   "vat_notice.reverse_charge": "Reverse charge: VAT to be accounted for by the recipient (Art. 196 of the EU VAT Directive).",
@@ -22,11 +22,13 @@
     "Dear Mr. ::client_name::,",
     "Dear Mrs. ::client_name::,"
   ],
-  "prose_default.body": "I hereby allow myself to charge for the following services:",
-  "prose_default.footer": "Please wire the total amount to the bank account stated below.",
+  "prose_default.body": "The following posts are herewith being invoiced:",
+  "prose_default.footer": "",
   "prose_default.valediction": "Best regards",
   "prose_default.signature": "::user_name-full::",
   "prose_default.payment_terms": "Payment due by ::date_due::.",
   "vat_notice.non_taxable_abroad": "Not subject to German VAT (place of supply: the recipient's location).",
-  "prose_default.payment_terms_no_due": "Please transfer the total amount to the stated bank account."
+  "prose_default.payment_terms_no_due": "Please transfer the total amount to the stated bank account.",
+  "doc_label.invoice_number": "Invoice number",
+  "doc_label.invoice_number_short": "Inv. no."
 }
