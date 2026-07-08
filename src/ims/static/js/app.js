@@ -324,6 +324,7 @@ document.addEventListener("alpine:init", () => {
     inv: null,
     user: null,
     error: null,
+    errors: {},
     busy: false,
     clearDate: new Date().toISOString().slice(0, 10),
     money,
@@ -387,10 +388,13 @@ document.addEventListener("alpine:init", () => {
     async _do(action) {
       this.busy = true;
       this.error = null;
+      this.errors = {};
       try {
         await action();
       } catch (err) {
-        this.error = parseError(err).message;
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
