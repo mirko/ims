@@ -35,7 +35,7 @@ class SimpleText:
         "vat_breakdown_multi_rate": True,
         "salutation": True,
         "body": True,
-        "items": {"pos": True, "desc": True, "amount": True, "vat": True},
+        "items": {"pos": False, "desc": True, "amount": True, "vat": True},
         "multi_page": True,
         "cancellation": True,
         "footer": True,

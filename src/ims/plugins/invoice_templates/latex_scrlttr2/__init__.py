@@ -54,7 +54,7 @@ class LatexScrlttr2:
         "languages": sorted(LATEX_BABEL_LANGUAGES),
         "salutation": True,
         "body": True,
-        "items": {"pos": True, "desc": True, "amount": True, "vat": True},
+        "items": {"pos": False, "desc": True, "amount": True, "vat": True},
         "multi_page": True,
         "cancellation": True,
         "footer": True,

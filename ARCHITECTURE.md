@@ -439,9 +439,16 @@ semantics.
 ### Built-in template inventory
 
 - `latex_gbrief` - PDF, the gen1-era German letter (local SEPA-extended
-  fork of g-brief 4.0.2); languages de/en (class text sets).
+  fork of g-brief 4.0.2); languages de/en. **LEGACY** (2026-07-08):
+  superseded by latex_gbrief2, hidden for new invoices (`deprecated`
+  flag), kept registered so existing invoices resolve their template.
 - `latex_gbrief2` - PDF, customized g-brief2 class with letterhead
-  columns (sender/contact/bank); languages de/en.
+  columns (sender/contact/bank); languages de/en. **THE REFERENCE
+  TEMPLATE** (2026-07-08): must always support the full current feature
+  set; new invoice-facing functionality is not done until this template
+  renders it. Enforced by tests/test_template_conformance.py, which
+  also checks every template's declared features against its actual
+  rendering.
 - `latex_scrlttr2` - PDF, KOMA-Script scrlttr2 (DIN 5008): configures
   the maintained class instead of forking it; bank details in the
   first-page footer, contact fields as komavars; languages bounded only
