@@ -254,7 +254,9 @@
             {# disabled buttons swallow pointer events (Bootstrap sets
                pointer-events: none), so the explanatory tooltip lives on
                a wrapper span #}
-            <span :title="periodicName
+            {# d-grid on the wrapper so the button stretches exactly
+               like its siblings in the surrounding d-grid #}
+            <span class="d-grid" :title="periodicName
                     ? 'This draft is the template of periodic \u201c' + periodicName
                       + '\u201d - it is issued via its schedule, not manually.'
                     : ''">
