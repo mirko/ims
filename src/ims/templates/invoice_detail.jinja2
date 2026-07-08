@@ -72,20 +72,31 @@
             <dt class="col-6">Template</dt><dd class="col-6" x-text="inv.template ? inv.template.name : inv.template_id"></dd>
           </dl>
 
-          <div class="card">
+          {# cancellations track a REFUND instead of a payment; nothing can
+             be refunded while the original invoice is unpaid - the whole
+             box disables then, the tooltip explains #}
+          <div class="card" :title="refundBlocked
+                  ? 'The original invoice ' + inv.cancels.number + ' is not marked as paid - there is nothing to refund yet.'
+                  : ''">
             <div class="card-body">
               <template x-if="!inv.date_cleared">
                 <div>
-                  <label class="form-label" for="clear_date">Mark as paid on</label>
+                  <label class="form-label" for="clear_date"
+                         x-text="inv.cancels ? 'Mark as refunded on' : 'Mark as paid on'"></label>
                   <div class="input-group">
-                    <input class="form-control" type="date" id="clear_date" x-model="clearDate" :min="isoDay(inv.date_issued)">
-                    <button class="btn btn-success" :disabled="busy" @click="markPaid()">Paid</button>
+                    <input class="form-control" type="date" id="clear_date" x-model="clearDate"
+                           :min="isoDay(inv.date_issued)" :disabled="refundBlocked">
+                    <button class="btn btn-success" :disabled="busy || refundBlocked"
+                            @click="markPaid()" x-text="inv.cancels ? 'Refunded' : 'Paid'"></button>
                   </div>
                 </div>
               </template>
               <template x-if="inv.date_cleared">
                 <div class="d-flex justify-content-between align-items-center">
-                  <span class="text-success">Paid on <span x-text="fmtDate(inv.date_cleared)"></span></span>
+                  <span class="text-success">
+                    <span x-text="inv.cancels ? 'Refunded on' : 'Paid on'"></span>
+                    <span x-text="fmtDate(inv.date_cleared)"></span>
+                  </span>
                   <button class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="unmarkPaid()">Undo</button>
                 </div>
               </template>
