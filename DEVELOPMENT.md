@@ -171,8 +171,13 @@ re-learns them:
   (`date_cleared IS NULL AND date_due < today`, due dates stored per
   invoice, NULL = no due date = never overdue). The list already badges
   overdue; a dedicated filter view is the next step.
-- **Periodic invoices**: view + issue only (as gen1); no create/edit UI,
-  items unsupported. Periodics are seeded via the database.
+- **Periodic invoices - management UI DONE (2026-07)**: top-level page
+  with create/edit/stop; a periodic references a template DRAFT (edited
+  via the normal invoice form; placeholders re-resolve per issue).
+  Referenced drafts are protected from manual issue/delete. Decisions:
+  stopping = deleting (no pause flag); schedule/template freeze once
+  invoices were issued; ITEMS remain unsupported (rejected at periodic
+  creation, guarded at issue).
 - **Gross aggregation**: dashboard/summary figures are net sums and
   labeled "(net)"; true gross aggregation needs a stored gross/vat
   column or an items join - decide when the need is real.

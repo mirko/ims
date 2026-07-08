@@ -251,7 +251,12 @@
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()">Preview</button>
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
                     x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
-            <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Issue invoice</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="save()"
+                    x-show="!periodicName">Issue invoice</button>
+            <span class="form-text align-self-center" x-show="periodicName">
+              Template of periodic "<span x-text="periodicName"></span>" -
+              issues via its <a href="{{ request.route_url('periodics') }}">schedule</a>.
+            </span>
           </div>
         </div>
       </div>

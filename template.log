@@ -1,0 +1,118 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2025/dev/Debian) (preloaded format=pdflatex 2026.7.5)  8 JUL 2026 00:49
+entering extended mode
+ restricted \write18 enabled.
+ %&-line parsing enabled.
+**./src/ims/plugins/invoice_templates/latex_gbrief2/template.tex
+(./src/ims/plugins/invoice_templates/latex_gbrief2/template.tex
+LaTeX2e <2024-11-01> patch level 2
+L3 programming layer <2025-01-18>
+! Undefined control sequence.
+<argument> a4paper,11pt,\VAR 
+                             {invoice.latex_language}
+l.2 \usepackage
+               [utf8]{inputenc}
+? 
+! Undefined control sequence.
+<argument> a4paper,11pt,\VAR 
+                             {invoice.latex_language}
+l.2 \usepackage
+               [utf8]{inputenc}
+? 
+(/usr/share/texlive/texmf-dist/tex/latex/g-brief/g-brief2.cls
+Document Class: g-brief2 2008/07/15 v4.0.2 g-brief2 class
+(/usr/share/texlive/texmf-dist/tex/latex/base/ifthen.sty
+Package: ifthen 2024/03/16 v1.1e Standard LaTeX ifthen package (DPC)
+)
+\VorschubH=\dimen141
+\VorschubV=\dimen142
+
+(/usr/share/texlive/texmf-dist/tex/latex/base/letter.cls
+Document Class: letter 2024/08/12 v1.3c Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size11.clo
+File: size11.clo 2024/06/29 v1.4n Standard LaTeX file (size option)
+)
+\longindentation=\dimen143
+\indentedwidth=\dimen144
+\labelcount=\count196
+)
+(/usr/share/texlive/texmf-dist/tex/generic/babel/babel.sty
+Package: babel 2025/02/14 v25.4 The multilingual framework for pdfLaTeX, LuaLaT
+eX and XeLaTeX
+\babel@savecnt=\count197
+\U@D=\dimen145
+\l@unhyphenated=\language8
+
+(/usr/share/texlive/texmf-dist/tex/generic/babel/txtbabel.def)
+\bbl@readstream=\read2
+\bbl@dirlevel=\count198
+
+
+! LaTeX Error: Missing \begin{document}.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+                                                  
+l.4076   \fi}
+             
+? 
+! Missing $ inserted.
+<inserted text> 
+                $
+l.4076   \fi}
+             
+? 
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <10.95> on input line 4076.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <8> on input line 4076.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <6> on input line 4076.
+! Extra }, or forgotten $.
+<argument> \VAR {invoice.latex_language}
+                                        
+l.4076   \fi}
+             
+? 
+! Undefined control sequence.
+\bbl@vforeach ...cmd ##1{#2}\bbl@fornext #1,\@nil 
+                                                  ,
+l.4076   \fi}
+             
+? 
+(/usr/share/texlive/texmf-dist/tex/generic/babel-german/ngerman.ldf
+Language: ngerman 2024/12/10 v2.15 German support for babel (post-1996 orthogra
+phy)
+
+(/usr/share/texlive/texmf-dist/tex/generic/babel-german/ngermanb.ldf
+Language: ngermanb 2024/12/10 v2.15 German support for babel (post-1996 orthogr
+aphy)
+Package babel Info: Making " an active character on input line 122.
+)))
+(/usr/share/texlive/texmf-dist/tex/generic/babel/locale/de/babel-ngerman.tex
+Package babel Info: Importing font and identification data for ngerman
+(babel)             from babel-de.ini. Reported on input line 11.
+)
+! Missing $ inserted.
+<inserted text> 
+                $
+l.445 
+      
+? 
+! Emergency stop.
+<inserted text> 
+                $
+l.445 
+      
+End of file on the terminal!
+
+ 
+Here is how much of TeX's memory you used:
+ 1515 strings out of 475125
+ 25429 string characters out of 5764131
+ 425573 words of memory out of 5000000
+ 24584 multiletter control sequences out of 15000+600000
+ 561576 words of font info for 45 fonts, out of 8000000 for 9000
+ 14 hyphenation exceptions out of 8191
+ 57i,3n,66p,273b,393s stack positions out of 10000i,1000n,20000p,200000b,200000s
+!  ==> Fatal error occurred, no output PDF file produced!

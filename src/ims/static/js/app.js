@@ -429,6 +429,7 @@ document.addEventListener("alpine:init", () => {
   /* ------------------------------------------------------- invoice form */
   Alpine.data("invoiceFormPage", (fromId, draftId) => ({
     draftId, // editing an existing draft when set
+    periodicName: null, // set when the draft is a periodic's template
     user: IMSUser(),
     clients: [],
     templates: [],
@@ -514,6 +515,7 @@ document.addEventListener("alpine:init", () => {
           });
           this.treatment = src.vat_treatment || "standard";
           this.dueEnabled = !!src.date_due;
+          this.periodicName = src.periodic_name || null;
         } catch (err) {
           this.alert = parseError(err).message;
         }
@@ -1077,6 +1079,123 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ----------------------------------------------------------- settings */
+  /* ---------------------------------------------------------- periodics */
+  Alpine.data("periodicsPage", () => ({
+    periodics: [],
+    drafts: [],
+    editing: null,
+    loaded: false,
+    errors: {},
+    alert: null,
+    busy: false,
+    money,
+    fmtDate,
+
+    async init() {
+      await this.load();
+    },
+
+    async load() {
+      try {
+        const [periodics, listing] = await Promise.all([
+          api("/api/periodics"), api("/api/invoices"),
+        ]);
+        this.periodics = periodics;
+        this.drafts = listing.drafts || [];
+        this.loaded = true;
+      } catch (err) {
+        this.alert = parseError(err).message;
+      }
+    },
+
+    draftSlug(d) {
+      const parts = [fmtDate(d.date_created)];
+      if (d.client) parts.push(d.client.name_full);
+      if (d.amount) parts.push(money(d.amount));
+      return parts.join(" \u00b7 ");
+    },
+
+    /* drafts not claimed by ANOTHER periodic (own template stays offered);
+     * items-carrying drafts are rejected server-side, filter them here too */
+    get selectableDrafts() {
+      const takenBy = {};
+      for (const p of this.periodics) takenBy[p.template.id] = p.id;
+      return this.drafts.filter((d) =>
+        (!d.items || !d.items.length)
+        && (takenBy[d.id] === undefined || takenBy[d.id] === (this.editing && this.editing.id))
+      );
+    },
+
+    get frozen() {
+      return !!(this.editing && this.editing.times_issued);
+    },
+
+    startNew() {
+      this.errors = {};
+      this.editing = {
+        id: null, name: "", template_id: "", interval: 1,
+        date_first: new Date().toISOString().slice(0, 10),
+        pre_post: "false", times_issued: 0,
+      };
+    },
+
+    edit(p) {
+      this.errors = {};
+      this.editing = {
+        id: p.id, name: p.name, template_id: p.template.id,
+        interval: p.interval, date_first: isoDay(p.date_first),
+        pre_post: String(p.pre_post), times_issued: p.times_issued,
+      };
+    },
+
+    cancelEdit() {
+      this.editing = null;
+      this.errors = {};
+    },
+
+    async save() {
+      this.busy = true;
+      this.errors = {};
+      this.alert = null;
+      const body = {
+        name: this.editing.name,
+        template_id: this.editing.template_id,
+        interval: this.editing.interval,
+        date_first: this.editing.date_first,
+        pre_post: this.editing.pre_post === "true",
+      };
+      try {
+        if (this.editing.id) {
+          await api("/api/periodics/" + this.editing.id, { method: "PUT", body });
+        } else {
+          await api("/api/periodics", { method: "POST", body });
+        }
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async remove() {
+      if (!confirm("Stop and delete this periodic? Issued invoices remain; the template draft becomes an ordinary draft again.")) return;
+      this.busy = true;
+      try {
+        await api("/api/periodics/" + this.editing.id, { method: "DELETE" });
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        this.alert = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+  }));
+
   /* ------------------------------------------------------- text presets */
   Alpine.data("textPresetsPage", () => ({
     presets: [],

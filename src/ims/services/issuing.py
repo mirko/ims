@@ -532,6 +532,7 @@ def make_from_periodic(periodic) -> Invoice:
         body=template_invoice.body,
         footer=template_invoice.footer,
         valediction=template_invoice.valediction,
+        payment_terms=template_invoice.payment_terms,
         signature=template_invoice.signature,
         date_issued=utcnow(),
         date_service_start=periodic.date_service_start,
