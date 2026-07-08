@@ -1,6 +1,6 @@
 import re
 from base64 import b64decode
-from datetime import date
+from datetime import date, timedelta
 
 from .conftest import api_headers, invoice_payload, login
 
@@ -306,3 +306,45 @@ def test_item_order_is_the_submitted_order(testapp, client_payload):
     # the rendered document lists them in exactly that order
     text = b64decode(created["final"]).decode()
     assert text.index("zweite") < text.index("erste") < text.index("dritte")
+
+
+def test_refund_rules(testapp, client_payload):
+    """Same-day clearing must pass (midnight-vs-utcnow bug pinned), and a
+    cancellation is refundable only from the day the original was paid."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    today = date.today().isoformat()
+
+    created = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
+    ).json
+
+    # original unpaid -> refund rejected with a FIELD error
+    res = testapp.patch_json(
+        f"/api/invoices/{cancellation['id']}", {"date_cleared": today},
+        headers=api_headers(token), status=422,
+    ).json
+    assert "date_cleared" in res["errors"]
+    assert created["number"] in res["errors"]["date_cleared"][0]
+
+    # pay the original today -> refunding the SAME day is legal (the
+    # cancellation's date_issued carries a clock time; day comparison)
+    testapp.patch_json(
+        f"/api/invoices/{created['id']}", {"date_cleared": today},
+        headers=api_headers(token), status=200,
+    )
+    refunded = testapp.patch_json(
+        f"/api/invoices/{cancellation['id']}", {"date_cleared": today},
+        headers=api_headers(token), status=200,
+    ).json
+    assert refunded["date_cleared"].startswith(today)
+
+    # but never BEFORE the original's payment day
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    testapp.patch_json(
+        f"/api/invoices/{cancellation['id']}", {"date_cleared": yesterday},
+        headers=api_headers(token), status=422,
+    )

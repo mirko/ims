@@ -89,6 +89,7 @@
                     <button class="btn btn-success" :disabled="busy || refundBlocked"
                             @click="markPaid()" x-text="inv.cancels ? 'Refunded' : 'Paid'"></button>
                   </div>
+                  <div class="field-error" x-text="(errors.date_cleared || []).join(', ')"></div>
                 </div>
               </template>
               <template x-if="inv.date_cleared">

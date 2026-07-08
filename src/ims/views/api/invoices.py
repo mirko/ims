@@ -315,11 +315,31 @@ def patch_invoice(request):
     except ValidationError as err:
         return validation_error(request, err)
     cleared = naive_utc(data.get("date_cleared"))
-    if cleared is not None and cleared < invoice.date_issued:
+    # DAY granularity on purpose: the picker submits midnight while a
+    # cancellation's date_issued carries a clock time (utcnow at
+    # creation) - datetime comparison rejected same-day clearing
+    if cleared is not None and cleared.date() < invoice.date_issued.date():
         return json_error(
             request,
             422,
             errors={"date_cleared": ["Invoice can't be cleared before it has been issued"]},
+        )
+    if (
+        cleared is not None
+        and invoice.cancels is not None
+        and (
+            invoice.cancels.date_cleared is None
+            or cleared.date() < invoice.cancels.date_cleared.date()
+        )
+    ):
+        # a refund cannot precede the payment it returns (same day is fine)
+        return json_error(
+            request,
+            422,
+            errors={"date_cleared": [
+                f"Refund requires the original invoice {invoice.cancels.number} "
+                "to be marked as paid first, and cannot be dated before that payment"
+            ]},
         )
     invoice.date_cleared = cleared
     return InvoiceSchema().dump(invoice)
