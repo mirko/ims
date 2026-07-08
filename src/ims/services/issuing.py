@@ -231,7 +231,10 @@ def build_render_context(
                 }
                 for item in invoice.items
             ],
-            "cancels": {"number": invoice.cancels.number} if invoice.cancels_id and invoice.cancels else None,
+            "cancels": {
+                "number": invoice.cancels.number,
+                "date_issued": invoice.cancels.date_issued,
+            } if invoice.cancels_id and invoice.cancels else None,
             "user": user_ctx,
             "client": _party_context(client),
         }
@@ -493,8 +496,10 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         vat_perc=invoice.vat_perc,
         vat_treatment=invoice.vat_treatment,
         salutation=invoice.salutation,
-        body=invoice.body,
-        footer=invoice.footer,
+        # body/footer deliberately NOT copied (decision 2026-07-08): the
+        # printed reference to the original invoice imports its supply
+        # description (§ 31 Abs. 5 UStDV); copied payment-requesting
+        # footer prose was misleading on a document that requests none
         valediction=invoice.valediction,
         signature=invoice.signature,
         date_issued=utcnow(),

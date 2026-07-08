@@ -490,3 +490,42 @@ def test_non_taxable_abroad_for_small_business_issuer(testapp, client_payload):
     assert document_string("vat_notice.non_taxable_abroad", "de") in text
     assert document_string("vat_notice.small_business", "de") not in text
     assert f"{document_string('tax_id_label.tax_number', 'de')}: 12/345/67890" in text
+
+
+def test_cancellation_references_original_and_drops_prose(testapp, client_payload):
+    """The rendered cancellation carries the reference to the original
+    invoice (number + its date; § 31 Abs. 5 UStDV lets that reference
+    import the original's supply description) and does NOT copy body or
+    footer - a cancellation requests no payment and describes nothing
+    beyond what the reference imports."""
+    from babel.dates import format_date
+    from datetime import datetime
+
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, body="Tätigkeit: Beratung im Juni.",
+                        footer="Bitte überweisen Sie den Gesamtbetrag."),
+        headers=api_headers(token), status=201,
+    ).json
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
+    ).json
+    assert cancellation["body"] is None
+    assert cancellation["footer"] is None
+
+    text = b64decode(
+        testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
+    ).decode()
+    expected = document_string("cancellation_reference", "de").format(
+        number=created["number"],
+        date=format_date(
+            datetime.fromisoformat(created["date_issued"]), format="medium", locale="de_DE"
+        ),
+    )
+    assert expected in text
+    assert "Tätigkeit: Beratung im Juni." not in text
+    assert "Bitte überweisen Sie den Gesamtbetrag." not in text

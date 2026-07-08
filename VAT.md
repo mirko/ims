@@ -45,6 +45,12 @@ Terminology, because it is chronically confused:
 
 ---
 
+- **§ 31 Abs. 5 UStDV** - a correcting document that specifically and
+  unambiguously references the original invoice need only carry the
+  changed information - the legal basis for terse cancellations (the
+  printed reference imports the original's supply description).
+  <https://www.gesetze-im-internet.de/ustdv_1980/__31.html>
+  (verified 2026-07-08)
 - **§ 3a UStG** - place of supply for services: B2B at the recipient's
   seat (Abs. 2), third-country B2C catalog services at the recipient
   (Abs. 4) - the legal basis of `non_taxable_abroad`.
@@ -208,8 +214,12 @@ an invoice a template cannot render correctly is rejected (422 on
 Cancellations copy `vat_treatment` from the original and re-run the full
 validation at issue time (so e.g. removing a client's VAT ID after a
 reverse-charge invoice makes the *cancellation* fail with 422 - fix the
-client first). Periodic issuance copies the treatment from the template
-invoice and validates likewise.
+client first). They do NOT copy body/footer prose (2026-07-08): the
+rendered reference to the original invoice imports its supply
+description per § 31 Abs. 5 UStDV, and copied footer prose requesting
+payment was misleading. Items, service period, salutation/valediction/
+signature and the treatment notice are kept. Periodic issuance copies
+the treatment from the template invoice and validates likewise.
 
 ---
 
@@ -326,6 +336,11 @@ declares a treatment in `features.vat_treatments` **must print**:
 
 - `invoice.vat_notice` (string, possibly empty) - the mandatory
   treatment notice.
+- `invoice.cancellation_reference` (string or None) - set on
+  cancellations: the localized reference to the original invoice
+  ("Storno zu Rechnung {number} vom {date}."). A template MUST print
+  it: it is what lets the cancellation omit the original's prose
+  (§ 31 Abs. 5 UStDV) - cancellations no longer copy body/footer.
 - `invoice.tax_ids` - list of `{kind, label, value}`. This is the
   pipeline's **resolved selection** (§ 3.2), not the set of configured
   identifiers: exactly one entry, or the supplier/customer pair for

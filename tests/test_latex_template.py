@@ -111,7 +111,9 @@ def test_gbrief_cancellation_subject(render_context, monkeypatch):
     import ims.plugins.invoice_templates.latex_gbrief as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
-    render_context["invoice"]["cancels"] = {"number": "26-00001"}
+    render_context["invoice"]["cancels"] = {
+        "number": "26-00001", "date_issued": datetime(2026, 6, 1),
+    }
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
     assert document_string("doc_label.cancellation", "de") in source
 

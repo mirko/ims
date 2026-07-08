@@ -136,6 +136,20 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     # locale) and escaped centrally. The identifiers stay structured
     # ({kind, label, value}) so templates control formatting and placement
     # rather than receiving pre-baked lines.
+    # cancellations MUST reference the original (legally load-bearing:
+    # § 31 Abs. 5 UStDV lets the reference import the original's content)
+    if inv.get("cancels"):
+        inv["cancellation_reference"] = escape(
+            l10n.document_string("cancellation_reference", loc).format(
+                number=inv["cancels"]["number"],
+                date=format_date(
+                    inv["cancels"]["date_issued"], format="medium", locale=loc
+                ),
+            )
+        )
+    else:
+        inv["cancellation_reference"] = None
+
     inv["vat_notice"] = escape(
         l10n.document_string(f"vat_notice.{inv['vat_treatment']}", loc)
     )
