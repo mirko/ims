@@ -30,5 +30,6 @@
   "vat_notice.non_taxable_abroad": "Die Leistung ist im Inland nicht steuerbar (Leistungsort: Sitz des Leistungsempfängers).",
   "prose_default.payment_terms_no_due": "Bitte überweisen Sie den Gesamtbetrag auf die genannte Kontoverbindung.",
   "doc_label.invoice_number": "Rechnungsnummer",
-  "doc_label.invoice_number_short": "R-Nr."
+  "doc_label.invoice_number_short": "R-Nr.",
+  "cancellation_reference": "Storno zu Rechnung {number} vom {date}."
 }
