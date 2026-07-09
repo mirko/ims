@@ -894,39 +894,40 @@ document.addEventListener("alpine:init", () => {
       return this.itemPresets.filter((p) => this.presetMatchesType(p));
     },
     addItemFromPreset(event) {
-      const id = parseInt(event.target.value);
+      // option values are "presetId:rowIndex" - each row is a SINGULAR
+      // entry in the picker and inserts exactly one item
+      const [id, idx] = String(event.target.value).split(":").map(Number);
       event.target.value = ""; // a picker, not a value holder
       const p = this.itemPresets.find((x) => x.id === id);
-      if (!p) return;
+      const row = p && (p.items || [])[idx];
+      if (!row) return;
       // type-level default: the preset that OPENS the item table decides
       // the initial quantities mode; afterwards the checkbox is the user's
       if (!this.inv.items.length && p.quantities) {
         this.quantitiesEnabled = true;
       }
-      for (const row of p.items || []) {
-        // VAT rate: row prefill if the treatment carries VAT (else none);
-        // a rate the current scheme does not offer (jurisdiction changed
-        // after the preset was saved) falls back to the scheme default
-        const presetRate = row.vat_perc ? String(parseFloat(row.vat_perc)) : "";
-        const rate = this.withVat
-          ? (this.vats.includes(presetRate) ? presetRate : this.vats[0] || "")
-          : "";
-        // amount: convert the preset's meaning (net/gross, one flag for
-        // all rows) into the form's entry mode, using the row's rate
-        let amount = row.amount ? String(parseFloat(row.amount)) : "";
-        if (amount && this.withVat && rate && p.gross !== this.vatIncl) {
-          const factor = 1 + this.parseAmount(rate) / 100;
-          amount = (p.gross ? parseFloat(amount) / factor
-                            : parseFloat(amount) * factor).toFixed(2);
-        }
-        this.inv.items.push({
-          _uid: ++this._itemUid,
-          desc: row.desc || "",
-          amount,
-          quantity: this.quantitiesEnabled ? "1" : "",
-          vat_perc: rate,
-        });
+      // VAT rate: row prefill if the treatment carries VAT (else none);
+      // a rate the current scheme does not offer (jurisdiction changed
+      // after the preset was saved) falls back to the scheme default
+      const presetRate = row.vat_perc ? String(parseFloat(row.vat_perc)) : "";
+      const rate = this.withVat
+        ? (this.vats.includes(presetRate) ? presetRate : this.vats[0] || "")
+        : "";
+      // amount: convert the preset's meaning (net/gross, one flag for
+      // all rows) into the form's entry mode, using the row's rate
+      let amount = row.amount ? String(parseFloat(row.amount)) : "";
+      if (amount && this.withVat && rate && p.gross !== this.vatIncl) {
+        const factor = 1 + this.parseAmount(rate) / 100;
+        amount = (p.gross ? parseFloat(amount) / factor
+                          : parseFloat(amount) * factor).toFixed(2);
       }
+      this.inv.items.push({
+        _uid: ++this._itemUid,
+        desc: row.desc || "",
+        amount,
+        quantity: this.quantitiesEnabled ? "1" : "",
+        vat_perc: rate,
+      });
       // propose the preset's captions when the invoice has none yet
       const theirs = this._headersValue(p.headers);
       if (Object.keys(theirs).length &&
