@@ -215,6 +215,9 @@ def build_render_context(
             "vat_abs": invoice.vat_abs,
             "no_vat": invoice.no_vat,
             "with_quantities": invoice.with_quantities,
+            # frozen captions; None on cancellations by construction
+            # (make_cancellation does not copy them - no item lines render)
+            "item_headers": invoice.item_headers,
             "salutation": invoice.salutation,
             "body": invoice.body,
             "footer": invoice.footer,

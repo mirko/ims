@@ -96,6 +96,16 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
                 }
             )
 
+    if inv.get("item_headers"):
+        # escape and complete: templates print captions positionally, so
+        # every key exists (missing ones as empty string)
+        inv["item_headers"] = {
+            key: escape(inv["item_headers"].get(key, ""))
+            for key in ("quantity", "desc", "amount")
+        }
+    else:
+        inv["item_headers"] = None
+
     for item in inv["line_items"]:
         item["desc"] = escape(item["desc"])
         item["amount"] = _money(item["amount"], loc)

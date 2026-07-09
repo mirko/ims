@@ -467,6 +467,11 @@ document.addEventListener("alpine:init", () => {
     // per-item quantities (all-or-nothing): entered amounts become unit
     // prices, line totals derive as qty x each
     quantitiesEnabled: false,
+    itemPresets: [], // matching the invoice locale's language
+    // column captions {quantity, desc, amount}; all empty = no header row.
+    // Identical captions form one item "type" - presets are offered only
+    // when their captions match these (or either side is untyped)
+    itemHeaders: { quantity: "", desc: "", amount: "" },
     dueEnabled: true, // false = issue this invoice without any due date
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
@@ -485,8 +490,9 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       try {
-        const [refdata, clients, presets] = await Promise.all([
+        const [refdata, clients, presets, itemPresets] = await Promise.all([
           api("/api/refdata"), api("/api/clients"), api("/api/text-presets"),
+          api("/api/item-presets"),
         ]);
         this.templates = refdata.invoice_templates;
         this.treatments = refdata.vat_treatments;
@@ -495,6 +501,9 @@ document.addEventListener("alpine:init", () => {
         // invoice locale (matched by language part, like the l10n chain)
         const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
         this.textPresets = presets.filter(
+          (p) => p.language.replace("-", "_").split("_")[0] === language
+        );
+        this.itemPresets = itemPresets.filter(
           (p) => p.language.replace("-", "_").split("_")[0] === language
         );
         const defaultPreset = (this.user.defaults || {}).text_preset_id;
@@ -525,6 +534,9 @@ document.addEventListener("alpine:init", () => {
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
+          this.itemHeaders = Object.assign(
+            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+          );
           this.dueEnabled = false; // cancellations carry no due date
           for (const f of Object.keys(this.proseEnabled)) {
             this.proseEnabled[f] = false;
@@ -555,6 +567,9 @@ document.addEventListener("alpine:init", () => {
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
+          this.itemHeaders = Object.assign(
+            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+          );
           this.dueEnabled = !!src.date_due;
           this.periodicName = src.periodic_name || null;
           for (const f of Object.keys(this.proseEnabled)) {
@@ -583,6 +598,9 @@ document.addEventListener("alpine:init", () => {
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
+          this.itemHeaders = Object.assign(
+            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+          );
         } catch (err) {
           this.alert = parseError(err).message;
         }
@@ -855,6 +873,59 @@ document.addEventListener("alpine:init", () => {
     lineNet(item) {
       return this.itemNet(item) * this.qtyOf(item);
     },
+    _headersValue(h) {
+      // canonical captions value; {} = untyped
+      const out = {};
+      for (const key of ["quantity", "desc", "amount"]) {
+        const v = (h && h[key] || "").trim();
+        if (v) out[key] = v;
+      }
+      return out;
+    },
+    presetMatchesType(p) {
+      // untyped preset or untyped invoice matches anything; otherwise the
+      // captions CONTENT must be identical (headers content IS the type)
+      const mine = this._headersValue(this.itemHeaders);
+      const theirs = this._headersValue(p.headers);
+      if (!Object.keys(theirs).length || !Object.keys(mine).length) return true;
+      return JSON.stringify(mine) === JSON.stringify(theirs);
+    },
+    get selectableItemPresets() {
+      return this.itemPresets.filter((p) => this.presetMatchesType(p));
+    },
+    addItemFromPreset(event) {
+      const id = parseInt(event.target.value);
+      event.target.value = ""; // a picker, not a value holder
+      const p = this.itemPresets.find((x) => x.id === id);
+      if (!p) return;
+      // VAT rate: preset prefill if the treatment carries VAT (else none)
+      const rate = this.withVat
+        ? (p.vat_perc ? String(parseFloat(p.vat_perc)) : this.vats[0] || "")
+        : "";
+      // amount: convert the preset's meaning (net/gross) into the form's
+      // entry mode, using the row's rate - the value lands "as typed"
+      let amount = p.amount ? String(parseFloat(p.amount)) : "";
+      if (amount && this.withVat && rate && p.gross !== this.vatIncl) {
+        const factor = 1 + this.parseAmount(rate) / 100;
+        amount = (p.gross ? parseFloat(amount) / factor
+                          : parseFloat(amount) * factor).toFixed(2);
+      }
+      this.inv.items.push({
+        _uid: ++this._itemUid,
+        desc: p.desc || "",
+        amount,
+        quantity: this.quantitiesEnabled ? "1" : "",
+        vat_perc: rate,
+      });
+      // propose the preset's captions when the invoice has none yet
+      const theirs = this._headersValue(p.headers);
+      if (Object.keys(theirs).length &&
+          !Object.keys(this._headersValue(this.itemHeaders)).length) {
+        this.itemHeaders = Object.assign(
+          { quantity: "", desc: "", amount: "" }, theirs
+        );
+      }
+    },
     toggleQuantities() {
       this.quantitiesEnabled = !this.quantitiesEnabled;
       if (this.quantitiesEnabled) {
@@ -920,6 +991,10 @@ document.addEventListener("alpine:init", () => {
         signature: this.inv.signature,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
+        item_headers: (() => {
+          const h = this._headersValue(this.itemHeaders);
+          return Object.keys(h).length ? h : null;
+        })(),
         items: this.inv.items.map((item, i) => ({
           desc: item.desc,
           amount: this.itemNet(item).toFixed(2),
@@ -1463,6 +1538,98 @@ document.addEventListener("alpine:init", () => {
       this.busy = true;
       try {
         await api("/api/text-presets/" + this.editing.id, { method: "DELETE" });
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        this.alert = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+  }));
+
+  /* ------------------------------------------------------- item presets */
+  Alpine.data("itemPresetsPage", () => ({
+    presets: [],
+    editing: null, // working copy; null = list view
+    loaded: false,
+    errors: {},
+    alert: null,
+    busy: false,
+    money,
+
+    async init() {
+      await this.load();
+    },
+
+    async load() {
+      try {
+        this.presets = await api("/api/item-presets");
+        this.loaded = true;
+      } catch (err) {
+        this.alert = parseError(err).message;
+      }
+    },
+
+    startNew() {
+      this.errors = {};
+      this.editing = {
+        id: null, name: "", language: "", desc: "", amount: "",
+        gross: "false", vat_perc: "",
+        headers: { quantity: "", desc: "", amount: "" },
+      };
+    },
+
+    edit(p) {
+      this.errors = {};
+      this.editing = {
+        id: p.id, name: p.name, language: p.language,
+        desc: p.desc || "",
+        amount: p.amount ? String(parseFloat(p.amount)) : "",
+        gross: p.gross ? "true" : "false",
+        vat_perc: p.vat_perc ? String(parseFloat(p.vat_perc)) : "",
+        headers: Object.assign(
+          { quantity: "", desc: "", amount: "" }, p.headers || {}
+        ),
+      };
+    },
+
+    async save() {
+      this.busy = true;
+      this.errors = {};
+      this.alert = null;
+      const e = this.editing;
+      const body = {
+        name: e.name,
+        language: e.language,
+        desc: e.desc.trim() || null,
+        amount: e.amount.trim() ? e.amount.trim().replace(",", ".") : null,
+        gross: e.gross === "true",
+        vat_perc: e.vat_perc.trim() ? e.vat_perc.trim().replace(",", ".") : null,
+        headers: e.headers,
+      };
+      try {
+        if (e.id) {
+          await api("/api/item-presets/" + e.id, { method: "PUT", body });
+        } else {
+          await api("/api/item-presets", { method: "POST", body });
+        }
+        this.editing = null;
+        await this.load();
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async remove() {
+      if (!confirm("Delete this item preset? Invoices are not affected.")) return;
+      this.busy = true;
+      try {
+        await api("/api/item-presets/" + this.editing.id, { method: "DELETE" });
         this.editing = null;
         await this.load();
       } catch (err) {

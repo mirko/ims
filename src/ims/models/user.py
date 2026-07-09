@@ -93,6 +93,9 @@ class User(Base):
     text_presets = relationship(
         "TextPreset", cascade="all, delete-orphan", back_populates="user"
     )
+    item_presets = relationship(
+        "ItemPreset", cascade="all, delete-orphan", back_populates="user"
+    )
 
     # -- derived values ----------------------------------------------------
 

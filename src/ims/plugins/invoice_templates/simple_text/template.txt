@@ -17,23 +17,30 @@
 
 {{ invoice.body }}
 
+{% if invoice.item_headers and invoice.line_items and not invoice.cancels %}
+  {{ invoice.item_headers.desc }}      {{ invoice.item_headers.amount }}
+{% endif %}
 {% if invoice.line_items and not invoice.no_vat %}
 {% for group in invoice.vat_groups %}
 -------------------
+{% if not invoice.cancels %}
 {% for item in group.lines %}
   {% if item.quantity %}{{ item.quantity }}x {% endif %}{{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
 {% endfor %}
 -------------------
+{% endif %}
   {{ group.vat_label }}      {{ group.vat_abs }} {{ invoice.user.currency }}
 -------------------
 {% endfor %}
 {% endif %}
 {% if invoice.line_items and invoice.no_vat %}
 -------------------
+{% if not invoice.cancels %}
 {% for item in invoice.line_items %}
   {% if item.quantity %}{{ item.quantity }}x {% endif %}{{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
 {% endfor %}
 -------------------
+{% endif %}
 {% endif %}
 {% if not invoice.line_items and not invoice.no_vat %}
 -------------------

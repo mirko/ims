@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     LargeBinary,
     Numeric,
     String,
@@ -92,6 +93,13 @@ class Invoice(Base):
     # cleared when the invoice deliberately states no due date
     payment_terms: Mapped[str | None] = mapped_column(UnicodeText)
     signature: Mapped[str | None] = mapped_column(UnicodeText)
+    # frozen column captions {quantity, desc, amount} for the item table
+    # (from an item preset or typed into the form's header row); NULL = no
+    # header row prints. Invoice-level because items are same-type per
+    # invoice today (headers content IS the type); moves per-group if
+    # mixed-type templates ever arrive. Frozen like amount: catalog edits
+    # must never change issued documents.
+    item_headers: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow
