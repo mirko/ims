@@ -26,7 +26,10 @@
   display: contents;
 }
 
-.row .d-contents > * {
+/* DIRECT child of a .row only: with a descendant selector, any
+   page-level .row ancestor leaks gutters into unrelated grids (the
+   invoice facts dl got phantom indents and row gaps that way) */
+.row > .d-contents > * {
   padding-right: calc(var(--bs-gutter-x) * 0.5);
   padding-left: calc(var(--bs-gutter-x) * 0.5);
   margin-top: var(--bs-gutter-y);
