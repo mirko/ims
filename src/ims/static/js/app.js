@@ -530,7 +530,7 @@ document.addEventListener("alpine:init", () => {
             date_service_end: isoDay(src.date_service_end),
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -563,7 +563,7 @@ document.addEventListener("alpine:init", () => {
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
             date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -594,7 +594,7 @@ document.addEventListener("alpine:init", () => {
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -692,6 +692,15 @@ document.addEventListener("alpine:init", () => {
         if (!this.inv.vat_perc && !this.inv.items.length) {
           this.inv.vat_perc = this.vats[0] || "";
         }
+        // items too: under a with-VAT treatment a rate-less item can only
+        // be a leftover (draft saved without rates, items entered under a
+        // no-VAT treatment before switching) - and the rate select has no
+        // empty option, so "" USED TO display as the first option while
+        // the payload sent null (the "all items show a rate but issuing
+        // says one is missing" trap)
+        this.inv.items.forEach((item) => {
+          if (!item.vat_perc) item.vat_perc = this.vats[0] || "";
+        });
       } else {
         this.inv.vat_perc = "";
       }

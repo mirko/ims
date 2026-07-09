@@ -189,7 +189,11 @@
                     <td class="text-end" x-show="quantitiesEnabled"
                         x-text="money(parseAmount(item.amount) * qtyOf(item))"></td>
                     <td x-show="withVat">
-                      <select class="form-select" x-model="item.vat_perc" :disabled="locked">
+                      {# honest display: a model value with no matching
+                         option must show BLANK, not the first option
+                         (x-effect re-applies after the options render) #}
+                      <select class="form-select" x-model="item.vat_perc" :disabled="locked"
+                              x-effect="vats; item.vat_perc; $nextTick(() => $el.value = item.vat_perc ? String(parseFloat(item.vat_perc)) : '')">
                         <template x-for="v in vats" :key="v">
                           <option :value="v" x-text="v"></option>
                         </template>
