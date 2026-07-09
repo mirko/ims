@@ -291,7 +291,9 @@ behaviour, `quantity IS NULL`. The invoice's frozen net `amount` is the
 sum of line totals. Cancellations negate the unit price and keep the
 quantity (HALF_EVEN rounding is symmetric, line totals negate exactly).
 Templates receive `line_items[].quantity` locale-formatted (or None) and
-print it as a `23x` prefix; `line_items[].amount` stays the line total,
+print it as a `23x` prefix; `invoice.with_quantities` is the derived
+invoice-level flag (like `no_vat`: computed, never stored) for
+template-wide decisions; `line_items[].amount` stays the line total,
 the unit price is not part of the render contract. The form gates the
 whole feature behind a "Quantities" checkbox (all-or-nothing made
 visible); entered amounts then mean unit prices.

@@ -8,6 +8,7 @@ latex_gbrief2 is the REFERENCE template (decision 2026-07-08): it must
 support the full current feature set; regressions there fail loudest."""
 
 import importlib
+import re
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -116,10 +117,15 @@ def test_items_render_quantities(template, monkeypatch):
         ("POSTEN-EINS", Decimal("2.00"), Decimal("19.00"), Decimal("23")),
         ("POSTEN-ZWEI", Decimal("0.99"), Decimal("19.00"), Decimal("2.5")),
     ))
+    assert ctx["invoice"]["with_quantities"] is True  # render-contract flag
     source = _render_source(template, ctx, monkeypatch)
-    assert "23x POSTEN-EINS" in source, f"{template.id} drops the quantity"
+    # layout is the template's business (inline "23x desc" or a dedicated
+    # column "23x & desc") - required is the x-suffixed count before the
+    # description on the same line
+    assert re.search(r"23x\s*&?\s*POSTEN-EINS", source), (
+        f"{template.id} drops the quantity")
     assert "46,00" in source, f"{template.id} shows the unit price, not the line total"
-    assert "2,5x POSTEN-ZWEI" in source, (
+    assert re.search(r"2,5x\s*&?\s*POSTEN-ZWEI", source), (
         f"{template.id} mangles fractional quantities")
     assert "2,48" in source  # per-line rounding of 2.5 x 0.99
 

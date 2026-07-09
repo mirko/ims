@@ -214,6 +214,7 @@ def build_render_context(
             "vat_perc": invoice.vat_perc,
             "vat_abs": invoice.vat_abs,
             "no_vat": invoice.no_vat,
+            "with_quantities": invoice.with_quantities,
             "salutation": invoice.salutation,
             "body": invoice.body,
             "footer": invoice.footer,

@@ -165,6 +165,8 @@ def test_item_quantities(testapp, client_payload):
         headers=api_headers(token), status=201,
     ).json
     assert created["amount"] == "48.48"  # 46.00 + 2.48
+    # derived invoice-level flag for templates/consumers (never stored)
+    assert created["with_quantities"] is True
     assert [i["quantity"] for i in created["items"]] == ["23.000", "2.500"]
     assert [i["line_total"] for i in created["items"]] == ["46.00", "2.48"]
     # the document shows the quantity with an "x" and the LINE total
@@ -179,6 +181,7 @@ def test_item_quantities(testapp, client_payload):
         f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
     ).json
     assert cancellation["amount"] == "-48.48"
+    assert cancellation["with_quantities"] is True
     assert [i["quantity"] for i in cancellation["items"]] == ["23.000", "2.500"]
     assert [i["line_total"] for i in cancellation["items"]] == ["-46.00", "-2.48"]
 
