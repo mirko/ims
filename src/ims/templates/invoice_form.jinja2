@@ -106,20 +106,6 @@
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
         </div>
 
-        <div class="col-12" x-show="!cancelsId">
-          <label class="form-label" for="prose_payment_terms">
-            <input class="form-check-input me-1" type="checkbox" id="prose_payment_terms"
-                   :checked="proseEnabled.payment_terms" @change="toggleProse('payment_terms')">
-            Payment terms
-          </label>
-          <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!proseEnabled.payment_terms">
-          <small class="form-text">
-            Printed on the invoice; ::date_due:: resolves to the due date.
-            The prefill follows the due-date checkbox.
-          </small>
-          <div class="field-error" x-text="(errors.payment_terms || []).join(', ')"></div>
-        </div>
-
         <div class="col-12">
           <label class="form-label" for="prose_salutation">
             <input class="form-check-input me-1" type="checkbox" id="prose_salutation"
@@ -189,6 +175,20 @@
           {# nested item errors arrive as {index: {field: [messages]}} #}
           <div class="field-error"
                x-text="errors.items ? (Array.isArray(errors.items) ? errors.items.join(', ') : JSON.stringify(errors.items)) : ''"></div>
+        </div>
+
+        <div class="col-12" x-show="!cancelsId">
+          <label class="form-label" for="prose_payment_terms">
+            <input class="form-check-input me-1" type="checkbox" id="prose_payment_terms"
+                   :checked="proseEnabled.payment_terms" @change="toggleProse('payment_terms')">
+            Payment terms
+          </label>
+          <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!proseEnabled.payment_terms">
+          <small class="form-text">
+            Printed on the invoice; ::date_due:: resolves to the due date.
+            The prefill follows the due-date checkbox.
+          </small>
+          <div class="field-error" x-text="(errors.payment_terms || []).join(', ')"></div>
         </div>
 
         <div class="col-12">

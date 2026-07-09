@@ -89,6 +89,11 @@
 \begin{g-brief}
 
 \VAR{invoice.body}
+\BLOCK{if invoice.payment_terms}
+~\\
+~\\
+\VAR{invoice.payment_terms}
+\BLOCK{endif}
 ~\\
 \begin{flushright}
 \begin{xltabular}[r]{\linewidth}{lrr}
@@ -138,11 +143,6 @@
 \VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
 \BLOCK{else}
 \VAR{invoice.date_service[0]}
-\BLOCK{endif}
-\BLOCK{if invoice.payment_terms}
-~\\
-~\\
-\VAR{invoice.payment_terms}
 \BLOCK{endif}
 \BLOCK{if invoice.vat_notice}
 ~\\
