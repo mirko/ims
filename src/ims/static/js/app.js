@@ -892,8 +892,11 @@ document.addEventListener("alpine:init", () => {
       return out;
     },
     presetMatchesType(p) {
-      // untyped preset or untyped invoice matches anything; otherwise the
+      // the type only binds while items exist: an emptied table makes the
+      // invoice open to any type again (the next pick re-establishes it).
+      // Untyped preset or untyped invoice matches anything; otherwise the
       // captions CONTENT must be identical (headers content IS the type)
+      if (!this.inv.items.length) return true;
       const mine = this._headersValue(this.itemHeaders);
       const theirs = this._headersValue(p.headers);
       if (!Object.keys(theirs).length || !Object.keys(mine).length) return true;
@@ -908,9 +911,10 @@ document.addEventListener("alpine:init", () => {
       const p = this.itemPresets.find((x) => x.id === id);
       if (!p) return;
       const row = p; // each preset IS one item
+      const opensTable = !this.inv.items.length;
       // type-level default: the preset that OPENS the item table decides
       // the initial quantities mode; afterwards the checkbox is the user's
-      if (!this.inv.items.length && p.quantities) {
+      if (opensTable && p.quantities) {
         this.quantitiesEnabled = true;
       }
       // VAT rate: row prefill if the treatment carries VAT (else none);
@@ -935,10 +939,13 @@ document.addEventListener("alpine:init", () => {
         quantity: this.quantitiesEnabled ? "1" : "",
         vat_perc: rate,
       });
-      // propose the preset's captions when the invoice has none yet
+      // captions: a typed preset that OPENS the table establishes the type
+      // and replaces leftover captions from deleted items; on a non-empty
+      // table it only proposes when the invoice has none yet (manually
+      // typed captions and untyped presets are left alone)
       const theirs = this._headersValue(p.headers);
       if (Object.keys(theirs).length &&
-          !Object.keys(this._headersValue(this.itemHeaders)).length) {
+          (opensTable || !Object.keys(this._headersValue(this.itemHeaders)).length)) {
         this.itemHeaders = Object.assign(
           { quantity: "", desc: "", amount: "" }, theirs
         );
