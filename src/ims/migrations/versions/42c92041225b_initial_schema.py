@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: aa9e8df7f99c
+Revision ID: 42c92041225b
 Revises: 
-Create Date: 2026-07-09 09:47:47.198869
+Create Date: 2026-07-09 10:00:49.831887
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'aa9e8df7f99c'
+revision = '42c92041225b'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -86,8 +86,10 @@ def upgrade():
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('name', sa.Unicode(length=64), nullable=False),
     sa.Column('language', sa.Unicode(length=16), nullable=False),
-    sa.Column('items', sa.JSON(), nullable=False),
+    sa.Column('desc', sa.UnicodeText(), nullable=True),
+    sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=True),
     sa.Column('gross', sa.Boolean(), nullable=False),
+    sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
     sa.Column('headers', sa.JSON(), nullable=False),
     sa.Column('quantities', sa.Boolean(), nullable=False),
     sa.Column('date_created', sa.DateTime(), nullable=False),

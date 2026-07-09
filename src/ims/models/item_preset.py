@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Unicode, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Numeric, Unicode, UnicodeText, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -8,8 +9,8 @@ from .user import utcnow
 
 
 class ItemPreset(Base):
-    """A named prefill for one or more invoice items (description, amount,
-    VAT rate per row) plus optional column-header captions. Like text presets, purely a
+    """A named prefill for one invoice item (description, amount, VAT rate)
+    plus optional column-header captions. Like text presets, purely a
     form-fill helper: choosing one copies values into an item row and - if
     the invoice has none yet - proposes its headers; nothing on the invoice
     references the preset afterwards. The headers CONTENT is the item
@@ -26,16 +27,13 @@ class ItemPreset(Base):
     # language part, like text presets
     language: Mapped[str] = mapped_column(Unicode(16))
 
-    # the item rows this preset inserts: [{desc, amount, vat_perc}, ...].
-    # Amounts ride as strings (JSON has no Decimal); validated as decimals
-    # in the schema. desc is required per row, amount and vat_perc are
-    # prefills (blank = fill in on the invoice). May be empty: a rows-less
-    # preset still carries captions/quantities as a type opener.
-    items: Mapped[list] = mapped_column(JSON, default=list)
-    # how the rows' amounts are meant: False = net, True = gross - ONE
-    # meaning per preset (mirrors the invoice form's single entry mode);
-    # converted on insertion using each row's VAT rate
+    desc: Mapped[str | None] = mapped_column(UnicodeText)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # how `amount` is meant: False = net, True = gross (converted into the
+    # form's entry mode on insertion, using the row's VAT rate)
     gross: Mapped[bool] = mapped_column(Boolean, default=False)
+    # prefill for the item's VAT rate dropdown - adjustable as usual
+    vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     # column captions {quantity, desc, amount} - free text, all optional;
     # empty dict = untyped preset (usable on any invoice, proposes nothing)
     headers: Mapped[dict] = mapped_column(JSON, default=dict)

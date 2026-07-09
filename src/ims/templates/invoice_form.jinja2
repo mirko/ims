@@ -131,20 +131,15 @@
           <div class="d-flex align-items-center gap-3">
             <label class="form-label mb-0">Items</label>
             <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">+ add item</button>
-            {# picker, not a value holder: each preset ROW is its own
-               entry (grouped under the preset's name) and inserts ONE
-               item, then the picker resets; only presets whose captions
-               match the invoice's current ones (same-type rule) show #}
+            {# picker, not a value holder: inserts the chosen preset's item
+               and resets itself; only presets whose captions match the
+               invoice's current ones (same-type rule) are offered #}
             <select class="form-select form-select-sm w-auto" x-show="!locked && selectableItemPresets.length"
                     @change="addItemFromPreset($event)">
               <option value="">+ add from preset...</option>
               <template x-for="p in selectableItemPresets" :key="p.id">
-                <optgroup :label="p.name">
-                  <template x-for="(row, idx) in p.items" :key="idx">
-                    <option :value="p.id + ':' + idx"
-                            x-text="row.desc + (row.amount ? ' (' + money(row.amount) + (p.gross ? ' gross)' : ' net)') : '')"></option>
-                  </template>
-                </optgroup>
+                <option :value="p.id"
+                        x-text="p.name + (p.amount ? ' (' + money(p.amount) + (p.gross ? ' gross)' : ' net)') : '')"></option>
               </template>
             </select>
             <label class="form-label mb-0" x-show="inv.items.length"

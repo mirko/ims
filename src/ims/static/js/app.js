@@ -894,13 +894,11 @@ document.addEventListener("alpine:init", () => {
       return this.itemPresets.filter((p) => this.presetMatchesType(p));
     },
     addItemFromPreset(event) {
-      // option values are "presetId:rowIndex" - each row is a SINGULAR
-      // entry in the picker and inserts exactly one item
-      const [id, idx] = String(event.target.value).split(":").map(Number);
+      const id = parseInt(event.target.value);
       event.target.value = ""; // a picker, not a value holder
       const p = this.itemPresets.find((x) => x.id === id);
-      const row = p && (p.items || [])[idx];
-      if (!row) return;
+      if (!p) return;
+      const row = p; // each preset IS one item
       // type-level default: the preset that OPENS the item table decides
       // the initial quantities mode; afterwards the checkbox is the user's
       if (!this.inv.items.length && p.quantities) {
@@ -1598,23 +1596,22 @@ document.addEventListener("alpine:init", () => {
       return !row.desc.trim() && !String(row.amount).trim();
     },
     // a blank trailing row is always ready for input (UI-only: empty
-    // rows are stripped on save)
+    // rows never become presets)
     ensureTrailingBlank() {
-      const rows = this.editing.items;
+      const rows = this.editing.rows;
       if (!rows.length || !this._rowEmpty(rows[rows.length - 1])) {
         rows.push(this._blankRow());
       }
     },
-    presetSum(p) {
-      const total = p.items.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
-      return total ? money(total) + (p.gross ? " gross" : " net") : "";
-    },
 
+    // NEW = bulk authoring: every non-blank row becomes its OWN preset
+    // (named by its description), sharing language/gross/captions/
+    // quantities entered once - a catalogue in one go
     startNew() {
       this.errors = {};
       this.editing = {
-        id: null, name: "", language: "",
-        items: [],
+        id: null, language: "",
+        rows: [],
         gross: "false",
         headers: { quantity: "", desc: "", amount: "" },
         quantities: true,
@@ -1622,23 +1619,33 @@ document.addEventListener("alpine:init", () => {
       this.ensureTrailingBlank();
     },
 
+    // EDIT = one preset, on its own (as ever)
     edit(p) {
       this.errors = {};
       this.editing = {
         id: p.id, name: p.name, language: p.language,
-        items: (p.items || []).map((r) => ({
-          _uid: ++this._rowUid,
-          desc: r.desc || "",
-          amount: r.amount ? String(parseFloat(r.amount)) : "",
-          vat_perc: r.vat_perc ? String(parseFloat(r.vat_perc)) : "",
-        })),
+        desc: p.desc || "",
+        amount: p.amount ? String(parseFloat(p.amount)) : "",
         gross: p.gross ? "true" : "false",
+        vat_perc: p.vat_perc ? String(parseFloat(p.vat_perc)) : "",
         headers: Object.assign(
           { quantity: "", desc: "", amount: "" }, p.headers || {}
         ),
         quantities: !!p.quantities,
       };
-      this.ensureTrailingBlank();
+    },
+
+    _singularBody(e) {
+      return {
+        name: e.name,
+        language: e.language,
+        desc: e.desc.trim() || null,
+        amount: String(e.amount).trim() ? String(e.amount).trim().replace(",", ".") : null,
+        gross: e.gross === "true",
+        vat_perc: e.vat_perc ? e.vat_perc : null,
+        headers: e.headers,
+        quantities: e.quantities,
+      };
     },
 
     async save(asNew = false) {
@@ -1646,30 +1653,49 @@ document.addEventListener("alpine:init", () => {
       this.errors = {};
       this.alert = null;
       const e = this.editing;
-      const body = {
-        name: e.name,
-        language: e.language,
-        items: e.items.filter((r) => !this._rowEmpty(r)).map((r) => ({
-          desc: r.desc.trim(),
-          amount: String(r.amount).trim() ? String(r.amount).trim().replace(",", ".") : null,
-          vat_perc: r.vat_perc ? r.vat_perc : null,
-        })),
-        gross: e.gross === "true",
-        headers: e.headers,
-        quantities: e.quantities,
-      };
       try {
-        if (e.id && !asNew) {
-          await api("/api/item-presets/" + e.id, { method: "PUT", body });
+        if (e.id) {
+          const body = this._singularBody(e);
+          if (asNew) {
+            await api("/api/item-presets", { method: "POST", body });
+          } else {
+            await api("/api/item-presets/" + e.id, { method: "PUT", body });
+          }
+          this.editing = null;
         } else {
-          await api("/api/item-presets", { method: "POST", body });
+          // bulk authoring: one preset per non-blank row, sequential so
+          // a failure (usually a name collision) points at ITS row;
+          // presets created before the failure stay
+          const rows = e.rows.filter((r) => !this._rowEmpty(r));
+          while (rows.length) {
+            const r = rows[0];
+            await api("/api/item-presets", { method: "POST", body: {
+              name: r.desc.trim(),
+              language: e.language,
+              desc: r.desc.trim() || null,
+              amount: String(r.amount).trim() ? String(r.amount).trim().replace(",", ".") : null,
+              gross: e.gross === "true",
+              vat_perc: r.vat_perc ? r.vat_perc : null,
+              headers: e.headers,
+              quantities: e.quantities,
+            } }).catch((err) => {
+              err._rowDesc = r.desc;
+              throw err;
+            });
+            rows.shift();
+            // drop the created row from the editor so a retry after an
+            // error does not duplicate it
+            e.rows.splice(e.rows.findIndex((x) => x._uid === r._uid), 1);
+          }
+          this.editing = null;
         }
-        this.editing = null;
         await this.load();
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.alert = (err._rowDesc ? '"' + err._rowDesc + '": ' : "") +
+          (parsed.fields.name ? parsed.fields.name.join(", ") : parsed.message);
+        await this.load(); // already-created rows show up in the list
       } finally {
         this.busy = false;
       }
