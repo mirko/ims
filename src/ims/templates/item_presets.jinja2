@@ -19,10 +19,10 @@
     <template x-for="p in presets" :key="p.id">
       <a class="list-group-item list-group-item-action" href="#" @click.prevent="edit(p)">
         <span class="record-name text-truncate" x-text="p.name"></span>
-        <span class="text-body-secondary text-truncate" x-text="p.desc || ''"></span>
+        <span class="text-body-secondary text-truncate"
+              x-text="p.items.length ? p.items[0].desc + (p.items.length > 1 ? ' (+' + (p.items.length - 1) + ')' : '') : ''"></span>
         <span class="text-body-secondary text-nowrap" x-text="p.language"></span>
-        <span class="invoice-row-amount"
-              x-text="p.amount ? money(p.amount) + (p.gross ? ' gross' : ' net') : ''"></span>
+        <span class="invoice-row-amount" x-text="presetSum(p)"></span>
       </a>
     </template>
   </div>
@@ -49,37 +49,52 @@
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
 
-        <div class="col-md-6">
-          <label class="form-label">Description</label>
-          <input class="form-control" type="text" x-model="editing.desc">
-          <div class="field-error" x-text="(errors.desc || []).join(', ')"></div>
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">Amount</label>
-          <input class="form-control text-end" type="text" inputmode="decimal" x-model="editing.amount">
-          <div class="field-error" x-text="(errors.amount || []).join(', ')"></div>
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">meaning</label>
-          <select class="form-select" x-model="editing.gross">
-            <option value="false">net</option>
-            <option value="true">gross</option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">VAT %</label>
-          {# the user's VAT scheme rates, as in the invoice form's item
-             dropdown; x-effect re-applies the value once the options
-             exist (the empty-dropdown pitfall, see DEVELOPMENT.md) #}
-          <select class="form-select" x-model="editing.vat_perc"
-                  x-effect="vats; editing.vat_perc; $nextTick(() => $el.value = editing.vat_perc || '')">
-            <option value="">none</option>
-            <template x-for="v in vats" :key="v">
-              <option :value="v" x-text="v"></option>
-            </template>
-          </select>
-          <small class="form-text">Prefill only - adjustable per invoice.</small>
-          <div class="field-error" x-text="(errors.vat_perc || []).join(', ')"></div>
+        <div class="col-12">
+          <div class="d-flex align-items-center gap-3">
+            <label class="form-label mb-0">Items</label>
+            <label class="form-label mb-0">
+              amounts are
+              <select class="form-select form-select-sm d-inline-block w-auto" x-model="editing.gross">
+                <option value="false">net</option>
+                <option value="true">gross</option>
+              </select>
+            </label>
+          </div>
+          {# grow-as-you-type: a blank trailing row is always ready; it is
+             UI-only - blank rows never save. VAT dropdowns carry the
+             usual x-effect against the empty-dropdown pitfall #}
+          <template x-for="(row, idx) in editing.items" :key="row._uid">
+            <div class="row g-2 mt-0">
+              <div class="col-md-7">
+                <input class="form-control" type="text" placeholder="Description"
+                       x-model="row.desc" @input="ensureTrailingBlank()">
+              </div>
+              <div class="col-md-2">
+                <input class="form-control text-end" type="text" inputmode="decimal"
+                       placeholder="Amount" x-model="row.amount" @input="ensureTrailingBlank()">
+              </div>
+              <div class="col-md-2">
+                <select class="form-select" x-model="row.vat_perc"
+                        x-effect="vats; row.vat_perc; $nextTick(() => $el.value = row.vat_perc || '')">
+                  <option value="">no VAT prefill</option>
+                  <template x-for="v in vats" :key="v">
+                    <option :value="v" x-text="v"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="col-md-1">
+                <button type="button" class="btn btn-outline-danger" title="remove"
+                        x-show="idx < editing.items.length - 1"
+                        @click="editing.items.splice(idx, 1)">&minus;</button>
+              </div>
+            </div>
+          </template>
+          <small class="form-text">
+            Prefills only - description, amount and VAT rate stay adjustable
+            per invoice; blank amounts are filled in there.
+          </small>
+          <div class="field-error"
+               x-text="errors.items ? (Array.isArray(errors.items) ? errors.items.join(', ') : JSON.stringify(errors.items)) : ''"></div>
         </div>
 
         <div class="col-12">
