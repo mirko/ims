@@ -54,15 +54,19 @@
 
         <template x-if="!editing.id">
           <div class="col-12">
-            <div class="d-flex align-items-center gap-3">
-              <label class="form-label mb-0">Items - one preset each</label>
-              <label class="form-label mb-0">
-                amounts are
-                <select class="form-select form-select-sm d-inline-block w-auto" x-model="editing.gross">
+            {# the net/gross meaning sits in the grid column of the Amount
+               inputs it describes #}
+            <div class="row g-2 align-items-end">
+              <div class="col-md-7">
+                <label class="form-label mb-0">Items - one preset each</label>
+              </div>
+              <div class="col-md-2">
+                <small class="form-text d-block">amounts are</small>
+                <select class="form-select form-select-sm" x-model="editing.gross">
                   <option value="false">net</option>
                   <option value="true">gross</option>
                 </select>
-              </label>
+              </div>
             </div>
             {# grow-as-you-type: a blank trailing row is always ready;
                blank rows never save. Each saved row becomes an individual
