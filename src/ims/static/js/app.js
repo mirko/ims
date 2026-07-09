@@ -1499,7 +1499,7 @@ document.addEventListener("alpine:init", () => {
       this.errors = {};
     },
 
-    async save() {
+    async save(asNew = false) {
       this.busy = true;
       this.errors = {};
       this.alert = null;
@@ -1520,7 +1520,7 @@ document.addEventListener("alpine:init", () => {
       }
       const body = { name: this.editing.name, language: this.editing.language, strings };
       try {
-        if (this.editing.id) {
+        if (this.editing.id && !asNew) {
           await api("/api/text-presets/" + this.editing.id, { method: "PUT", body });
         } else {
           await api("/api/text-presets", { method: "POST", body });
@@ -1605,7 +1605,7 @@ document.addEventListener("alpine:init", () => {
       };
     },
 
-    async save() {
+    async save(asNew = false) {
       this.busy = true;
       this.errors = {};
       this.alert = null;
@@ -1620,7 +1620,7 @@ document.addEventListener("alpine:init", () => {
         headers: e.headers,
       };
       try {
-        if (e.id) {
+        if (e.id && !asNew) {
           await api("/api/item-presets/" + e.id, { method: "PUT", body });
         } else {
           await api("/api/item-presets", { method: "POST", body });
