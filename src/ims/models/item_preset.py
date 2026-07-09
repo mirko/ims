@@ -37,6 +37,10 @@ class ItemPreset(Base):
     # column captions {quantity, desc, amount} - free text, all optional;
     # empty dict = untyped preset (usable on any invoice, proposes nothing)
     headers: Mapped[dict] = mapped_column(JSON, default=dict)
+    # type-level default: inserting this preset as an invoice's FIRST item
+    # switches the quantities mode on (a default, not a lock - the form
+    # checkbox stays the user's)
+    quantities: Mapped[bool] = mapped_column(Boolean, default=False)
 
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

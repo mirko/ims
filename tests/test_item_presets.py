@@ -19,6 +19,7 @@ def _preset_payload(**overrides):
         "gross": False,
         "vat_perc": "19.00",
         "headers": {"quantity": "Std.", "desc": "Leistung", "amount": "Betrag"},
+        "quantities": True,
     }
     payload.update(overrides)
     return payload
@@ -33,6 +34,7 @@ def test_item_preset_crud_and_normalization(testapp):
     assert created["amount"] == "120.00"
     assert created["gross"] is False
     assert created["headers"]["desc"] == "Leistung"
+    assert created["quantities"] is True
 
     # captions are trimmed and empties dropped (type identity is content)
     updated = testapp.put_json(

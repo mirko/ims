@@ -102,6 +102,18 @@
           </small>
           <div class="field-error" x-text="(errors.headers || []).join(', ')"></div>
         </div>
+
+        <div class="col-12">
+          <label class="form-label mb-0">
+            <input class="form-check-input me-1" type="checkbox" x-model="editing.quantities">
+            Enable quantities by default
+          </label>
+          <small class="form-text d-block">
+            When this preset adds the first item, the invoice's quantities
+            mode switches on (amounts become unit prices) - the checkbox in
+            the invoice form remains adjustable.
+          </small>
+        </div>
       </div>
 
       <div class="d-flex gap-2">
