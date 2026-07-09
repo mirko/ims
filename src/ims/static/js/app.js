@@ -898,6 +898,11 @@ document.addEventListener("alpine:init", () => {
       event.target.value = ""; // a picker, not a value holder
       const p = this.itemPresets.find((x) => x.id === id);
       if (!p) return;
+      // type-level default: the preset that OPENS the item table decides
+      // the initial quantities mode; afterwards the checkbox is the user's
+      if (!this.inv.items.length && p.quantities) {
+        this.quantitiesEnabled = true;
+      }
       // VAT rate: preset prefill if the treatment carries VAT (else none);
       // a rate the current scheme does not offer (jurisdiction changed
       // after the preset was saved) falls back to the scheme default
@@ -1588,6 +1593,7 @@ document.addEventListener("alpine:init", () => {
         id: null, name: "", language: "", desc: "", amount: "",
         gross: "false", vat_perc: "",
         headers: { quantity: "", desc: "", amount: "" },
+        quantities: false,
       };
     },
 
@@ -1602,6 +1608,7 @@ document.addEventListener("alpine:init", () => {
         headers: Object.assign(
           { quantity: "", desc: "", amount: "" }, p.headers || {}
         ),
+        quantities: !!p.quantities,
       };
     },
 
@@ -1618,6 +1625,7 @@ document.addEventListener("alpine:init", () => {
         gross: e.gross === "true",
         vat_perc: e.vat_perc.trim() ? e.vat_perc.trim().replace(",", ".") : null,
         headers: e.headers,
+        quantities: e.quantities,
       };
       try {
         if (e.id && !asNew) {
