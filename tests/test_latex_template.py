@@ -247,6 +247,9 @@ def test_gbrief2_compiles_reverse_charge_with_items(render_context):
     inv["vat_abs"] = None
     inv["no_vat"] = True
     inv["vat_notice"] = "Steuerschuldnerschaft des Leistungsempfängers"
+    # reverse charge lawfully requires the issuer's VAT id (the fixture
+    # user only has a Steuernummer, whose label has no long form)
+    inv["issuer_tax_id"] = {"kind": "vat_id", "value": "DE123456789"}
     inv["customer_tax_id"] = {
         "kind": "customer_vat_id",
         "label": "USt-IdNr. des Leistungsempfängers",
@@ -301,14 +304,15 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     # letterhead: the issuer's own identifier, without the pair labels
     assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
     assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
-    # body: the counterparty's identifier via the NAMED slot (the
-    # issuer's is in the letterhead; no duplicate issuer line).
-    # Labels come from the catalog - assert against it, not literals
+    # the InfoBlock (right of the address window) carries the § 14a pair
+    # with the LONG, party-disambiguated labels; the letterhead line above
+    # stays the short kind-generic one. Labels come from the catalog -
+    # assert against it, not literals
     from ims.l10n import document_string
     customer_label = document_string("tax_id_label.customer_vat_id", "de")
     issuer_label = document_string("tax_id_label.issuer_vat_id", "de")
     assert f"{customer_label}: FR40303265045" in source
-    assert issuer_label not in source
+    assert issuer_label in source  # the pair's issuer side (InfoBlock)
 
 def test_scrlttr2_template_compiles(render_context):
     """The scrlttr2 plugin configures the maintained KOMA class instead of

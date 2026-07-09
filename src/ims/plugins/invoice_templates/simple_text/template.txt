@@ -63,9 +63,12 @@
 {% if invoice.vat_notice %}
 {{ invoice.vat_notice }}
 {% endif %}
-{% for tid in invoice.tax_ids %}
-{{ tid.label }}: {{ tid.value }}
-{% endfor %}
+{% if invoice.customer_tax_id %}
+{{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}
+{{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
+{% else %}
+{{ invoice.issuer_tax_id.label }}: {{ invoice.issuer_tax_id.value }}
+{% endif %}
 {% if invoice.user.iban %}
 {# full-line tags only: trim_blocks eats the newline after an INLINE
    endif, gluing this line to the next one #}

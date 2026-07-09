@@ -349,29 +349,31 @@ declares a treatment in `features.vat_treatments` **must print**:
   cancellations do not copy body/footer. When rewording the catalog
   entry, the {number} placeholder must stay; dropping it would remove
   the legally required reference.
-- `invoice.tax_ids` - list of `{kind, label, value}`. This is the
-  pipeline's **resolved selection** (§ 3.2), not the set of configured
-  identifiers: exactly one entry, or the supplier/customer pair for
-  reverse charge - iterating over it is safe and is why the built-in
-  templates loop. Structured on purpose: templates decide formatting and
-  placement (e.g. `label: value`, footer block, letterhead). Raw fields
+- `invoice.issuer_tax_id` / `invoice.customer_tax_id` - THE template
+  contract for identifiers (decision 2026-07-09: the former
+  `invoice.tax_ids` list is no longer exposed; it only ever held one
+  entry or the reverse-charge pair, both covered by the slots).
+  `issuer_tax_id` is always a single entry - the issuer's OWN
+  identifier from the § 3.2 resolution (vat_id > ku_id > tax_number),
+  treatment-independent, suited for a fixed letterhead/footer line.
+  `customer_tax_id` is the counterparty's identifier whenever the
+  treatment mandates one (reverse charge: § 14a Abs. 1/5), else None.
+  A template must print `issuer_tax_id` always and `customer_tax_id`
+  whenever set - that renders every mandatory identifier. Raw fields
   (`invoice.user.vat_id`, `.tax_number`, `.ku_id`,
   `invoice.client.vat_id`) are also in the context, but ONLY for
   placement freedom - a template must never print them as a set; the
   exactly-one rule is asserted on the rendered output of the built-in
   templates.
-- `invoice.issuer_tax_id` / `invoice.customer_tax_id` - the NAMED view
-  of the same resolution, for placement-oriented templates (so nobody
-  indexes into tax_ids or sniffs its length): `issuer_tax_id` is always
-  a single `{kind, label, value}` - the issuer's OWN identifier
-  (vat_id > ku_id > tax_number), treatment-independent, suited for a
-  fixed letterhead/footer line. `customer_tax_id` is the counterparty's
-  identifier `{kind, label, value}` whenever the treatment mandates one
-  (reverse charge: § 14a Abs. 1/5), else None. A template must either
-  loop over `tax_ids` OR print `issuer_tax_id` plus `customer_tax_id`
-  whenever the latter is set - both idioms render every mandatory
-  identifier; mixing them prints duplicates. latex_gbrief loops;
-  latex_gbrief2 uses the named pair.
+- Each slot carries `label` and (for VAT ids) `label_long`. `label` is
+  the short, kind-generic wording (`tax_id_label.vat_id` "USt-IdNr.",
+  `.tax_number`, `.ku_id`); `label_long` the party-disambiguated form
+  (`tax_id_label.issuer_vat_id` / `.customer_vat_id`, "USt-IdNr. des
+  Leistenden/Leistungsempfängers") for documents showing BOTH parties'
+  ids (§ 14a pair). `label_long` deliberately does NOT exist for the
+  other kinds - there is no long form of a Steuernummer, and a template
+  reaching for it outside the pair context must fail loudly at render
+  time rather than silently print the short label.
 - Under `standard` with items: the per-rate breakdown
   (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
   what `features.vat_breakdown_multi_rate` asserts.

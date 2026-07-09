@@ -79,11 +79,13 @@
 \Adresse{\VAR{invoice.client.name_full} \\
     \VAR{invoice.client.street} \VAR{invoice.client.house_nr} \\
     \VAR{invoice.client.country.id}-\VAR{invoice.client.zip_code} \VAR{invoice.client.city} \\
+    \BLOCK{if invoice.user.country.id != invoice.client.country.id}
     \VAR{invoice.client.country.name|upper}
+    \BLOCK{endif}
     \BLOCK{if invoice.customer_tax_id}\\
     \\
     VAT-ID: \VAR{invoice.customer_tax_id.value}\\
-    {\tiny \VAR{invoice.customer_tax_id.label}}
+    {\tiny \VAR{invoice.customer_tax_id.label_long}}
     \BLOCK{endif}
     }
 
@@ -91,9 +93,9 @@
 {\small
     \BLOCK{if invoice.customer_tax_id}
     % hard-coded English variant, not nice, but customer's VAT-ID usually shown on invoices to abroad, hence hinting "internationally" here
-    {\tiny VAT-ID of issuer / \VAR{invoice.issuer_tax_id.label}} \\
+    {\tiny VAT-ID of issuer / \VAR{invoice.issuer_tax_id.label_long}} \\
     \VAR{invoice.issuer_tax_id.value} \\
-    {\tiny VAT-ID of customer / \VAR{invoice.customer_tax_id.label}} \\
+    {\tiny VAT-ID of customer / \VAR{invoice.customer_tax_id.label_long}} \\
     \VAR{invoice.customer_tax_id.value}
     \BLOCK{endif}
 }
@@ -171,7 +173,7 @@
 \BLOCK{endif}
 \BLOCK{if invoice.customer_tax_id}
 ~\\
-\VAR{invoice.customer_tax_id.label}: \VAR{invoice.customer_tax_id.value}
+\VAR{invoice.customer_tax_id.label_long}: \VAR{invoice.customer_tax_id.value}
 \BLOCK{endif}
 ~\\
 ~\\
