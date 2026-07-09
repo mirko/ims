@@ -73,10 +73,6 @@
 
 \VAR{invoice.body}
 
-\BLOCK{if invoice.payment_terms}
-\VAR{invoice.payment_terms}
-\BLOCK{endif}
-
 \begin{flushright}
 \begin{tabular}{l r c r}
 \BLOCK{if invoice.line_items and not invoice.no_vat}
@@ -112,6 +108,10 @@
 \hline
 \end{tabular}
 \end{flushright}
+
+\BLOCK{if invoice.payment_terms}
+\VAR{invoice.payment_terms}
+\BLOCK{endif}
 
 \BLOCK{if invoice.vat_notice}
 \VAR{invoice.vat_notice}
