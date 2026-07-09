@@ -217,3 +217,8 @@ def test_declared_treatments_render_their_notices(template, monkeypatch):
             assert "FR40303265045" in source, (
                 f"{template.id}: reverse charge without the customer's "
                 "VAT id (required pair, § 14a)")
+        # structured context entries ({kind, label, value}) must never
+        # leak as raw dicts - a bare \VAR{...customer_tax_id} once put
+        # Python syntax (and pdflatex-breaking underscores) on the letter
+        assert "'kind'" not in source, (
+            f"{template.id} renders a structured tax-id entry as a dict")
