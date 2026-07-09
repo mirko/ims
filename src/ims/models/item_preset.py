@@ -40,7 +40,7 @@ class ItemPreset(Base):
     # type-level default: inserting this preset as an invoice's FIRST item
     # switches the quantities mode on (a default, not a lock - the form
     # checkbox stays the user's)
-    quantities: Mapped[bool] = mapped_column(Boolean, default=False)
+    quantities: Mapped[bool] = mapped_column(Boolean, default=True)
 
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
