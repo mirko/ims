@@ -19,12 +19,15 @@
     <div class="collapse navbar-collapse" id="navmain">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('dashboard') }}">Dashboard</a></li>
+        <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoices') }}">Invoices</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoice_new') }}">New invoice</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('periodics') }}">Periodics</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('clients') }}">Clients</a></li>
+        {# the presets group: configuration-ish, set off from the records;
+           the rule only makes sense in the horizontal (expanded) navbar #}
+        <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('text_presets') }}">Text presets</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('item_presets') }}">Item presets</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('periodics') }}">Periodics</a></li>
       </ul>
       <ul class="navbar-nav">
         <li class="nav-item">
