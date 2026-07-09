@@ -300,19 +300,18 @@ visible); entered amounts then mean unit prices.
 
 ### Item presets and item-table headers
 
-An item preset (name, language, item rows, net/gross flag, column
-captions, quantities default) prefills one OR MORE item rows - the same
-philosophy as text presets: consumed at selection, never referenced by
-the invoice afterwards. In the invoice form's picker every ROW is a
-singular entry (grouped under the preset's name); one pick inserts one
-item - the rows bundle exists for authoring, not for bulk insertion. Rows carry {desc, amount, vat_perc} as JSON
-(amounts as strings - JSON holds no Decimal; validated as decimals in
-the schema); desc is required per row, amount and rate are prefills.
-The amounts' meaning is ONE net/gross flag per preset (mirroring the
-form's single entry mode), converted on insertion using each row's VAT
-rate; the rates prefill the existing dropdown, adjustable as usual. The
-editor keeps a blank trailing row ready (grow-as-you-type, UI-only -
-blank rows never save).
+An item preset (name, language, description, amount + net/gross flag,
+VAT-rate prefill, column captions, quantities default) prefills ONE
+item row - the same philosophy as text presets: consumed at selection,
+never referenced by the invoice afterwards. Presets are strictly
+INDIVIDUAL records (decision 2026-07-09, revised from a short-lived
+rows-bundle design): the "New presets" form is bulk AUTHORING only - a
+grow-as-you-type row list where every non-blank row saves as its own
+preset named by its description, sharing the language/net-gross/
+captions/quantities entered once. One pick in the invoice form's
+dropdown inserts one item. The amount's meaning (net/gross) converts
+into the form's entry mode on insertion using the row's VAT rate; the
+rate prefills the existing dropdown, adjustable as usual.
 
 The captions ({quantity, desc, amount} - the columns are fixed, captions
 relabel them) are the item "type", identified by CONTENT: whitespace is
