@@ -86,15 +86,6 @@
           <textarea class="form-control" rows="3" x-model="editing.strings.body[0]" :disabled="!enabled.body"
                     :placeholder="baseline('body', 0)"></textarea>
         </div>
-        <div class="col-md-4">
-          <label class="form-label">
-            <input class="form-check-input me-1" type="checkbox"
-                   :checked="enabled.valediction" @change="toggleField('valediction')">
-            Valediction
-          </label>
-          <input class="form-control" type="text" x-model="editing.strings.valediction[0]" :disabled="!enabled.valediction"
-                 :placeholder="baseline('valediction', 0)">
-        </div>
         <div class="col-md-6">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
@@ -115,7 +106,7 @@
                  :placeholder="baseline('payment_terms_no_due', 0)">
           <small class="form-text">Used when the invoice states no due date.</small>
         </div>
-        <div class="col-md-6">
+        <div class="col-12">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.footer" @change="toggleField('footer')">
@@ -123,6 +114,15 @@
           </label>
           <input class="form-control" type="text" x-model="editing.strings.footer" :disabled="!enabled.footer"
                  :placeholder="baseline('footer', 0)">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.valediction" @change="toggleField('valediction')">
+            Valediction
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.valediction[0]" :disabled="!enabled.valediction"
+                 :placeholder="baseline('valediction', 0)">
         </div>
         <div class="col-md-6">
           <label class="form-label">
