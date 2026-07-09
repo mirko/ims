@@ -531,3 +531,39 @@ def test_cancellation_references_original_and_drops_prose(testapp, client_payloa
     assert expected in text
     assert "Tätigkeit: Beratung im Juni." not in text
     assert "Bitte überweisen Sie den Gesamtbetrag." not in text
+
+
+def test_cancellation_accepts_prose_overrides(testapp, client_payload):
+    """The cancellation form submits optional prose; everything else is
+    derived from the original by construction. Unset fields stay None."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    # non-prose fields in the payload are REJECTED, not silently ignored
+    res = testapp.post_json(
+        f"/api/invoices/{created['id']}/cancel",
+        {"salutation": "x", "amount": "999.99"},
+        headers=api_headers(token), status=422,
+    ).json
+    assert "amount" in res["errors"]
+
+    cancellation = testapp.post_json(
+        f"/api/invoices/{created['id']}/cancel",
+        {"salutation": "Sehr geehrte Damen und Herren,", "body": None,
+         "footer": "STORNO-FUSS"},
+        headers=api_headers(token), status=200,
+    ).json
+    assert cancellation["salutation"] == "Sehr geehrte Damen und Herren,"
+    assert cancellation["footer"] == "STORNO-FUSS"
+    assert cancellation["body"] is None
+    assert cancellation["valediction"] is None
+    # amounts always derive from the original, negated
+    assert cancellation["amount"] == "-" + created["amount"]
+    text = b64decode(
+        testapp.get(f"/api/invoices/{cancellation['id']}", status=200).json["final"]
+    ).decode()
+    assert "STORNO-FUSS" in text

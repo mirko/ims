@@ -419,11 +419,9 @@ document.addEventListener("alpine:init", () => {
     },
 
     cancel() {
-      if (!confirm("Cancel this invoice? A cancellation invoice with negated amounts will be issued.")) return;
-      return this._do(async () => {
-        const cnl = await api("/api/invoices/" + this.inv.id + "/cancel", { method: "POST" });
-        window.location.href = "/invoices/" + cnl.id;
-      });
+      // the cancellation form is the confirmation: prose editable there,
+      // everything else locked; submitting it issues the cancellation
+      window.location.href = "/invoices/new?cancels=" + this.inv.id;
     },
 
     remove() {
@@ -436,8 +434,10 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ------------------------------------------------------- invoice form */
-  Alpine.data("invoiceFormPage", (fromId, draftId) => ({
+  Alpine.data("invoiceFormPage", (fromId, draftId, cancelsId) => ({
     draftId, // editing an existing draft when set
+    cancelsId, // cancellation mode: prose-only, everything else locked
+    original: null, // the invoice being cancelled
     periodicName: null, // set when the draft is a periodic's template
     user: IMSUser(),
     clients: [],
@@ -468,6 +468,10 @@ document.addEventListener("alpine:init", () => {
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
+    // per-field opt-out: a deselected prose field stays empty (submitted
+    // as "" = deliberately none) and is skipped by the prefill chain
+    proseEnabled: {salutation: true, body: true, footer: true,
+                   valediction: true, payment_terms: true, signature: true},
     pendingPrefill: null, // {field: newValue} conflicts awaiting the user's call
     loading: true, // suppress the conflict dialog while init populates fields
     errors: {},
@@ -502,7 +506,30 @@ document.addEventListener("alpine:init", () => {
       this.treatment = this.user.vats_id ? "standard" : "small_business";
       const defaults = this.user.defaults || {};
       if (defaults.template_id) this.inv.template_id = defaults.template_id;
-      if (this.draftId) {
+      if (this.cancelsId) {
+        try {
+          const src = await api("/api/invoices/" + this.cancelsId);
+          this.original = src;
+          Object.assign(this.inv, {
+            client_id: src.client_id,
+            template_id: src.template_id,
+            date_issued: this.inv.date_issued, // cancellation is issued today
+            date_service_start: isoDay(src.date_service_start),
+            date_service_end: isoDay(src.date_service_end),
+            vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
+            amount: src.items.length ? "" : src.amount,
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+          });
+          this.treatment = src.vat_treatment || "standard";
+          this.dueEnabled = false; // cancellations carry no due date
+          for (const f of Object.keys(this.proseEnabled)) {
+            this.proseEnabled[f] = false;
+            this.inv[f] = "";
+          }
+        } catch (err) {
+          this.alert = parseError(err).message;
+        }
+      } else if (this.draftId) {
         try {
           const src = await api("/api/invoices/" + this.draftId);
           Object.assign(this.inv, {
@@ -514,7 +541,7 @@ document.addEventListener("alpine:init", () => {
             valediction: src.valediction || "",
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
-            vat_perc: src.vat_perc || "",
+            vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : (src.amount || ""),
             date_issued: src.date_issued ? isoDay(src.date_issued) : this.inv.date_issued,
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
@@ -525,6 +552,9 @@ document.addEventListener("alpine:init", () => {
           this.treatment = src.vat_treatment || "standard";
           this.dueEnabled = !!src.date_due;
           this.periodicName = src.periodic_name || null;
+          for (const f of Object.keys(this.proseEnabled)) {
+            this.proseEnabled[f] = !!this.inv[f];
+          }
         } catch (err) {
           this.alert = parseError(err).message;
         }
@@ -540,7 +570,7 @@ document.addEventListener("alpine:init", () => {
             valediction: src.valediction || "",
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
-            vat_perc: src.vat_perc || "",
+            vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
@@ -612,6 +642,11 @@ document.addEventListener("alpine:init", () => {
       // init is done populating: from here, prefill conflicts on
       // manually edited fields surface the dialog instead of silence
       this.loading = false;
+    },
+
+    /* cancellation mode: all invoice DATA is fixed by the original */
+    get locked() {
+      return !!this.cancelsId;
     },
 
     get client() {
@@ -703,6 +738,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     fillDefaults() {
+      if (this.cancelsId) return; // prose starts deselected, data is locked
       const client = this.client;
       const entity = client ? client.entity : 0;
       const defaults = this.user.defaults || {};
@@ -723,6 +759,14 @@ document.addEventListener("alpine:init", () => {
         return v || null;
       };
       for (const field of ["salutation", "body", "footer", "valediction", "payment_terms", "signature"]) {
+        if (preset && preset.strings && preset.strings[field] === null) {
+          // the preset deselects this field
+          this.proseEnabled[field] = false;
+          this.inv[field] = "";
+          delete this.autoFilled[field];
+          continue;
+        }
+        if (!this.proseEnabled[field]) continue;
         // the payment line has a no-due-date variant; the prefill follows
         // the checkbox, hand-edited text survives via autoFilled as usual
         const source = field === "payment_terms" && !this.dueEnabled
@@ -842,7 +886,7 @@ document.addEventListener("alpine:init", () => {
         body: this.inv.body,
         footer: this.inv.footer,
         valediction: this.inv.valediction,
-        payment_terms: this.inv.payment_terms || null,
+        payment_terms: this.inv.payment_terms ?? "",
         signature: this.inv.signature,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
@@ -852,6 +896,16 @@ document.addEventListener("alpine:init", () => {
           vat_perc: this.withVat && item.vat_perc !== "" ? item.vat_perc : null,
         })),
       };
+    },
+
+    toggleProse(field) {
+      this.proseEnabled[field] = !this.proseEnabled[field];
+      if (!this.proseEnabled[field]) {
+        this.inv[field] = "";
+        delete this.autoFilled[field];
+      } else {
+        this.fillDefaults();
+      }
     },
 
     draftPayload() {
@@ -921,6 +975,12 @@ document.addEventListener("alpine:init", () => {
       // cross-border invoices get the advisory dialog (factors IMS does
       // not model; the user confirms they verified the treatment) instead
       // of the plain confirm - the pipeline's hard rules apply either way
+      if (this.cancelsId) {
+        // treatment is fixed by the original - the cross-border advisory
+        // has nothing to decide here
+        if (!confirm("Issue this cancellation? It will get a final invoice number.")) return;
+        return this.issueConfirmed();
+      }
       if (this.isCrossBorder) {
         bootstrap.Modal.getOrCreateInstance(
           document.getElementById("modal_crossborder")
@@ -932,6 +992,29 @@ document.addEventListener("alpine:init", () => {
     },
 
     issueConfirmed() {
+      if (this.cancelsId) {
+        return (async () => {
+          this.busy = true;
+          this.alert = null;
+          this.errors = {};
+          try {
+            const prose = {};
+            for (const f of ["salutation", "body", "footer", "valediction", "signature"]) {
+              prose[f] = this.proseEnabled[f] ? this.inv[f] || null : null;
+            }
+            const res = await api("/api/invoices/" + this.cancelsId + "/cancel", {
+              method: "POST", body: prose,
+            });
+            window.location.href = "/invoices/" + res.id;
+          } catch (err) {
+            const parsed = parseError(err);
+            this.errors = parsed.fields;
+            this.alert = parsed.message;
+          } finally {
+            this.busy = false;
+          }
+        })();
+      }
       if (this.draftId) {
         return (async () => {
           this.busy = true;
@@ -1220,6 +1303,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("textPresetsPage", () => ({
     presets: [],
     proseByLanguage: {},
+    enabled: {},
     editing: null, // working copy; null = list view
     loaded: false,
     errors: {},
@@ -1253,6 +1337,16 @@ document.addEventListener("alpine:init", () => {
       return value || "";
     },
 
+    _blankEnabled() {
+      return {salutation: true, body: true, valediction: true,
+              footer: true, payment_terms: true, payment_terms_no_due: true,
+              signature: true};
+    },
+
+    toggleField(field) {
+      this.enabled[field] = !this.enabled[field];
+    },
+
     _blankStrings() {
       // gendered fields are variant lists; the UI writes only [0] for
       // body/valediction right now, further variants survive round-trips
@@ -1269,16 +1363,24 @@ document.addEventListener("alpine:init", () => {
 
     startNew() {
       this.errors = {};
+      this.enabled = this._blankEnabled();
       this.editing = { id: null, name: "", language: "", strings: this._blankStrings() };
     },
 
     edit(p) {
       this.errors = {};
       const strings = Object.assign(this._blankStrings(), JSON.parse(JSON.stringify(p.strings || {})));
+      for (const [field, value] of Object.entries(strings)) {
+        if (value === null) strings[field] = this._blankStrings()[field];
+      }
       while (strings.salutation.length < 3) strings.salutation.push("");
       for (const field of ["body", "valediction"]) {
         if (!Array.isArray(strings[field])) strings[field] = [strings[field] || ""];
         if (!strings[field].length) strings[field] = [""];
+      }
+      this.enabled = this._blankEnabled();
+      for (const [field, value] of Object.entries(p.strings || {})) {
+        if (value === null) this.enabled[field] = false;
       }
       this.editing = { id: p.id, name: p.name, language: p.language, strings };
     },
@@ -1292,10 +1394,14 @@ document.addEventListener("alpine:init", () => {
       this.busy = true;
       this.errors = {};
       this.alert = null;
-      // empty fields fall back to the built-in defaults - do not store them
+      // three states per field: deselected -> explicit null (the preset
+      // DISABLES the field); content -> stored; empty -> absent (falls
+      // through to the built-in defaults)
       const strings = {};
       for (const [field, value] of Object.entries(this.editing.strings)) {
-        if (Array.isArray(value)) {
+        if (this.enabled && this.enabled[field] === false) {
+          strings[field] = null;
+        } else if (Array.isArray(value)) {
           const trimmed = value.slice();
           while (trimmed.length && !trimmed[trimmed.length - 1].trim()) trimmed.pop();
           if (trimmed.length) strings[field] = trimmed;

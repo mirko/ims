@@ -59,47 +59,78 @@
            when [1]/[2] are unset #}
         <div class="col-12">
           <div class="row g-2">
+            <div class="col-12 mb-0">
+              <label class="form-label mb-0">
+                <input class="form-check-input me-1" type="checkbox"
+                       :checked="enabled.salutation" @change="toggleField('salutation')">
+                Salutation <small class="form-text">(unchecked: invoices using this preset render WITHOUT one)</small>
+              </label>
+            </div>
             <template x-for="entity in [0, 1, 2]" :key="entity">
               <div class="col-md-4">
                 <label class="form-label">
-                  Salutation (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
+                  (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
                 </label>
                 <input class="form-control" type="text" x-model="editing.strings.salutation[entity]"
-                       :placeholder="baseline('salutation', entity)">
+                       :placeholder="baseline('salutation', entity)" :disabled="!enabled.salutation">
               </div>
             </template>
           </div>
         </div>
         <div class="col-12">
-          <label class="form-label">Body</label>
-          <textarea class="form-control" rows="3" x-model="editing.strings.body[0]"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.body" @change="toggleField('body')">
+            Body
+          </label>
+          <textarea class="form-control" rows="3" x-model="editing.strings.body[0]" :disabled="!enabled.body"
                     :placeholder="baseline('body', 0)"></textarea>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Valediction</label>
-          <input class="form-control" type="text" x-model="editing.strings.valediction[0]"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.valediction" @change="toggleField('valediction')">
+            Valediction
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.valediction[0]" :disabled="!enabled.valediction"
                  :placeholder="baseline('valediction', 0)">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Payment terms</label>
-          <input class="form-control" type="text" x-model="editing.strings.payment_terms"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.payment_terms" @change="toggleField('payment_terms')">
+            Payment terms
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.payment_terms" :disabled="!enabled.payment_terms"
                  :placeholder="baseline('payment_terms', 0)">
           <small class="form-text">::date_due:: resolves to the invoice's due date.</small>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Payment terms (no due date)</label>
-          <input class="form-control" type="text" x-model="editing.strings.payment_terms_no_due"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.payment_terms_no_due" @change="toggleField('payment_terms_no_due')">
+            Payment terms (no due date)
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.payment_terms_no_due" :disabled="!enabled.payment_terms_no_due"
                  :placeholder="baseline('payment_terms_no_due', 0)">
           <small class="form-text">Used when the invoice states no due date.</small>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Footer</label>
-          <input class="form-control" type="text" x-model="editing.strings.footer"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.footer" @change="toggleField('footer')">
+            Footer
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.footer" :disabled="!enabled.footer"
                  :placeholder="baseline('footer', 0)">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Signature</label>
-          <input class="form-control" type="text" x-model="editing.strings.signature"
+          <label class="form-label">
+            <input class="form-check-input me-1" type="checkbox"
+                   :checked="enabled.signature" @change="toggleField('signature')">
+            Signature
+          </label>
+          <input class="form-control" type="text" x-model="editing.strings.signature" :disabled="!enabled.signature"
                  :placeholder="baseline('signature', 0)">
         </div>
         <div class="field-error" x-text="(errors.strings || []).join(', ')"></div>

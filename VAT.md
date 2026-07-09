@@ -219,7 +219,10 @@ reference to the original invoice imports its supply description per
 § 31 Abs. 5 UStDV, copied footer prose requesting payment was
 misleading, and salutation/valediction read oddly on a purely
 informative document. Items, service period, signature and the
-treatment notice are kept. Periodic issuance copies
+treatment notice are kept. The cancellation FORM (2026-07-09) may add
+fresh prose: the cancel endpoint accepts a whitelist of the five
+prose fields and rejects anything else - amounts, treatment and
+parties always derive from the original by construction. Periodic issuance copies
 the treatment from the template invoice and validates likewise.
 
 ---

@@ -196,3 +196,21 @@ def test_date_due_placeholder(testapp, client_payload):
     ).json
     assert no_due["body"] == "Frist: "
     assert no_due["date_due"] is None
+
+
+def test_deselected_payment_terms_suppresses_fallback(testapp, client_payload):
+    """EMPTY STRING = deliberately none (form deselect): no baseline
+    fallback even though a due date exists; None keeps the fallback."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, payment_terms=""),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["date_due"] is not None
+    assert not created["payment_terms"]
+    from ims.l10n import document_string
+    text = b64decode(created["final"]).decode()
+    prefix = document_string("prose_default.payment_terms", "de").split("::")[0].strip()
+    assert prefix not in text

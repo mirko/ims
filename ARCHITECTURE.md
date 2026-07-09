@@ -254,8 +254,10 @@ or `date_issued + default` computed at issue time. The PRINTED wording
 is prose: `invoices.payment_terms` (a text-preset/prose-default field
 carrying `::date_due::`), substituted at issue like the other prose
 fields. An invoice WITH a due date always states it - the pipeline
-falls back to the l10n baseline wording when no prose was provided
-(API callers, periodics); WITHOUT a due date the no-due variant
+falls back to the l10n baseline wording when the field was never set
+(None: API callers, periodics); an EMPTY STRING means deliberately
+none (the form's deselect checkbox) and suppresses the fallback.
+WITHOUT a due date the no-due variant
 (`prose_default.payment_terms_no_due`) applies instead, and the form's
 prefill follows the due-date checkbox. Cancellations never carry a
 payment line - they do not request payment. A concrete date is

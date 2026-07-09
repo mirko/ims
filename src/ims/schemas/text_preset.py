@@ -28,6 +28,10 @@ class TextPresetSchema(Schema):
         for key, value in strings.items():
             if key not in PROSE_FIELDS:
                 raise ValidationError(f"Unknown prose field: {key}", "strings")
+            if value is None:
+                # explicit null: the preset DESELECTS this field (as
+                # opposed to absent = fall through to the baseline)
+                continue
             if key in GENDERED:
                 ok = isinstance(value, list) and len(value) <= 3 and all(
                     isinstance(v, str) for v in value
