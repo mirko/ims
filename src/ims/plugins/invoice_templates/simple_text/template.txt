@@ -47,11 +47,12 @@
 {{ invoice.labels.total | upper }}: {{ invoice.amount_gross }} {{ invoice.user.currency }}
 ===================
 
-{{ invoice.labels.service_period }}: {{ invoice.date_service | join(' - ') }}
-
 {% if invoice.payment_terms %}
 {{ invoice.payment_terms }}
+
 {% endif %}
+{{ invoice.labels.service_period }}: {{ invoice.date_service | join(' - ') }}
+
 {% if invoice.vat_notice %}
 {{ invoice.vat_notice }}
 {% endif %}
