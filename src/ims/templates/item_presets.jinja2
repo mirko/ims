@@ -107,6 +107,10 @@
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"
                 x-text="editing.id ? 'Save preset' : 'Create preset'"></button>
+        {# a copy of the working state INCLUDING unsaved edits; the name
+           must differ (unique per user) - a 422 on the name field guides #}
+        <button type="button" class="btn btn-outline-primary" x-show="editing.id"
+                :disabled="busy" @click="save(true)">Save as new</button>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="editing = null">Cancel</button>
         <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
                 :disabled="busy" @click="remove()">Delete</button>
