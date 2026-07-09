@@ -105,7 +105,7 @@ def periodics(request):
 
 @view_config(route_name="item_presets", renderer="item_presets.jinja2", permission="view")
 def item_presets(request):
-    return {}
+    return _page_context(request)
 
 
 @view_config(route_name="text_presets", renderer="text_presets.jinja2", permission="view")
