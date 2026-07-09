@@ -303,7 +303,9 @@ visible); entered amounts then mean unit prices.
 An item preset (name, language, item rows, net/gross flag, column
 captions, quantities default) prefills one OR MORE item rows - the same
 philosophy as text presets: consumed at selection, never referenced by
-the invoice afterwards. Rows carry {desc, amount, vat_perc} as JSON
+the invoice afterwards. In the invoice form's picker every ROW is a
+singular entry (grouped under the preset's name); one pick inserts one
+item - the rows bundle exists for authoring, not for bulk insertion. Rows carry {desc, amount, vat_perc} as JSON
 (amounts as strings - JSON holds no Decimal; validated as decimals in
 the schema); desc is required per row, amount and rate are prefills.
 The amounts' meaning is ONE net/gross flag per preset (mirroring the
