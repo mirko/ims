@@ -233,6 +233,41 @@ def test_gbrief2_template_compiles(render_context):
             assert "provide=*" not in source  # class handles babel itself
 
 
+def test_gbrief2_compiles_reverse_charge_with_items(render_context):
+    """The user-reported case: reverse charge + items + the customer's
+    VAT id in the address block, REALLY compiled. A bare
+    \\VAR{invoice.customer_tax_id} once rendered the structured dict
+    (braces, underscores) into the address and broke pdflatex - the
+    monkeypatched compile tests never saw it."""
+    from ims.plugins import PluginError
+
+    inv = render_context["invoice"]
+    inv["vat_treatment"] = "reverse_charge"
+    inv["vat_perc"] = None
+    inv["vat_abs"] = None
+    inv["no_vat"] = True
+    inv["vat_notice"] = "Steuerschuldnerschaft des Leistungsempfängers"
+    inv["customer_tax_id"] = {
+        "kind": "customer_vat_id",
+        "label": "USt-IdNr. des Leistungsempfängers",
+        "value": "FR40303265045",
+    }
+    inv["line_items"] = [
+        {"pos": 1, "desc": "Beratung", "amount": Decimal("100.00"),
+         "quantity": None, "vat_perc": None, "vat_abs": None,
+         "amount_gross": Decimal("100.00")},
+    ]
+    try:
+        source, pdf = INVOICE_TEMPLATES["gbrief2"].render(render_context)
+    except PluginError as exc:
+        if "LaTeX" in str(exc) and "compilation" not in str(exc):
+            pytest.skip("no LaTeX toolchain")
+        raise
+    assert pdf.startswith(b"%PDF")
+    assert "FR40303265045" in source
+    assert "'kind'" not in source  # never the raw dict
+
+
 def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     """The letterhead always shows the issuer's own identifier; the
     reverse-charge pair (§ 14a: both parties' USt-IdNr) is printed in the
