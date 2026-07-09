@@ -40,7 +40,7 @@ class ItemPresetSchema(Schema):
     headers = fields.Dict(load_default=dict, allow_none=True)
     # default for the invoice's quantities mode when this preset opens
     # the item table (first item)
-    quantities = fields.Boolean(load_default=False)
+    quantities = fields.Boolean(load_default=True)
 
     @validates_schema
     def check_language(self, data, **kwargs):

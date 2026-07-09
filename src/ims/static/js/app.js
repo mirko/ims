@@ -1593,7 +1593,7 @@ document.addEventListener("alpine:init", () => {
         id: null, name: "", language: "", desc: "", amount: "",
         gross: "false", vat_perc: "",
         headers: { quantity: "", desc: "", amount: "" },
-        quantities: false,
+        quantities: true,
       };
     },
 
