@@ -173,18 +173,30 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     inv["vat_notice"] = escape(
         l10n.document_string(f"vat_notice.{inv['vat_treatment']}", loc)
     )
-    for entry in inv["tax_ids"]:
+    # the two named tax-id slots: label is the SHORT, kind-generic wording
+    # ("USt-IdNr.", "Steuernummer"); label_long the party-disambiguated
+    # form ("USt-IdNr. des Leistenden/Leistungsempfängers") - and it only
+    # EXISTS for VAT ids, i.e. in the reverse-charge pair context. There
+    # is no long form of the other kinds, so a template reaching for
+    # label_long outside that context fails loudly instead of silently
+    # printing the short label.
+    entry = inv.get("issuer_tax_id")
+    if entry:
         entry["label"] = escape(
             l10n.document_string(f"tax_id_label.{entry['kind']}", loc)
         )
-        entry["value"] = escape(str(entry["value"]))
-    for named in ("issuer_tax_id", "customer_tax_id"):
-        entry = inv.get(named)
-        if entry:
-            entry["label"] = escape(
-                l10n.document_string(f"tax_id_label.{entry['kind']}", loc)
+        if entry["kind"] == "vat_id":
+            entry["label_long"] = escape(
+                l10n.document_string("tax_id_label.issuer_vat_id", loc)
             )
-            entry["value"] = escape(str(entry["value"]))
+        entry["value"] = escape(str(entry["value"]))
+    entry = inv.get("customer_tax_id")
+    if entry:
+        entry["label"] = escape(l10n.document_string("tax_id_label.vat_id", loc))
+        entry["label_long"] = escape(
+            l10n.document_string("tax_id_label.customer_vat_id", loc)
+        )
+        entry["value"] = escape(str(entry["value"]))
 
     for field in TEXT_FIELDS:
         inv[field] = escape(inv[field] or "")

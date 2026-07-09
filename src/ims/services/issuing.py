@@ -191,7 +191,8 @@ def build_render_context(
             "vat_treatment": invoice.vat_treatment or "standard",
             # structured issuer identifiers [{kind, value}]; the context
             # builder adds localized labels, templates decide placement
-            "tax_ids": tax_ids or [],
+            # the resolved identifier list stays pipeline-internal; the
+            # template contract is the two named slots below
             # treatment-INDEPENDENT issuer identifier for stable
             # letterhead/footer placement (single entry, never the
             # reverse-charge pair)
