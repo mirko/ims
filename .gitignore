@@ -14,3 +14,5 @@ build/
 # tests/test_browser.py docstring) - persistent but not versioned
 tests/chrome-profile-template/
 *.bak
+# saved-but-not-applied changesets (git format-patch)
+*.patch
