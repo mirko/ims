@@ -898,9 +898,12 @@ document.addEventListener("alpine:init", () => {
       event.target.value = ""; // a picker, not a value holder
       const p = this.itemPresets.find((x) => x.id === id);
       if (!p) return;
-      // VAT rate: preset prefill if the treatment carries VAT (else none)
+      // VAT rate: preset prefill if the treatment carries VAT (else none);
+      // a rate the current scheme does not offer (jurisdiction changed
+      // after the preset was saved) falls back to the scheme default
+      const presetRate = p.vat_perc ? String(parseFloat(p.vat_perc)) : "";
       const rate = this.withVat
-        ? (p.vat_perc ? String(parseFloat(p.vat_perc)) : this.vats[0] || "")
+        ? (this.vats.includes(presetRate) ? presetRate : this.vats[0] || "")
         : "";
       // amount: convert the preset's meaning (net/gross) into the form's
       // entry mode, using the row's rate - the value lands "as typed"
@@ -1550,6 +1553,7 @@ document.addEventListener("alpine:init", () => {
 
   /* ------------------------------------------------------- item presets */
   Alpine.data("itemPresetsPage", () => ({
+    user: IMSUser(),
     presets: [],
     editing: null, // working copy; null = list view
     loaded: false,
@@ -1557,6 +1561,13 @@ document.addEventListener("alpine:init", () => {
     alert: null,
     busy: false,
     money,
+
+    // the user's VAT scheme rates - same source as the invoice form's
+    // per-item dropdown, so a preset can never carry a rate the form
+    // would refuse to offer
+    get vats() {
+      return (this.user && this.user.vats) || [];
+    },
 
     async init() {
       await this.load();

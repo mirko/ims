@@ -68,8 +68,16 @@
         </div>
         <div class="col-md-2">
           <label class="form-label">VAT %</label>
-          <input class="form-control text-end" type="text" inputmode="decimal"
-                 x-model="editing.vat_perc" placeholder="none">
+          {# the user's VAT scheme rates, as in the invoice form's item
+             dropdown; x-effect re-applies the value once the options
+             exist (the empty-dropdown pitfall, see DEVELOPMENT.md) #}
+          <select class="form-select" x-model="editing.vat_perc"
+                  x-effect="vats; editing.vat_perc; $nextTick(() => $el.value = editing.vat_perc || '')">
+            <option value="">none</option>
+            <template x-for="v in vats" :key="v">
+              <option :value="v" x-text="v"></option>
+            </template>
+          </select>
           <small class="form-text">Prefill only - adjustable per invoice.</small>
           <div class="field-error" x-text="(errors.vat_perc || []).join(', ')"></div>
         </div>
