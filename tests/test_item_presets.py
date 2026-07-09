@@ -14,10 +14,11 @@ def _preset_payload(**overrides):
     payload = {
         "name": "Beratungsstunde",
         "language": "de",
-        "desc": "Beratung ::client_name::",
-        "amount": "120.00",
+        "items": [
+            {"desc": "Beratung ::client_name::", "amount": "120.00", "vat_perc": "19.00"},
+            {"desc": "Anfahrt", "amount": "30.00", "vat_perc": "19.00"},
+        ],
         "gross": False,
-        "vat_perc": "19.00",
         "headers": {"quantity": "Std.", "desc": "Leistung", "amount": "Betrag"},
         "quantities": True,
     }
@@ -31,10 +32,21 @@ def test_item_preset_crud_and_normalization(testapp):
     created = testapp.post_json(
         "/api/item-presets", _preset_payload(), headers=api_headers(token), status=201
     ).json
-    assert created["amount"] == "120.00"
+    assert [r["desc"] for r in created["items"]] == [
+        "Beratung ::client_name::", "Anfahrt"
+    ]
+    assert created["items"][0]["amount"] == "120.00"
     assert created["gross"] is False
     assert created["headers"]["desc"] == "Leistung"
     assert created["quantities"] is True
+
+    # a row needs a description; amounts alone are meaningless
+    res = testapp.post_json(
+        "/api/item-presets",
+        _preset_payload(name="kaputt", items=[{"desc": "", "amount": "1.00"}]),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "items" in res["errors"]
 
     # captions are trimmed and empties dropped (type identity is content)
     updated = testapp.put_json(

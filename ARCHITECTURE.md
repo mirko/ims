@@ -300,13 +300,17 @@ visible); entered amounts then mean unit prices.
 
 ### Item presets and item-table headers
 
-An item preset (name, language, description, amount + net/gross flag,
-VAT-rate prefill, column captions) prefills ONE item row - the same
+An item preset (name, language, item rows, net/gross flag, column
+captions, quantities default) prefills one OR MORE item rows - the same
 philosophy as text presets: consumed at selection, never referenced by
-the invoice afterwards. The amount's meaning is declared per preset
-(net/gross) and converted into the form's entry mode on insertion using
-the row's VAT rate; the rate itself is a prefill for the existing
-dropdown, adjustable as usual.
+the invoice afterwards. Rows carry {desc, amount, vat_perc} as JSON
+(amounts as strings - JSON holds no Decimal; validated as decimals in
+the schema); desc is required per row, amount and rate are prefills.
+The amounts' meaning is ONE net/gross flag per preset (mirroring the
+form's single entry mode), converted on insertion using each row's VAT
+rate; the rates prefill the existing dropdown, adjustable as usual. The
+editor keeps a blank trailing row ready (grow-as-you-type, UI-only -
+blank rows never save).
 
 The captions ({quantity, desc, amount} - the columns are fixed, captions
 relabel them) are the item "type", identified by CONTENT: whitespace is

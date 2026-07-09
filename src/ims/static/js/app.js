@@ -903,28 +903,30 @@ document.addEventListener("alpine:init", () => {
       if (!this.inv.items.length && p.quantities) {
         this.quantitiesEnabled = true;
       }
-      // VAT rate: preset prefill if the treatment carries VAT (else none);
-      // a rate the current scheme does not offer (jurisdiction changed
-      // after the preset was saved) falls back to the scheme default
-      const presetRate = p.vat_perc ? String(parseFloat(p.vat_perc)) : "";
-      const rate = this.withVat
-        ? (this.vats.includes(presetRate) ? presetRate : this.vats[0] || "")
-        : "";
-      // amount: convert the preset's meaning (net/gross) into the form's
-      // entry mode, using the row's rate - the value lands "as typed"
-      let amount = p.amount ? String(parseFloat(p.amount)) : "";
-      if (amount && this.withVat && rate && p.gross !== this.vatIncl) {
-        const factor = 1 + this.parseAmount(rate) / 100;
-        amount = (p.gross ? parseFloat(amount) / factor
-                          : parseFloat(amount) * factor).toFixed(2);
+      for (const row of p.items || []) {
+        // VAT rate: row prefill if the treatment carries VAT (else none);
+        // a rate the current scheme does not offer (jurisdiction changed
+        // after the preset was saved) falls back to the scheme default
+        const presetRate = row.vat_perc ? String(parseFloat(row.vat_perc)) : "";
+        const rate = this.withVat
+          ? (this.vats.includes(presetRate) ? presetRate : this.vats[0] || "")
+          : "";
+        // amount: convert the preset's meaning (net/gross, one flag for
+        // all rows) into the form's entry mode, using the row's rate
+        let amount = row.amount ? String(parseFloat(row.amount)) : "";
+        if (amount && this.withVat && rate && p.gross !== this.vatIncl) {
+          const factor = 1 + this.parseAmount(rate) / 100;
+          amount = (p.gross ? parseFloat(amount) / factor
+                            : parseFloat(amount) * factor).toFixed(2);
+        }
+        this.inv.items.push({
+          _uid: ++this._itemUid,
+          desc: row.desc || "",
+          amount,
+          quantity: this.quantitiesEnabled ? "1" : "",
+          vat_perc: rate,
+        });
       }
-      this.inv.items.push({
-        _uid: ++this._itemUid,
-        desc: p.desc || "",
-        amount,
-        quantity: this.quantitiesEnabled ? "1" : "",
-        vat_perc: rate,
-      });
       // propose the preset's captions when the invoice has none yet
       const theirs = this._headersValue(p.headers);
       if (Object.keys(theirs).length &&
@@ -1587,29 +1589,55 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
+    _rowUid: 0,
+    _blankRow() {
+      return { _uid: ++this._rowUid, desc: "", amount: "", vat_perc: "" };
+    },
+    _rowEmpty(row) {
+      return !row.desc.trim() && !String(row.amount).trim();
+    },
+    // a blank trailing row is always ready for input (UI-only: empty
+    // rows are stripped on save)
+    ensureTrailingBlank() {
+      const rows = this.editing.items;
+      if (!rows.length || !this._rowEmpty(rows[rows.length - 1])) {
+        rows.push(this._blankRow());
+      }
+    },
+    presetSum(p) {
+      const total = p.items.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
+      return total ? money(total) + (p.gross ? " gross" : " net") : "";
+    },
+
     startNew() {
       this.errors = {};
       this.editing = {
-        id: null, name: "", language: "", desc: "", amount: "",
-        gross: "false", vat_perc: "",
+        id: null, name: "", language: "",
+        items: [],
+        gross: "false",
         headers: { quantity: "", desc: "", amount: "" },
         quantities: true,
       };
+      this.ensureTrailingBlank();
     },
 
     edit(p) {
       this.errors = {};
       this.editing = {
         id: p.id, name: p.name, language: p.language,
-        desc: p.desc || "",
-        amount: p.amount ? String(parseFloat(p.amount)) : "",
+        items: (p.items || []).map((r) => ({
+          _uid: ++this._rowUid,
+          desc: r.desc || "",
+          amount: r.amount ? String(parseFloat(r.amount)) : "",
+          vat_perc: r.vat_perc ? String(parseFloat(r.vat_perc)) : "",
+        })),
         gross: p.gross ? "true" : "false",
-        vat_perc: p.vat_perc ? String(parseFloat(p.vat_perc)) : "",
         headers: Object.assign(
           { quantity: "", desc: "", amount: "" }, p.headers || {}
         ),
         quantities: !!p.quantities,
       };
+      this.ensureTrailingBlank();
     },
 
     async save(asNew = false) {
@@ -1620,10 +1648,12 @@ document.addEventListener("alpine:init", () => {
       const body = {
         name: e.name,
         language: e.language,
-        desc: e.desc.trim() || null,
-        amount: e.amount.trim() ? e.amount.trim().replace(",", ".") : null,
+        items: e.items.filter((r) => !this._rowEmpty(r)).map((r) => ({
+          desc: r.desc.trim(),
+          amount: String(r.amount).trim() ? String(r.amount).trim().replace(",", ".") : null,
+          vat_perc: r.vat_perc ? r.vat_perc : null,
+        })),
         gross: e.gross === "true",
-        vat_perc: e.vat_perc.trim() ? e.vat_perc.trim().replace(",", ".") : null,
         headers: e.headers,
         quantities: e.quantities,
       };
