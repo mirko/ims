@@ -306,7 +306,7 @@ def _check_vat_consistency(user: User, client: Client, invoice: Invoice) -> None
             )
 
 
-def resolve_issuer_tax_ids(user: User, client: Client, invoice: Invoice) -> list[dict]:
+def resolve_tax_ids(user: User, client: Client, invoice: Invoice) -> list[dict]:
     """Exactly one issuer tax identifier appears on an invoice
     (§ 14 Abs. 4 Nr. 2 UStG: Steuernummer OR USt-IdNr; § 34a UStDV adds
     the Kleinunternehmer-IdNr for small-business invoices). Resolution:
@@ -322,7 +322,7 @@ def resolve_issuer_tax_ids(user: User, client: Client, invoice: Invoice) -> list
     treatment = refdata.VAT_TREATMENTS[invoice.vat_treatment or "standard"]
     if treatment["requires_vat_ids"]:
         return [
-            {"kind": "supplier_vat_id", "value": user.vat_id},
+            {"kind": "issuer_vat_id", "value": user.vat_id},
             {"kind": "customer_vat_id", "value": client.vat_id},
         ]
     return [issuer_identifier(user, treatment["id"])]
@@ -416,7 +416,7 @@ def issue(
 
     _check_vat_consistency(user, client, invoice)
     _check_template_capabilities(template, invoice, user)
-    tax_ids = resolve_issuer_tax_ids(user, client, invoice)
+    tax_ids = resolve_tax_ids(user, client, invoice)
 
     # date_issued must fall inside the current business year. gen1 decided
     # (and documented in models.py) that issuing for a previous business

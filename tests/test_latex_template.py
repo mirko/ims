@@ -7,7 +7,7 @@ from ims.models import Client, Invoice, InvoiceItem, User
 from ims.l10n import document_string
 from ims.plugins import load_builtin_plugins, INVOICE_TEMPLATES
 from ims.plugins.renderers import escape_latex
-from ims.services.issuing import build_render_context, resolve_issuer_tax_ids
+from ims.services.issuing import build_render_context, resolve_tax_ids
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def render_context():
             InvoiceItem(pos=2, desc="Hosting_extra", amount=Decimal("50.00"), vat_perc=Decimal("7.00")),
         ],
     )
-    tax_ids = resolve_issuer_tax_ids(user, client, invoice)
+    tax_ids = resolve_tax_ids(user, client, invoice)
     return build_render_context(user, client, invoice, date(2026, 1, 1), tax_ids)
 
 
@@ -152,7 +152,7 @@ def test_gbrief_prints_exactly_one_identifier(monkeypatch):
     )
     ctx = build_render_context(
         user, client, invoice, date(2026, 1, 1),
-        resolve_issuer_tax_ids(user, client, invoice),
+        resolve_tax_ids(user, client, invoice),
     )
     source, _ = INVOICE_TEMPLATES["bc70dee1"].render(ctx)
     vat_label = document_string("tax_id_label.vat_id", "de")
@@ -295,20 +295,20 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     )
     ctx = build_render_context(
         user, client, invoice, date(2026, 1, 1),
-        resolve_issuer_tax_ids(user, client, invoice),
+        resolve_tax_ids(user, client, invoice),
     )
     source, _ = INVOICE_TEMPLATES["gbrief2"].render(ctx)
     # letterhead: the issuer's own identifier, without the pair labels
     assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
     assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
     # body: the counterparty's identifier via the NAMED slot (the
-    # issuer's is in the letterhead; no duplicate supplier line).
+    # issuer's is in the letterhead; no duplicate issuer line).
     # Labels come from the catalog - assert against it, not literals
     from ims.l10n import document_string
     customer_label = document_string("tax_id_label.customer_vat_id", "de")
-    supplier_label = document_string("tax_id_label.supplier_vat_id", "de")
+    issuer_label = document_string("tax_id_label.issuer_vat_id", "de")
     assert f"{customer_label}: FR40303265045" in source
-    assert supplier_label not in source
+    assert issuer_label not in source
 
 def test_scrlttr2_template_compiles(render_context):
     """The scrlttr2 plugin configures the maintained KOMA class instead of

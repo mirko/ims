@@ -226,7 +226,7 @@ Enforcement (fail before a number is claimed, never render incompletely):
   which § 139b AO reserves for natural persons and which is not a valid
   invoice identifier), `vat_id` (USt-IdNr) and `ku_id`
   (Kleinunternehmer-IdNr, EU small business scheme, since 2025) - and
-  `issuing.resolve_issuer_tax_ids()` picks one: reverse charge pins the
+  `issuing.resolve_tax_ids()` picks one: reverse charge pins the
   USt-IdNr of both parties (§ 14a leaves no choice); otherwise vat_id,
   then ku_id (lawful only under § 34a, i.e. the small-business
   treatment), then tax_number. A configuration whose only identifier is

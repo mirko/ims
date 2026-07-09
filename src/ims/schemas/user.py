@@ -38,7 +38,7 @@ class UserSchema(Schema):
     )
 
     # Issuer tax identifiers; exactly one appears on each invoice,
-    # resolved by treatment (see issuing.resolve_issuer_tax_ids).
+    # resolved by treatment (see issuing.resolve_tax_ids).
     # The Steuernummer is mandatory - every German business has one and
     # it is the universal fallback identifier. At most ONE of the EU
     # identifiers may be stored (see check_eu_identifier): a USt-IdNr
