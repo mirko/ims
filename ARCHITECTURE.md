@@ -298,6 +298,38 @@ the unit price is not part of the render contract. The form gates the
 whole feature behind a "Quantities" checkbox (all-or-nothing made
 visible); entered amounts then mean unit prices.
 
+### Item presets and item-table headers
+
+An item preset (name, language, description, amount + net/gross flag,
+VAT-rate prefill, column captions) prefills ONE item row - the same
+philosophy as text presets: consumed at selection, never referenced by
+the invoice afterwards. The amount's meaning is declared per preset
+(net/gross) and converted into the form's entry mode on insertion using
+the row's VAT rate; the rate itself is a prefill for the existing
+dropdown, adjustable as usual.
+
+The captions ({quantity, desc, amount} - the columns are fixed, captions
+relabel them) are the item "type", identified by CONTENT: whitespace is
+trimmed on save so invisible differences cannot split a type. They live
+as an invoice-level field (`invoices.item_headers`, editable directly in
+the form's table head, proposed by the first typed preset), because
+items are same-type per invoice today; deliberately NOT enforced in the
+schema - a `mixed_item_types` template capability can lift it later, at
+which point the field moves per-group. Frozen at issue like `amount`:
+catalog edits must never change issued documents. The preset dropdown
+offers only presets whose captions match the invoice's (untyped matches
+anything). Templates print the captions as the item table's header row
+when set; no captions, no header row.
+
+Cancellations print NO item lines and no header row: the mandatory
+reference to the original imports the item detail (§ 31 Abs. 5 UStDV -
+only the corrected data need appear), and suppressing the lines removes
+every render-time dependency on catalog state. The items are still
+COPIED onto the cancellation record (amount derivation, per-rate VAT),
+and the per-rate negated VAT breakdown plus totals stay printed - a
+mixed-rate cancellation must state each VAT correction (§ 17 UStG on
+the recipient side). Conformance pins both directions per template.
+
 ### Business-year arithmetic
 
 Business years may start on any day (`date_businessyear_start` is the

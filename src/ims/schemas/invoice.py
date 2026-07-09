@@ -4,6 +4,7 @@ from marshmallow import Schema, ValidationError, fields, validate, validates_sch
 
 from .. import refdata
 from .client import ClientSchema
+from .item_preset import clean_headers
 from .plugin import InvoiceTemplateSchema, NumberGeneratorSchema
 from .validators import member_of
 
@@ -80,6 +81,9 @@ class InvoiceSchema(Schema):
     payment_terms = fields.String(allow_none=True)
     signature = fields.String(allow_none=True)
     items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
+    # column captions for the item table; validated/normalized like the
+    # preset's headers (same-type identity is content comparison)
+    item_headers = fields.Dict(allow_none=True)
 
     # derived / related, dump only
     no_vat = fields.Boolean(dump_only=True)
@@ -119,6 +123,13 @@ class InvoiceSchema(Schema):
             data["vat_perc"] = None
 
     @validates_schema
+    def check_item_headers(self, data, **kwargs):
+        if "item_headers" in data:
+            data["item_headers"] = clean_headers(
+                data["item_headers"], field="item_headers"
+            )
+
+    @validates_schema
     def check_quantities(self, data, **kwargs):
         # all-or-nothing: a mix of with- and without-quantity items has no
         # sound interpretation (is the bare amount a unit price or a line?)
@@ -141,6 +152,7 @@ INVOICE_WRITABLE = (
     "amount",
     "vat_perc",
     "vat_treatment",
+    "item_headers",
     "salutation",
     "body",
     "footer",

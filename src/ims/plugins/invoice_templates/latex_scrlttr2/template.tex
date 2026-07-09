@@ -75,12 +75,18 @@
 
 \begin{flushright}
 \begin{tabular}{l r c r}
+\BLOCK{if invoice.item_headers and invoice.line_items}
+\hline
+\textbf{\VAR{invoice.item_headers.desc}} & \textbf{\VAR{invoice.item_headers.amount}} & & \\
+\BLOCK{endif}
 \BLOCK{if invoice.line_items and not invoice.no_vat}
 \BLOCK{for group in invoice.vat_groups}
 \hline
+\BLOCK{if not invoice.cancels}
 \BLOCK{for item in group.lines}
 \BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
 \BLOCK{endfor}
+\BLOCK{endif}
 \hline
 \VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} & \\
 \hline
@@ -88,9 +94,11 @@
 \BLOCK{endif}
 \BLOCK{if invoice.line_items and invoice.no_vat}
 \hline
+\BLOCK{if not invoice.cancels}
 \BLOCK{for item in invoice.line_items}
 \BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
 \BLOCK{endfor}
+\BLOCK{endif}
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and not invoice.no_vat}
 \hline

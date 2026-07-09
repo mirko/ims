@@ -91,13 +91,19 @@
 \VAR{invoice.body}
 ~\\
 \begin{xltabular}[r]{\textwidth}{\BLOCK{if invoice.with_quantities}r\BLOCK{endif}Xrr}
+\BLOCK{if invoice.item_headers and invoice.line_items}
+\hline
+\BLOCK{if invoice.with_quantities}\textbf{\VAR{invoice.item_headers.quantity}} & \BLOCK{endif}\textbf{\VAR{invoice.item_headers.desc}} & \textbf{\VAR{invoice.item_headers.amount}} & \\
+\BLOCK{endif}
 \BLOCK{if invoice.line_items and not invoice.no_vat}
 \BLOCK{for group in invoice.vat_groups}
 \hline
+\BLOCK{if not invoice.cancels}
 \BLOCK{for item in group.lines}
 %\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
 \BLOCK{if invoice.with_quantities}\VAR{item.quantity}x & \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
+\BLOCK{endif}
 \hline
 \BLOCK{if invoice.with_quantities}& \BLOCK{endif}\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} \\
 \hline
@@ -109,9 +115,11 @@
 \BLOCK{endif}
 \BLOCK{if invoice.line_items and invoice.no_vat}
 \hline
+\BLOCK{if not invoice.cancels}
 \BLOCK{for item in invoice.line_items}
 \BLOCK{if invoice.with_quantities}\VAR{item.quantity}x & \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
+\BLOCK{endif}
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and not invoice.no_vat}
 \hline

@@ -9,6 +9,7 @@ from .client import Client
 from .invoice import Invoice, InvoiceItem
 from .periodic import Periodic
 from .sequence import InvoiceSequence
+from .item_preset import ItemPreset
 from .text_preset import TextPreset
 
 __all__ = [

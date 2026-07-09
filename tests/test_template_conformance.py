@@ -33,7 +33,7 @@ def _render_source(template, ctx, monkeypatch):
 
 
 def _context(*, treatment="standard", items=(), draft=False, cancels=None,
-             client_country="DE", client_vat=None):
+             item_headers=None, client_country="DE", client_vat=None):
     load_builtin_plugins()
     user = User(
         username="a", password_hash="x", name="Max Mustermann", entity=0,
@@ -57,6 +57,7 @@ def _context(*, treatment="standard", items=(), draft=False, cancels=None,
         payment_terms="ZAHLUNGSZIEL-MARKER bis 20.07.2026.",
         date_issued=datetime(2026, 7, 8), date_service_start=date(2026, 6, 1),
         date_service_end=date(2026, 6, 30), draft=draft,
+        item_headers=item_headers,
         # item tuples: (desc, unit amount, vat_perc[, quantity])
         items=[InvoiceItem(pos=i + 1, desc=t[0], amount=t[1], vat_perc=t[2],
                            quantity=t[3] if len(t) > 3 else None)
@@ -128,6 +129,45 @@ def test_items_render_quantities(template, monkeypatch):
     assert re.search(r"2,5x\s*&?\s*POSTEN-ZWEI", source), (
         f"{template.id} mangles fractional quantities")
     assert "2,48" in source  # per-line rounding of 2.5 x 0.99
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_item_headers_render_as_header_row(template, monkeypatch):
+    """Frozen column captions print above the items when set; without
+    captions no stray header appears."""
+    if not template.features.get("items"):
+        pytest.skip("template declares no item support")
+    items = (("POSTEN-EINS", Decimal("50.00"), Decimal("19.00")),)
+    source = _render_source(template, _context(
+        items=items,
+        item_headers={"desc": "SPALTE-LEISTUNG", "amount": "SPALTE-BETRAG"},
+    ), monkeypatch)
+    assert "SPALTE-LEISTUNG" in source and "SPALTE-BETRAG" in source, (
+        f"{template.id} drops the item-table captions")
+    source = _render_source(template, _context(items=items), monkeypatch)
+    assert "SPALTE" not in source
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_cancellations_suppress_item_lines_keep_vat(template, monkeypatch):
+    """Cancellations print no item lines and no header row (the reference
+    to the original imports the detail, § 31 Abs. 5 UStDV) - but the
+    per-rate VAT breakdown and total must stay (§ 17 correction)."""
+    if not template.features.get("items"):
+        pytest.skip("template declares no item support")
+    ctx = _context(
+        items=(("POSTEN-EINS", Decimal("100.00"), Decimal("19.00")),
+               ("POSTEN-ZWEI", Decimal("50.00"), Decimal("7.00"))),
+        cancels={"number": "26-00001", "date_issued": datetime(2026, 6, 1)},
+    )
+    source = _render_source(template, ctx, monkeypatch)
+    assert "POSTEN-EINS" not in source and "POSTEN-ZWEI" not in source, (
+        f"{template.id} lists item lines on a cancellation")
+    vat_label = document_string("doc_label.vat_added", "de")
+    for perc, amount in (("19", "19,00"), ("7", "3,50")):
+        assert vat_label.format(perc=perc).split()[0] in source
+        assert amount in source, (
+            f"{template.id}: cancellation drops the {perc}% VAT correction")
 
 
 @pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)

@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 4d5457c1a1cb
+Revision ID: 2d521df8df2b
 Revises: 
-Create Date: 2026-07-09 07:18:06.984781
+Create Date: 2026-07-09 09:01:56.485961
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '4d5457c1a1cb'
+revision = '2d521df8df2b'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -81,6 +81,24 @@ def upgrade():
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_invoice_sequences_user_id_users')),
     sa.PrimaryKeyConstraint('user_id', 'businessyear_start', name=op.f('pk_invoice_sequences'))
     )
+    op.create_table('item_presets',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('name', sa.Unicode(length=64), nullable=False),
+    sa.Column('language', sa.Unicode(length=16), nullable=False),
+    sa.Column('desc', sa.UnicodeText(), nullable=True),
+    sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=True),
+    sa.Column('gross', sa.Boolean(), nullable=False),
+    sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
+    sa.Column('headers', sa.JSON(), nullable=False),
+    sa.Column('date_created', sa.DateTime(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_item_presets_user_id_users')),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_item_presets')),
+    sa.UniqueConstraint('user_id', 'name', name=op.f('uq_item_presets_user_id'))
+    )
+    with op.batch_alter_table('item_presets', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_item_presets_user_id'), ['user_id'], unique=False)
+
     op.create_table('text_presets',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -111,6 +129,7 @@ def upgrade():
     sa.Column('valediction', sa.UnicodeText(), nullable=True),
     sa.Column('payment_terms', sa.UnicodeText(), nullable=True),
     sa.Column('signature', sa.UnicodeText(), nullable=True),
+    sa.Column('item_headers', sa.JSON(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.Column('date_issued', sa.DateTime(), nullable=True),
     sa.Column('date_cleared', sa.DateTime(), nullable=True),
@@ -169,6 +188,10 @@ def downgrade():
         batch_op.drop_index(batch_op.f('ix_text_presets_user_id'))
 
     op.drop_table('text_presets')
+    with op.batch_alter_table('item_presets', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_item_presets_user_id'))
+
+    op.drop_table('item_presets')
     op.drop_table('invoice_sequences')
     op.drop_table('clients')
     op.drop_table('users')

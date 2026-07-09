@@ -1,0 +1,109 @@
+{% extends "layout.jinja2" %}
+{% block title %}Item presets - IMS{% endblock %}
+{% block content %}
+<div x-data="itemPresetsPage" x-cloak>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Item presets</h1>
+    <button class="btn btn-primary" @click="startNew()" x-show="!editing">New preset</button>
+  </div>
+
+  <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+  <p class="text-body-secondary" x-show="loaded && !presets.length && !editing">
+    No presets yet. An item preset prefills one invoice item (description,
+    amount, VAT rate) and may carry column captions for the item table;
+    captions with the same content form one item "type" - the invoice form
+    only offers presets matching the captions already on the invoice.
+  </p>
+
+  <div class="list-group record-rows client-rows mb-4" x-show="!editing">
+    <template x-for="p in presets" :key="p.id">
+      <a class="list-group-item list-group-item-action" href="#" @click.prevent="edit(p)">
+        <span class="record-name text-truncate" x-text="p.name"></span>
+        <span class="text-body-secondary text-truncate" x-text="p.desc || ''"></span>
+        <span class="text-body-secondary text-nowrap" x-text="p.language"></span>
+        <span class="invoice-row-amount"
+              x-text="p.amount ? money(p.amount) + (p.gross ? ' gross' : ' net') : ''"></span>
+      </a>
+    </template>
+  </div>
+
+  <template x-if="editing">
+    <form @submit.prevent="save()">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Name</label>
+          <input class="form-control" type="text" x-model="editing.name" required>
+          <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Language</label>
+          <input class="form-control" type="text" x-model="editing.language"
+                 list="preset_languages" placeholder="de / en / de_AT ..." required>
+          <datalist id="preset_languages">
+            <option value="de"></option>
+            <option value="en"></option>
+          </datalist>
+          <small class="form-text">
+            The invoice form only offers presets matching the invoice language.
+          </small>
+          <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Description</label>
+          <input class="form-control" type="text" x-model="editing.desc">
+          <div class="field-error" x-text="(errors.desc || []).join(', ')"></div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Amount</label>
+          <input class="form-control text-end" type="text" inputmode="decimal" x-model="editing.amount">
+          <div class="field-error" x-text="(errors.amount || []).join(', ')"></div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">meaning</label>
+          <select class="form-select" x-model="editing.gross">
+            <option value="false">net</option>
+            <option value="true">gross</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">VAT %</label>
+          <input class="form-control text-end" type="text" inputmode="decimal"
+                 x-model="editing.vat_perc" placeholder="none">
+          <small class="form-text">Prefill only - adjustable per invoice.</small>
+          <div class="field-error" x-text="(errors.vat_perc || []).join(', ')"></div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Column captions</label>
+          <div class="row g-2">
+            <div class="col-md-2">
+              <input class="form-control" type="text" x-model="editing.headers.quantity" placeholder="Qty column">
+            </div>
+            <div class="col-md-7">
+              <input class="form-control" type="text" x-model="editing.headers.desc" placeholder="Description column">
+            </div>
+            <div class="col-md-3">
+              <input class="form-control" type="text" x-model="editing.headers.amount" placeholder="Amount column">
+            </div>
+          </div>
+          <small class="form-text">
+            Optional. Printed as the item table's header row and shown in the
+            invoice form; identical captions form one item type. All empty =
+            untyped preset, usable on any invoice.
+          </small>
+          <div class="field-error" x-text="(errors.headers || []).join(', ')"></div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" :disabled="busy"
+                x-text="editing.id ? 'Save preset' : 'Create preset'"></button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="editing = null">Cancel</button>
+        <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
+                :disabled="busy" @click="remove()">Delete</button>
+      </div>
+    </form>
+  </template>
+</div>
+{% endblock %}
