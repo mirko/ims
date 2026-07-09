@@ -28,8 +28,12 @@ class InvoiceItem(Base):
     invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"))
     pos: Mapped[int | None] = mapped_column(Integer)
     desc: Mapped[str] = mapped_column(UnicodeText)
-    # net amount; may be negative (cancellations)
+    # net amount; may be negative (cancellations). With a quantity set
+    # this is the price PER UNIT and the line total derives from it -
+    # all-or-nothing per invoice (schema-enforced): either every item
+    # carries a quantity or none does
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
 
     invoice = relationship("Invoice", back_populates="items")
@@ -39,16 +43,25 @@ class InvoiceItem(Base):
         return not self.vat_perc
 
     @property
+    def line_total(self) -> Decimal:
+        """Net line amount: quantity x unit price, rounded per line so the
+        printed invoice recomputes exactly; without a quantity the entered
+        amount IS the line."""
+        if self.quantity is None:
+            return self.amount
+        return (self.quantity * self.amount).quantize(TWO_PLACES)
+
+    @property
     def vat_abs(self) -> Decimal | None:
         if self.no_vat:
             return None
-        return (self.amount * self.vat_perc / 100).quantize(TWO_PLACES)
+        return (self.line_total * self.vat_perc / 100).quantize(TWO_PLACES)
 
     @property
     def amount_gross(self) -> Decimal:
         if self.no_vat:
-            return self.amount
-        return (self.amount + self.vat_abs).quantize(TWO_PLACES)
+            return self.line_total
+        return (self.line_total + self.vat_abs).quantize(TWO_PLACES)
 
 
 class Invoice(Base):

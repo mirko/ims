@@ -224,7 +224,11 @@ def build_render_context(
                 {
                     "pos": item.pos,
                     "desc": item.desc,
-                    "amount": item.amount,
+                    # what the line sums to - templates print this next to
+                    # the quantity ("23x desc ... 46,00"); the unit price
+                    # is implied, not part of the render contract
+                    "amount": item.line_total,
+                    "quantity": item.quantity,
                     "vat_perc": item.vat_perc,
                     "vat_abs": item.vat_abs,
                     "amount_gross": item.amount_gross,
@@ -468,8 +472,9 @@ def issue(
         )
     replace_placeholders(invoice, user, client)
     if invoice.items:
-        # items are authoritative for the net amount
-        invoice.amount = sum((i.amount for i in invoice.items), Decimal(0))
+        # items are authoritative for the net amount (line totals: with a
+        # quantity, item.amount is the unit price)
+        invoice.amount = sum((i.line_total for i in invoice.items), Decimal(0))
 
     # previews must not consume a number; real issuance claims one
     # atomically (and gives it back via rollback if anything below fails)
@@ -511,7 +516,10 @@ def make_cancellation(invoice: Invoice) -> Invoice:
             InvoiceItem(
                 pos=item.pos,
                 desc=item.desc,
+                # negate the unit price, keep the quantity: HALF_EVEN
+                # rounding is symmetric, so the line totals negate exactly
                 amount=-item.amount,
+                quantity=item.quantity,
                 vat_perc=item.vat_perc,
             )
             for item in invoice.items

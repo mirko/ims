@@ -278,6 +278,24 @@ date"; templates check it (via the resolved `invoice.payment_terms`,
 `{label, date}`) and omit the
 notice, and such invoices can never become overdue.
 
+### Item quantities
+
+Items may carry an optional `quantity` (decimal, three places - hours
+like 2.5 are first-class). All-or-nothing per invoice, schema-enforced:
+a mix of with- and without-quantity items has no sound interpretation of
+the amount column. With a quantity, `invoice_items.amount` is the price
+PER UNIT; the net line total derives as `quantity x amount`, quantized
+per line (so the printed numbers recompute exactly), and VAT/gross build
+on the line total. Without, the amount IS the line - unchanged gen2
+behaviour, `quantity IS NULL`. The invoice's frozen net `amount` is the
+sum of line totals. Cancellations negate the unit price and keep the
+quantity (HALF_EVEN rounding is symmetric, line totals negate exactly).
+Templates receive `line_items[].quantity` locale-formatted (or None) and
+print it as a `23x` prefix; `line_items[].amount` stays the line total,
+the unit price is not part of the render contract. The form gates the
+whole feature behind a "Quantities" checkbox (all-or-nothing made
+visible); entered amounts then mean unit prices.
+
 ### Business-year arithmetic
 
 Business years may start on any day (`date_businessyear_start` is the

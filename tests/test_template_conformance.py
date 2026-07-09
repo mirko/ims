@@ -56,8 +56,10 @@ def _context(*, treatment="standard", items=(), draft=False, cancels=None,
         payment_terms="ZAHLUNGSZIEL-MARKER bis 20.07.2026.",
         date_issued=datetime(2026, 7, 8), date_service_start=date(2026, 6, 1),
         date_service_end=date(2026, 6, 30), draft=draft,
-        items=[InvoiceItem(pos=i + 1, desc=d, amount=a, vat_perc=v)
-               for i, (d, a, v) in enumerate(items)],
+        # item tuples: (desc, unit amount, vat_perc[, quantity])
+        items=[InvoiceItem(pos=i + 1, desc=t[0], amount=t[1], vat_perc=t[2],
+                           quantity=t[3] if len(t) > 3 else None)
+               for i, t in enumerate(items)],
     )
     ctx = build_render_context(
         user, client, invoice, date(2026, 1, 1),
@@ -102,6 +104,24 @@ def test_items_capability_renders(template, monkeypatch):
         assert source.count("zzgl.") >= 2, (
             f"{template.id} declares multi-rate breakdown but does not "
             "render both groups")
+
+
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_items_render_quantities(template, monkeypatch):
+    """With quantities, an item line shows "<qty>x <desc>" and the LINE
+    total (unit price x quantity), not the unit price."""
+    if not template.features.get("items"):
+        pytest.skip("template declares no item support")
+    ctx = _context(items=(
+        ("POSTEN-EINS", Decimal("2.00"), Decimal("19.00"), Decimal("23")),
+        ("POSTEN-ZWEI", Decimal("0.99"), Decimal("19.00"), Decimal("2.5")),
+    ))
+    source = _render_source(template, ctx, monkeypatch)
+    assert "23x POSTEN-EINS" in source, f"{template.id} drops the quantity"
+    assert "46,00" in source, f"{template.id} shows the unit price, not the line total"
+    assert "2,5x POSTEN-ZWEI" in source, (
+        f"{template.id} mangles fractional quantities")
+    assert "2,48" in source  # per-line rounding of 2.5 x 0.99
 
 
 @pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)

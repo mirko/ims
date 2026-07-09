@@ -127,6 +127,71 @@ def test_invoice_with_items_and_cancellation(testapp, client_payload):
     )
 
 
+def test_item_quantities(testapp, client_payload):
+    """Quantities are optional but all-or-nothing; with them the item
+    amount is the unit price and line totals derive per line (rounded
+    per line, so the printed numbers recompute exactly)."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    # mixed with/without -> rejected
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None, items=[
+            {"desc": "A", "amount": "10.00", "vat_perc": "19.00", "quantity": "2"},
+            {"desc": "B", "amount": "10.00", "vat_perc": "19.00"},
+        ]),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "items" in res["errors"]
+
+    # zero and negative quantities -> rejected
+    for bad in ("0", "-1"):
+        testapp.post_json(
+            "/api/invoices",
+            invoice_payload(client_id, amount="0", vat_perc=None, items=[
+                {"desc": "A", "amount": "10.00", "vat_perc": "19.00", "quantity": bad},
+            ]),
+            headers=api_headers(token), status=422,
+        )
+
+    # 23 x 2.00 = 46.00; 2.5 x 0.99 = 2.475 -> 2.48 per-line rounding
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None, items=[
+            {"desc": "Widget", "amount": "2.00", "vat_perc": "19.00", "quantity": "23"},
+            {"desc": "Stunden", "amount": "0.99", "vat_perc": "19.00", "quantity": "2.5"},
+        ]),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["amount"] == "48.48"  # 46.00 + 2.48
+    assert [i["quantity"] for i in created["items"]] == ["23.000", "2.500"]
+    assert [i["line_total"] for i in created["items"]] == ["46.00", "2.48"]
+    # the document shows the quantity with an "x" and the LINE total
+    # (locale-formatted; trailing zeros trimmed)
+    text = b64decode(created["final"]).decode()
+    assert "23x Widget" in text
+    assert "46,00" in text
+    assert "2,5x Stunden" in text
+
+    # cancellation keeps quantities, negates unit prices and line totals
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token), status=200
+    ).json
+    assert cancellation["amount"] == "-48.48"
+    assert [i["quantity"] for i in cancellation["items"]] == ["23.000", "2.500"]
+    assert [i["line_total"] for i in cancellation["items"]] == ["-46.00", "-2.48"]
+
+    # drafts round-trip the quantity
+    draft = testapp.post_json(
+        "/api/invoices", {"draft": True, "items": [
+            {"desc": "W", "amount": "2.00", "quantity": "3"},
+        ]},
+        headers=api_headers(token), status=201,
+    ).json
+    assert draft["items"][0]["quantity"] == "3.000"
+
+
 def test_only_last_invoice_deletable(testapp, client_payload):
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)
