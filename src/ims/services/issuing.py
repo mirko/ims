@@ -454,9 +454,9 @@ def issue(
                 "date_due", "The due date cannot lie before the date of invoice"
             )
 
-    if not invoice.payment_terms and invoice.cancels_id is None:
-        # callers that skip the form (API, periodics) get the l10n
-        # baseline wording - the variant follows the due-date decision.
+    if invoice.payment_terms is None and invoice.cancels_id is None:
+        # None = never set (API callers, periodics) -> baseline wording.
+        # EMPTY STRING = deliberately deselected in the form -> no line.
         # Cancellations stay silent: they never request payment.
         key = (
             "prose_default.payment_terms"

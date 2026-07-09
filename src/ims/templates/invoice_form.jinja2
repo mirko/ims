@@ -1,9 +1,17 @@
 {% extends "layout.jinja2" %}
 {% block title %}New invoice - IMS{% endblock %}
 {% block content %}
-<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }})" x-cloak
+<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }}, {{ cancels_id or 'null' }})" x-cloak
      @client-created="onClientCreated($event.detail)">
-  <h1 class="h3 mb-4">New invoice</h1>
+  <h1 class="h3 mb-4" x-text="cancelsId ? 'Cancel invoice' : 'New invoice'">New invoice</h1>
+
+  <div class="alert alert-warning" x-show="cancelsId">
+    This creates the cancellation of invoice
+    <strong x-text="original ? original.number : ''"></strong>. Recipient,
+    amounts (negated automatically), items, dates and VAT treatment are
+    fixed by the original - only the texts below are yours to add; by
+    default the cancellation is issued without any.
+  </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
 
@@ -13,7 +21,7 @@
         <div class="col-md-6">
           <label class="form-label">Client</label>
           <div class="input-group">
-            <select class="form-select" x-model.number="inv.client_id" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id || '')">
+            <select class="form-select" x-model.number="inv.client_id" :disabled="locked" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id || '')">
               <option value="">choose...</option>
               <template x-for="c in clients" :key="c.id">
                 <option :value="c.id" x-text="c.name_full"></option>
@@ -39,7 +47,7 @@
         <div class="col-md-3">
           <label class="form-label">Template</label>
           {# only templates declaring support for the chosen VAT treatment #}
-          <select class="form-select" x-model="inv.template_id" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
+          <select class="form-select" x-model="inv.template_id" :disabled="locked" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
             <option value="">choose...</option>
             <template x-for="t in templatesForTreatment" :key="t.id">
               <option :value="t.id" x-text="t.name"></option>
@@ -72,11 +80,11 @@
 
         <div class="col-md-3">
           <label class="form-label">Date of invoice</label>
-          <input class="form-control" type="date" x-model="inv.date_issued"
+          <input class="form-control" type="date" :disabled="locked" x-model="inv.date_issued"
                  :min="minIssueDate" :max="maxIssueDate">
           <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3" x-show="!cancelsId">
           {# checkbox lives in the label: unchecked = no due date at all #}
           <label class="form-label" for="due_enabled"
                  :title="'state a due date (default: + ' + paymentDays + ' days)'">
@@ -89,18 +97,22 @@
         </div>
         <div class="col-md-3">
           <label class="form-label">Service from</label>
-          <input class="form-control" type="date" x-model="inv.date_service_start">
+          <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_start || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
           <label class="form-label">Service until</label>
-          <input class="form-control" type="date" x-model="inv.date_service_end" :min="inv.date_service_start">
+          <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_end" :min="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
         </div>
 
-        <div class="col-12">
-          <label class="form-label">Payment terms</label>
-          <input class="form-control" type="text" x-model="inv.payment_terms">
+        <div class="col-12" x-show="!cancelsId">
+          <label class="form-label" for="prose_payment_terms">
+            <input class="form-check-input me-1" type="checkbox" id="prose_payment_terms"
+                   :checked="proseEnabled.payment_terms" @change="toggleProse('payment_terms')">
+            Payment terms
+          </label>
+          <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!proseEnabled.payment_terms">
           <small class="form-text">
             Printed on the invoice; ::date_due:: resolves to the due date.
             The prefill follows the due-date checkbox.
@@ -109,12 +121,20 @@
         </div>
 
         <div class="col-12">
-          <label class="form-label">Salutation</label>
-          <input class="form-control" type="text" x-model="inv.salutation">
+          <label class="form-label" for="prose_salutation">
+            <input class="form-check-input me-1" type="checkbox" id="prose_salutation"
+                   :checked="proseEnabled.salutation" @change="toggleProse('salutation')">
+            Salutation
+          </label>
+          <input class="form-control" type="text" x-model="inv.salutation" :disabled="!proseEnabled.salutation">
         </div>
         <div class="col-12">
-          <label class="form-label">Text</label>
-          <textarea class="form-control" rows="4" x-model="inv.body"></textarea>
+          <label class="form-label" for="prose_body">
+            <input class="form-check-input me-1" type="checkbox" id="prose_body"
+                   :checked="proseEnabled.body" @change="toggleProse('body')">
+            Text
+          </label>
+          <textarea class="form-control" rows="4" x-model="inv.body" :disabled="!proseEnabled.body"></textarea>
           <small class="form-text">
             Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
             ::user_name::, ::user_name-first::, ::user_name-full::, ::date_due::
@@ -124,7 +144,7 @@
         <div class="col-12">
           <div class="d-flex align-items-center gap-3">
             <label class="form-label mb-0">Items</label>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()">+ add item</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">+ add item</button>
             <span class="form-text mt-0" x-show="!inv.items.length">none - the amount is entered as one sum</span>
           </div>
           <template x-if="inv.items.length">
@@ -142,17 +162,17 @@
                 <template x-for="(item, idx) in inv.items" :key="item._uid ?? idx">
                   <tr>
                     <td x-text="idx + 1"></td>
-                    <td><input class="form-control" type="text" x-model="item.desc"></td>
-                    <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount"></td>
+                    <td><input class="form-control" type="text" x-model="item.desc" :disabled="locked"></td>
+                    <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount" :disabled="locked"></td>
                     <td x-show="withVat">
-                      <select class="form-select" x-model="item.vat_perc">
+                      <select class="form-select" x-model="item.vat_perc" :disabled="locked">
                         <template x-for="v in vats" :key="v">
                           <option :value="v" x-text="v"></option>
                         </template>
                       </select>
                     </td>
                     <td class="text-nowrap">
-                      <div class="btn-group">
+                      <div class="btn-group" x-show="!locked">
                         <button type="button" class="btn btn-sm btn-outline-secondary" title="move up"
                                 :disabled="idx === 0" @click="moveItem(idx, -1)">&uarr;</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" title="move down"
@@ -172,16 +192,28 @@
         </div>
 
         <div class="col-12">
-          <label class="form-label">Footer</label>
-          <textarea class="form-control" rows="2" x-model="inv.footer"></textarea>
+          <label class="form-label" for="prose_footer">
+            <input class="form-check-input me-1" type="checkbox" id="prose_footer"
+                   :checked="proseEnabled.footer" @change="toggleProse('footer')">
+            Footer
+          </label>
+          <textarea class="form-control" rows="2" x-model="inv.footer" :disabled="!proseEnabled.footer"></textarea>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Valediction</label>
-          <input class="form-control" type="text" x-model="inv.valediction">
+          <label class="form-label" for="prose_valediction">
+            <input class="form-check-input me-1" type="checkbox" id="prose_valediction"
+                   :checked="proseEnabled.valediction" @change="toggleProse('valediction')">
+            Valediction
+          </label>
+          <input class="form-control" type="text" x-model="inv.valediction" :disabled="!proseEnabled.valediction">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Signature</label>
-          <input class="form-control" type="text" x-model="inv.signature">
+          <label class="form-label" for="prose_signature">
+            <input class="form-check-input me-1" type="checkbox" id="prose_signature"
+                   :checked="proseEnabled.signature" @change="toggleProse('signature')">
+            Signature
+          </label>
+          <input class="form-control" type="text" x-model="inv.signature" :disabled="!proseEnabled.signature">
         </div>
       </div>
     </div>
@@ -193,7 +225,7 @@
 
           <div class="mb-3">
             <label class="form-label">VAT treatment</label>
-            <select class="form-select" x-model="treatment" x-effect="availableTreatments; treatment; $nextTick(() => $el.value = treatment)">
+            <select class="form-select" x-model="treatment" :disabled="locked" x-effect="availableTreatments; treatment; $nextTick(() => $el.value = treatment)">
               <template x-for="t in availableTreatments" :key="t.id">
                 <option :value="t.id" x-text="t.name"></option>
               </template>
@@ -224,12 +256,12 @@
             <div>
               <label class="form-label" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></label>
               <div class="input-group mb-2">
-                <input class="form-control text-end" type="text" inputmode="decimal" x-model="inv.amount">
+                <input class="form-control text-end" type="text" inputmode="decimal" :disabled="locked" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
               </div>
               <div class="mb-3" x-show="withVat">
                 <label class="form-label">VAT %</label>
-                <select class="form-select" x-model="inv.vat_perc">
+                <select class="form-select" :disabled="locked" x-model="inv.vat_perc">
                   <option value="">none</option>
                   <template x-for="v in vats" :key="v">
                     <option :value="v" x-text="v"></option>
@@ -248,9 +280,9 @@
           <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>
 
           <div class="d-grid gap-2">
-            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()">Preview</button>
+            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId">Preview</button>
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
-                    x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
+                    x-show="!cancelsId" x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
             {# disabled buttons swallow pointer events (Bootstrap sets
                pointer-events: none), so the explanatory tooltip lives on
                a wrapper span #}
@@ -261,7 +293,8 @@
                       + '\u201d - it is issued via its schedule, not manually.'
                     : ''">
               <button type="button" class="btn btn-primary"
-                      :disabled="busy || periodicName" @click="save()">Issue invoice</button>
+                      :disabled="busy || periodicName" @click="save()"
+                      x-text="cancelsId ? 'Issue cancellation' : 'Issue invoice'"></button>
             </span>
           </div>
         </div>

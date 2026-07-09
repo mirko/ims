@@ -396,6 +396,23 @@ def cancel_invoice(request):
         )
     client = _owned_client(request, invoice.client_id)
     cancellation = issuing.make_cancellation(invoice)
+    # optional prose overrides (the cancellation form): everything else
+    # stays derived from the original by construction - the payload is
+    # never trusted for amounts, treatment or parties
+    if request.body:
+        try:
+            payload = request.json_body
+        except ValueError:
+            payload = {}
+        try:
+            prose = InvoiceSchema(
+                only=("salutation", "body", "footer", "valediction", "signature"),
+                partial=True,
+            ).load(payload)
+        except ValidationError as err:
+            return validation_error(request, err)
+        for field, value in prose.items():
+            setattr(cancellation, field, value or None)
     request.dbsession.add(cancellation)
     try:
         # flush also so the cancels relation resolves for rendering; the

@@ -87,6 +87,7 @@ def invoice_new(request):
     ctx = _page_context(request)
     ctx["from_invoice_id"] = request.params.get("from")
     ctx["draft_id"] = request.params.get("draft")
+    ctx["cancels_id"] = request.params.get("cancels")
     return ctx
 
 

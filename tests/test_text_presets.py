@@ -124,3 +124,17 @@ def test_single_element_gendered_lists_act_as_generic(testapp):
     ).json
     assert created["strings"]["body"] == ["Wir berechnen wie folgt:"]
     assert created["strings"]["valediction"] == ["Beste Grüße"]
+
+
+def test_preset_explicit_null_deselects_a_field(testapp):
+    """strings[field] = null is the third state: the preset DESELECTS the
+    field (vs absent = fall through to the baseline)."""
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/text-presets",
+        {"name": "Ohne Fuß", "language": "de",
+         "strings": {"footer": None, "salutation": ["Hallo,"]}},
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["strings"]["footer"] is None
+    assert created["strings"]["salutation"] == ["Hallo,"]
