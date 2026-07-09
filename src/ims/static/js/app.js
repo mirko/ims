@@ -738,7 +738,10 @@ document.addEventListener("alpine:init", () => {
     },
 
     fillDefaults() {
-      if (this.cancelsId) return; // prose starts deselected, data is locked
+      // cancellation mode needs no special casing: prose starts
+      // deselected and the per-field checkboxes gate the prefill chain;
+      // vatIncl's inputs (client, treatment, profile default) are locked
+      // constants there, so the display block is idempotent
       const client = this.client;
       const entity = client ? client.entity : 0;
       const defaults = this.user.defaults || {};
