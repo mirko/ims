@@ -189,6 +189,11 @@
 \def\MeinZeichen#1{\def\meinzeichen{#1}} \def\meinzeichen{}
 \def\Datum#1{\def\datum{#1}} \def\datum{\today}
 
+% IMS: free-form block right of the address window, above the reference
+% line (Datum). Absolutely positioned in the header picture - takes no
+% space in the flow, empty by default: layout is untouched when unused.
+\def\InfoBlock#1{\def\infoblock{#1}} \def\infoblock{}
+
 \def\Betreff#1{\def\betreff{#1}} \def\betreff{}
 
 \def\Anrede#1{\def\anrede{#1}} \def\anrede{}
@@ -375,6 +380,13 @@
       \iftrennlinien \put( -9, -22.10){\line(1,0){85}} \fi
       \put(-1,-28.15){\parbox[t]{3in}{\ifx \postvermerk\empty \hfill \par
         \else \textbf{\postvermerk} \par \vspace{2mm} \fi \adresse}}
+      % IMS: InfoBlock, right of the 76mm address window. y offset tuned
+      % so the first line aligns with the recipient's NAME (assumes no
+      % Postvermerk - the IMS template never sets one); the right edge
+      % matches the Datum column. Keep content under ~30mm height.
+      \ifx \infoblock\empty \else
+        \put(85,-32.05){\parbox[t]{78.7mm}{\raggedleft \infoblock}}
+      \fi
       \iffenstermarken
         \put(-9,-18.15){\line( 1, 0){1}} \put(-9,-18.15){\line( 0,-1){1}}
         \put(76,-18.15){\line(-1, 0){1}} \put(76,-18.15){\line( 0,-1){1}}
