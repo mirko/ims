@@ -304,15 +304,17 @@ def test_gbrief2_letterhead_stable_under_reverse_charge(monkeypatch):
     # letterhead: the issuer's own identifier, without the pair labels
     assert r"\NameZeileE{\ZeilenLabel{\textbf{USt-IdNr.}} DE123456789}" in source
     assert "NameZeileF" not in source  # the letterhead never grows a 2nd line
-    # the InfoBlock (right of the address window) carries the § 14a pair
-    # with the LONG, party-disambiguated labels; the letterhead line above
-    # stays the short kind-generic one. Labels come from the catalog -
+    # the InfoBlock (right of the address window) is the ONE place
+    # carrying the § 14a pair, with the LONG party-disambiguated labels
+    # (label and value on separate lines - layout is the template's
+    # business, presence is the contract). Labels come from the catalog -
     # assert against it, not literals
     from ims.l10n import document_string
-    customer_label = document_string("tax_id_label.customer_vat_id", "de")
-    issuer_label = document_string("tax_id_label.issuer_vat_id", "de")
-    assert f"{customer_label}: FR40303265045" in source
-    assert issuer_label in source  # the pair's issuer side (InfoBlock)
+    for label, value in (
+        (document_string("tax_id_label.issuer_vat_id", "de"), "DE123456789"),
+        (document_string("tax_id_label.customer_vat_id", "de"), "FR40303265045"),
+    ):
+        assert label in source and value in source
 
 def test_scrlttr2_template_compiles(render_context):
     """The scrlttr2 plugin configures the maintained KOMA class instead of

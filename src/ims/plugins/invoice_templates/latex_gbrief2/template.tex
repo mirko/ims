@@ -82,20 +82,15 @@
     \BLOCK{if invoice.user.country.id != invoice.client.country.id}
     \VAR{invoice.client.country.name|upper}
     \BLOCK{endif}
-    \BLOCK{if invoice.customer_tax_id}\\
-    \\
-    VAT-ID: \VAR{invoice.customer_tax_id.value}\\
-    {\tiny \VAR{invoice.customer_tax_id.label_long}}
-    \BLOCK{endif}
     }
 
 \InfoBlock{
 {\small
     \BLOCK{if invoice.customer_tax_id}
     % hard-coded English variant, not nice, but customer's VAT-ID usually shown on invoices to abroad, hence hinting "internationally" here
-    {\tiny VAT-ID of issuer / \VAR{invoice.issuer_tax_id.label_long}} \\
+    {\tiny VAT-ID of issuer / \VAR{invoice.issuer_tax_id.label_long}:} \\
     \VAR{invoice.issuer_tax_id.value} \\
-    {\tiny VAT-ID of customer / \VAR{invoice.customer_tax_id.label_long}} \\
+    {\tiny VAT-ID of customer / \VAR{invoice.customer_tax_id.label_long}:} \\
     \VAR{invoice.customer_tax_id.value}
     \BLOCK{endif}
 }
@@ -171,15 +166,8 @@
 ~\\
 \VAR{invoice.vat_notice}
 \BLOCK{endif}
-\BLOCK{if invoice.customer_tax_id}
-~\\
-\VAR{invoice.customer_tax_id.label_long}: \VAR{invoice.customer_tax_id.value}
-\BLOCK{endif}
-~\\
 ~\\
 ~\\
 \VAR{invoice.footer}
-~\\
-~\\
 \end{g-brief}
 \end{document}
