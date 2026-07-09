@@ -2,7 +2,7 @@
   "tax_id_label.tax_number": "Steuernummer",
   "tax_id_label.vat_id": "USt-IdNr.",
   "tax_id_label.ku_id": "Kleinunternehmer-IdNr.",
-  "tax_id_label.supplier_vat_id": "USt-IdNr. des Leistenden",
+  "tax_id_label.issuer_vat_id": "USt-IdNr. des Leistenden",
   "tax_id_label.customer_vat_id": "USt-IdNr. des Leistungsempfängers",
   "vat_notice.small_business": "Gemäß § 19 UStG Kleinunternehmerregelung wird keine Umsatzsteuer berechnet.",
   "vat_notice.exempt": "Die Leistung ist umsatzsteuerfrei.",

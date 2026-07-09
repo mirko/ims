@@ -181,7 +181,7 @@ def test_reverse_charge_requires_both_vat_ids(testapp, client_payload):
     assert "Steuerschuldnerschaft des Leistungsempfängers" in text
     # labels are free wording - assert values with their catalog labels
     from ims.l10n import document_string
-    assert f"{document_string('tax_id_label.supplier_vat_id', 'de')}: DE123456789" in text
+    assert f"{document_string('tax_id_label.issuer_vat_id', 'de')}: DE123456789" in text
     assert f"{document_string('tax_id_label.customer_vat_id', 'de')}: FR40303265045" in text
 
     # issuer without own VAT ID (tax number alone is not enough here)
@@ -297,12 +297,12 @@ def test_ku_only_resolution_guard_stays_defensive():
     import pytest as _pytest
 
     from ims.models import Client, Invoice, User
-    from ims.services.issuing import InvoiceValidationError, resolve_issuer_tax_ids
+    from ims.services.issuing import InvoiceValidationError, resolve_tax_ids
 
     user = User(username="x", password_hash="x", ku_id="DE123456789-KU")
     invoice = Invoice(vat_treatment="standard")
     with _pytest.raises(InvoiceValidationError):
-        resolve_issuer_tax_ids(user, Client(name="c"), invoice)
+        resolve_tax_ids(user, Client(name="c"), invoice)
 
 
 def test_tax_number_is_mandatory(testapp):

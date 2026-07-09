@@ -2,7 +2,7 @@
   "tax_id_label.tax_number": "Tax number",
   "tax_id_label.vat_id": "VAT-ID",
   "tax_id_label.ku_id": "Small business ID (KU-IdNr.)",
-  "tax_id_label.supplier_vat_id": "Issuer VAT-ID",
+  "tax_id_label.issuer_vat_id": "Issuer VAT-ID",
   "tax_id_label.customer_vat_id": "Customer VAT-ID",
   "vat_notice.small_business": "No VAT charged pursuant to the small business scheme (§ 19 UStG).",
   "vat_notice.exempt": "This supply is exempt from VAT.",

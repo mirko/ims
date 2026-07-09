@@ -162,7 +162,7 @@ Check order in `issue()`:
 3. number generator exists/available (else 412)
 4. `_check_vat_consistency` (§ 3.1)
 5. `_check_template_capabilities` (§ 3.3)
-6. `resolve_issuer_tax_ids` (§ 3.2)
+6. `resolve_tax_ids` (§ 3.2)
 7. date window, due date, placeholder substitution, amount from items
 8. claim sequence number, render
 
@@ -182,13 +182,13 @@ Check order in `issue()`:
 - **VAT IDs** (`requires_vat_ids`): `users.vat_id` and `clients.vat_id`
   must both be set -> 422 on `vat_treatment` naming the missing side.
 
-### 3.2 Identifier resolution (`resolve_issuer_tax_ids`)
+### 3.2 Identifier resolution (`resolve_tax_ids`)
 
 **Exactly one issuer identifier appears per invoice** ("oder" in § 14
 Abs. 4 Nr. 2 and § 34a). Resolution order:
 
 1. `requires_vat_ids` treatments: **no choice** - the pair
-   `supplier_vat_id` + `customer_vat_id` (§ 14a). The chain below does
+   `issuer_vat_id` + `customer_vat_id` (§ 14a). The chain below does
    not apply.
 2. `vat_id` if set (privacy-preferred).
 3. `ku_id` if set **and** treatment is `small_business` (§ 34a is its
@@ -252,7 +252,7 @@ Keys relevant to VAT:
   "Steuerschuldnerschaft des Leistungsempfängers
   (Reverse-Charge-Verfahren)." for `reverse_charge`.
 - `tax_id_label.<kind>` - labels for the identifier kinds
-  (`tax_number`, `vat_id`, `ku_id`, `supplier_vat_id`,
+  (`tax_number`, `vat_id`, `ku_id`, `issuer_vat_id`,
   `customer_vat_id`). Labels only - values are never embedded into
   catalog strings.
 
@@ -426,7 +426,7 @@ declarations (`features["languages"]`) are enforced in
 1. Check the statute; note it in § 1 above.
 2. Add the entry to `refdata.VAT_TREATMENTS` (flags only).
 3. Add `vat_notice.<id>` to every l10n catalog.
-4. Extend `_check_vat_consistency` / `resolve_issuer_tax_ids` if the
+4. Extend `_check_vat_consistency` / `resolve_tax_ids` if the
    treatment carries requirements the flags cannot express.
 5. Declare it in the `features.vat_treatments` of templates that can
    render it.

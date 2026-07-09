@@ -18,7 +18,7 @@ from babel.dates import format_date
 from ims.l10n import document_string
 from ims.models import Client, Invoice, InvoiceItem, User
 from ims.plugins import INVOICE_TEMPLATES, load_builtin_plugins
-from ims.services.issuing import build_render_context, resolve_issuer_tax_ids
+from ims.services.issuing import build_render_context, resolve_tax_ids
 
 
 def _render_source(template, ctx, monkeypatch):
@@ -65,7 +65,7 @@ def _context(*, treatment="standard", items=(), draft=False, cancels=None,
     )
     ctx = build_render_context(
         user, client, invoice, date(2026, 1, 1),
-        resolve_issuer_tax_ids(user, client, invoice),
+        resolve_tax_ids(user, client, invoice),
     )
     if cancels:
         ctx["invoice"]["cancels"] = cancels

@@ -55,7 +55,7 @@ class User(Base):
     # Issuer tax identifiers. Every invoice must carry exactly one
     # (§ 14 Abs. 4 Nr. 2 UStG; § 34a UStDV for small-business invoices),
     # resolved at issue time as vat_id > ku_id (small business only) >
-    # tax_number - see issuing.resolve_issuer_tax_ids().
+    # tax_number - see issuing.resolve_tax_ids().
     tax_number: Mapped[str | None] = mapped_column(Unicode(32))
     vat_id: Mapped[str | None] = mapped_column(Unicode(32))
     # Kleinunternehmer-Identifikationsnummer (EU small business scheme,
@@ -117,7 +117,7 @@ class User(Base):
     # Fields that must be configured before invoices can be issued.
     # tax_number is among them: every German business has a Finanzamt-
     # issued Steuernummer, and with it present the identifier resolution
-    # (issuing.resolve_issuer_tax_ids) always has a lawful fallback -
+    # (issuing.resolve_tax_ids) always has a lawful fallback -
     # the EU identifiers (vat_id / ku_id) are optional extras.
     SETUP_FIELDS = (
         "name",
