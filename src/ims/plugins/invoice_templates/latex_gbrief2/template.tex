@@ -90,17 +90,16 @@
 
 \VAR{invoice.body}
 ~\\
-\begin{flushright}
-\begin{xltabular}[r]{\linewidth}{lrr}
+\begin{xltabular}[r]{\textwidth}{\BLOCK{if invoice.with_quantities}r\BLOCK{endif}Xrr}
 \BLOCK{if invoice.line_items and not invoice.no_vat}
 \BLOCK{for group in invoice.vat_groups}
 \hline
 \BLOCK{for item in group.lines}
 %\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
-\BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
+\BLOCK{if invoice.with_quantities}\VAR{item.quantity}x & \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
 \hline
-\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} \\
+\BLOCK{if invoice.with_quantities}& \BLOCK{endif}\VAR{group.vat_label} & \VAR{group.vat_abs} & \VAR{invoice.user.currency} \\
 \hline
 \BLOCK{if invoice.vat_groups|length > 1}
 ~\\
@@ -111,14 +110,14 @@
 \BLOCK{if invoice.line_items and invoice.no_vat}
 \hline
 \BLOCK{for item in invoice.line_items}
-\BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
+\BLOCK{if invoice.with_quantities}\VAR{item.quantity}x & \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endfor}
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and not invoice.no_vat}
 \hline
  & \VAR{invoice.amount} & \VAR{invoice.user.currency} \\
 \hline
-\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} \\
+\BLOCK{if invoice.with_quantities}& \BLOCK{endif}\VAR{invoice.vat_label} & \VAR{invoice.vat_abs} & \VAR{invoice.user.currency} \\
 \hline
 \BLOCK{endif}
 \BLOCK{if not invoice.line_items and invoice.no_vat}
@@ -126,10 +125,9 @@
  & \VAR{invoice.amount} & \VAR{invoice.user.currency} \\
 \BLOCK{endif}
 \hline
-\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \textbf{\VAR{invoice.user.currency}} \\
+\BLOCK{if invoice.with_quantities}& \BLOCK{endif}\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \textbf{\VAR{invoice.user.currency}} \\
 \hline
 \end{xltabular}
-\end{flushright}
 
 \BLOCK{if invoice.payment_terms}
 ~\\

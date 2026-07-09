@@ -83,6 +83,7 @@ class InvoiceSchema(Schema):
 
     # derived / related, dump only
     no_vat = fields.Boolean(dump_only=True)
+    with_quantities = fields.Boolean(dump_only=True)
     amount_gross = fields.Decimal(places=2, as_string=True, dump_only=True)
     vat_abs = fields.Function(_vat_abs_repr, dump_only=True)
     final = fields.Function(

@@ -156,6 +156,13 @@ class Invoice(Base):
         return not self.vat_perc
 
     @property
+    def with_quantities(self) -> bool:
+        """Derived, like no_vat: quantities are all-or-nothing across the
+        items (schema-enforced), so any item having one means the invoice
+        uses them."""
+        return any(item.quantity is not None for item in self.items)
+
+    @property
     def vat_abs(self):
         """Absolute VAT. With items: dict of vat percentage -> absolute VAT
         (multiple rates may occur); without: a single Decimal or None."""
