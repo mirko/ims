@@ -42,34 +42,36 @@
             </div>
           </div>
 
-          {# conditional rows use display:contents wrappers (d-contents) so
-             their dt/dd join the SAME grid - nested .row wrappers carry
-             different gutter margins and visibly outdent their labels #}
-          <dl class="row invoice-facts">
-            <dt class="col-6">Issued</dt><dd class="col-6" x-text="fmtDate(inv.date_issued)"></dd>
+          {# label column sizes to content, values take the rest (CSS grid
+             on .invoice-facts); conditional rows use display:contents
+             wrappers (d-contents) so their dt/dd join the SAME grid #}
+          <dl class="invoice-facts">
+            <dt>Issued</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
             <template x-if="inv.date_due">
               <div class="d-contents">
-                <dt class="col-6">Due</dt>
-                <dd class="col-6" x-text="fmtDate(inv.date_due)"></dd>
+                <dt>Due</dt>
+                <dd x-text="fmtDate(inv.date_due)"></dd>
               </div>
             </template>
-            <dt class="col-6">Service period</dt>
-            <dd class="col-6"><span x-text="fmtDate(inv.date_service_start)"></span> -<br><span x-text="fmtDate(inv.date_service_end)"></span></dd>
-            <dt class="col-6">Net</dt><dd class="col-6" x-text="money(inv.amount)"></dd>
+            <dt>Service period</dt>
+            {# no forced break: dates contain no break points, so a wrap
+               can only happen at the separator - between the dates #}
+            <dd><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
+            <dt>Net</dt><dd x-text="money(inv.amount)"></dd>
             <template x-for="line in vatLines">
               <div class="d-contents">
-                <dt class="col-6">+ VAT <span x-text="line.perc"></span>%</dt>
-                <dd class="col-6" x-text="money(line.abs)"></dd>
+                <dt>+ VAT <span x-text="line.perc"></span>%</dt>
+                <dd x-text="money(line.abs)"></dd>
               </div>
             </template>
-            <dt class="col-6">Total</dt><dd class="col-6 fw-bold" x-text="money(inv.amount_gross)"></dd>
+            <dt>Total</dt><dd class="fw-bold" x-text="money(inv.amount_gross)"></dd>
             <template x-if="treatmentLabel">
               <div class="d-contents">
-                <dt class="col-6">VAT treatment</dt>
-                <dd class="col-6" x-text="treatmentLabel"></dd>
+                <dt>VAT treatment</dt>
+                <dd x-text="treatmentLabel"></dd>
               </div>
             </template>
-            <dt class="col-6">Template</dt><dd class="col-6" x-text="inv.template ? inv.template.name : inv.template_id"></dd>
+            <dt>Template</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
           </dl>
 
           {# cancellations track a REFUND instead of a payment; nothing can
