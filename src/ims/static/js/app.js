@@ -602,7 +602,7 @@ document.addEventListener("alpine:init", () => {
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
       this.$watch("inv.template_id", () => this.fillDefaults());
-      this.$watch("presetId", () => this.fillDefaults());
+      this.$watch("presetId", () => this.fillDefaults(true));
       this.$watch("dueEnabled", () => this.fillDefaults());
       // a with-VAT treatment needs a rate; default to the scheme's
       // standard rate (first in the scheme) instead of "none"
@@ -638,7 +638,9 @@ document.addEventListener("alpine:init", () => {
           this.inv.date_service_end = v;
         }
       });
-      this.fillDefaults();
+      // the initial pass counts as "preset chosen" so a default preset's
+      // deselects apply on a fresh form
+      this.fillDefaults(true);
       // init is done populating: from here, prefill conflicts on
       // manually edited fields surface the dialog instead of silence
       this.loading = false;
@@ -737,7 +739,7 @@ document.addEventListener("alpine:init", () => {
       signature: "Signature",
     },
 
-    fillDefaults() {
+    fillDefaults(fromPresetChange = false) {
       // cancellation mode needs no special casing: prose starts
       // deselected and the per-field checkboxes gate the prefill chain;
       // vatIncl's inputs (client, treatment, profile default) are locked
@@ -762,8 +764,10 @@ document.addEventListener("alpine:init", () => {
         return v || null;
       };
       for (const field of ["salutation", "body", "footer", "valediction", "payment_terms", "signature"]) {
-        if (preset && preset.strings && preset.strings[field] === null) {
-          // the preset deselects this field
+        if (fromPresetChange && preset && preset.strings && preset.strings[field] === null) {
+          // the preset deselects this field - only at the moment the
+          // preset is chosen, so a manual re-check afterwards sticks
+          // (the preset has no value then; the l10n baseline fills in)
           this.proseEnabled[field] = false;
           this.inv[field] = "";
           delete this.autoFilled[field];
