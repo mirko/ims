@@ -58,6 +58,7 @@ def _build_invoice(request, data) -> Invoice:
             pos=pos,
             desc=item["desc"],
             amount=item["amount"],
+            quantity=item.get("quantity"),
             vat_perc=item.get("vat_perc"),
         )
         for pos, item in enumerate(data.get("items", []), start=1)
@@ -125,6 +126,7 @@ def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
     if "items" in data:
         invoice.items = [
             InvoiceItem(pos=pos, desc=item["desc"], amount=item["amount"],
+                        quantity=item.get("quantity"),
                         vat_perc=item.get("vat_perc"))
             for pos, item in enumerate(data["items"], start=1)
         ]

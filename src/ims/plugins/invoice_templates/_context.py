@@ -45,6 +45,11 @@ def _perc(value, loc):
     return format_decimal(value, locale=loc)
 
 
+# quantities and percentages share the plain decimal format; separate
+# names because they are separate concepts in the render contract
+_number = _perc
+
+
 def _service_period(start, end, loc) -> list[str]:
     """One or two strings describing the service period (rules from gen1):
     same day -> one date; full calendar months -> month names; else the
@@ -94,6 +99,10 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     for item in inv["line_items"]:
         item["desc"] = escape(item["desc"])
         item["amount"] = _money(item["amount"], loc)
+        # locale-formatted count, None when quantities are unused; babel's
+        # default pattern trims trailing zeros ("2.500" -> "2,5")
+        if item.get("quantity") is not None:
+            item["quantity"] = _number(item["quantity"], loc)
         if item.get("vat_abs") is not None:
             item["vat_abs"] = _money(item["vat_abs"], loc)
         if item.get("vat_perc") is not None:

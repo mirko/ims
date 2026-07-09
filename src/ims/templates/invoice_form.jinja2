@@ -131,6 +131,12 @@
           <div class="d-flex align-items-center gap-3">
             <label class="form-label mb-0">Items</label>
             <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">+ add item</button>
+            <label class="form-label mb-0" x-show="inv.items.length"
+                   title="amounts become unit prices; each line sums up as quantity times amount">
+              <input class="form-check-input me-1" type="checkbox"
+                     :checked="quantitiesEnabled" @change="toggleQuantities()" :disabled="locked">
+              Quantities
+            </label>
             <span class="form-text mt-0" x-show="!inv.items.length">none - the amount is entered as one sum</span>
           </div>
           <template x-if="inv.items.length">
@@ -138,8 +144,10 @@
               <thead>
                 <tr>
                   <th>#</th>
+                  <th x-show="quantitiesEnabled">Qty</th>
                   <th>Description</th>
-                  <th class="text-end" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></th>
+                  <th class="text-end" x-text="(quantitiesEnabled ? 'Each (' : 'Amount (') + (vatIncl ? 'gross' : 'net') + ')'"></th>
+                  <th class="text-end" x-show="quantitiesEnabled">Total</th>
                   <th x-show="withVat">VAT %</th>
                   <th></th>
                 </tr>
@@ -148,8 +156,14 @@
                 <template x-for="(item, idx) in inv.items" :key="item._uid ?? idx">
                   <tr>
                     <td x-text="idx + 1"></td>
+                    <td x-show="quantitiesEnabled" style="max-width: 6rem">
+                      <input class="form-control text-end" type="text" inputmode="decimal"
+                             x-model="item.quantity" :disabled="locked">
+                    </td>
                     <td><input class="form-control" type="text" x-model="item.desc" :disabled="locked"></td>
                     <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount" :disabled="locked"></td>
+                    <td class="text-end" x-show="quantitiesEnabled"
+                        x-text="money(parseAmount(item.amount) * qtyOf(item))"></td>
                     <td x-show="withVat">
                       <select class="form-select" x-model="item.vat_perc" :disabled="locked">
                         <template x-for="v in vats" :key="v">

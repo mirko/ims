@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 8377c42173f1
+Revision ID: 4d5457c1a1cb
 Revises: 
-Create Date: 2026-07-07 12:38:29.116901
+Create Date: 2026-07-09 07:18:06.984781
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '8377c42173f1'
+revision = '4d5457c1a1cb'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -136,6 +136,7 @@ def upgrade():
     sa.Column('pos', sa.Integer(), nullable=True),
     sa.Column('desc', sa.UnicodeText(), nullable=False),
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=False),
+    sa.Column('quantity', sa.Numeric(precision=10, scale=3), nullable=True),
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
     sa.ForeignKeyConstraint(['invoice_id'], ['invoices.id'], name=op.f('fk_invoice_items_invoice_id_invoices')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_invoice_items'))

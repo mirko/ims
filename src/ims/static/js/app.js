@@ -464,6 +464,9 @@ document.addEventListener("alpine:init", () => {
       amount: "",
     },
     treatment: "standard", // VAT treatment (see refdata.VAT_TREATMENTS)
+    // per-item quantities (all-or-nothing): entered amounts become unit
+    // prices, line totals derive as qty x each
+    quantitiesEnabled: false,
     dueEnabled: true, // false = issue this invoice without any due date
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
@@ -518,9 +521,10 @@ document.addEventListener("alpine:init", () => {
             date_service_end: isoDay(src.date_service_end),
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
           });
           this.treatment = src.vat_treatment || "standard";
+          this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.dueEnabled = false; // cancellations carry no due date
           for (const f of Object.keys(this.proseEnabled)) {
             this.proseEnabled[f] = false;
@@ -547,9 +551,10 @@ document.addEventListener("alpine:init", () => {
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
             date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
           });
           this.treatment = src.vat_treatment || "standard";
+          this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.dueEnabled = !!src.date_due;
           this.periodicName = src.periodic_name || null;
           for (const f of Object.keys(this.proseEnabled)) {
@@ -574,9 +579,10 @@ document.addEventListener("alpine:init", () => {
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, vat_perc: i.vat_perc || "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc || "" })),
           });
           this.treatment = src.vat_treatment || "standard";
+          this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
         } catch (err) {
           this.alert = parseError(err).message;
         }
@@ -841,9 +847,25 @@ document.addEventListener("alpine:init", () => {
     itemNet(item) {
       return this.netOf(item.amount, item.vat_perc);
     },
+    qtyOf(item) {
+      // an emptied field counts as 1 so totals never collapse mid-edit
+      if (!this.quantitiesEnabled) return 1;
+      return this.parseAmount(item.quantity) || 1;
+    },
+    lineNet(item) {
+      return this.itemNet(item) * this.qtyOf(item);
+    },
+    toggleQuantities() {
+      this.quantitiesEnabled = !this.quantitiesEnabled;
+      if (this.quantitiesEnabled) {
+        this.inv.items.forEach((item) => {
+          if (!item.quantity) item.quantity = "1";
+        });
+      }
+    },
     get totalNet() {
       if (this.inv.items.length) {
-        return this.inv.items.reduce((sum, item) => sum + this.itemNet(item), 0);
+        return this.inv.items.reduce((sum, item) => sum + this.lineNet(item), 0);
       }
       return this.netOf(this.inv.amount, this.inv.vat_perc);
     },
@@ -851,7 +873,7 @@ document.addEventListener("alpine:init", () => {
       if (!this.withVat) return 0;
       if (this.inv.items.length) {
         return this.inv.items.reduce(
-          (sum, item) => sum + (item.vat_perc ? this.itemNet(item) * this.parseAmount(item.vat_perc) / 100 : 0),
+          (sum, item) => sum + (item.vat_perc ? this.lineNet(item) * this.parseAmount(item.vat_perc) / 100 : 0),
           0
         );
       }
@@ -866,7 +888,8 @@ document.addEventListener("alpine:init", () => {
     addItem() {
       this.inv.items.push({
         _uid: ++this._itemUid,
-        desc: "", amount: "", vat_perc: this.withVat ? this.vats[0] || "" : "",
+        desc: "", amount: "", quantity: this.quantitiesEnabled ? "1" : "",
+        vat_perc: this.withVat ? this.vats[0] || "" : "",
       });
     },
     removeItem(index) {
@@ -900,6 +923,7 @@ document.addEventListener("alpine:init", () => {
         items: this.inv.items.map((item, i) => ({
           desc: item.desc,
           amount: this.itemNet(item).toFixed(2),
+          quantity: this.quantitiesEnabled ? String(this.qtyOf(item)) : null,
           vat_perc: this.withVat && item.vat_perc !== "" ? item.vat_perc : null,
         })),
       };

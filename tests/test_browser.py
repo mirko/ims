@@ -232,15 +232,15 @@ def test_item_reorder_buttons(server, browser):
     browser.execute_script("arguments[0].click()", add)
     rows = browser.find_elements(By.CSS_SELECTOR, "tbody tr")
     assert len(rows) == 2
-    rows[0].find_element(By.CSS_SELECTOR, "input[type=text]").send_keys("A")
-    rows[1].find_element(By.CSS_SELECTOR, "input[type=text]").send_keys("B")
+    rows[0].find_element(By.CSS_SELECTOR, "input[x-model='item.desc']").send_keys("A")
+    rows[1].find_element(By.CSS_SELECTOR, "input[x-model='item.desc']").send_keys("B")
     # move the second row up
     browser.execute_script(
         "arguments[0].click()",
         rows[1].find_element(By.CSS_SELECTOR, "button[title='move up']"),
     )
     values = [
-        r.find_element(By.CSS_SELECTOR, "input[type=text]").get_attribute("value")
+        r.find_element(By.CSS_SELECTOR, "input[x-model='item.desc']").get_attribute("value")
         for r in browser.find_elements(By.CSS_SELECTOR, "tbody tr")
     ]
     assert values == ["B", "A"]

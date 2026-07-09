@@ -21,7 +21,7 @@
 {% for group in invoice.vat_groups %}
 -------------------
 {% for item in group.lines %}
-  {{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
+  {% if item.quantity %}{{ item.quantity }}x {% endif %}{{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
 {% endfor %}
 -------------------
   {{ group.vat_label }}      {{ group.vat_abs }} {{ invoice.user.currency }}
@@ -31,7 +31,7 @@
 {% if invoice.line_items and invoice.no_vat %}
 -------------------
 {% for item in invoice.line_items %}
-  {{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
+  {% if item.quantity %}{{ item.quantity }}x {% endif %}{{ item.desc }}      {{ item.amount }} {{ invoice.user.currency }}
 {% endfor %}
 -------------------
 {% endif %}

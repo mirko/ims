@@ -33,10 +33,16 @@ class _RelatedInvoiceSchema(Schema):
 class InvoiceItemSchema(Schema):
     pos = fields.Integer(dump_only=True)  # server renumbers on save
     desc = fields.String(required=True, validate=validate.Length(min=1))
+    # with a quantity: price per unit; the line total derives (qty x each)
     amount = fields.Decimal(places=2, as_string=True, required=True)
+    quantity = fields.Decimal(
+        places=3, as_string=True, allow_none=True,
+        validate=validate.Range(min=0, min_inclusive=False),
+    )
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
 
     no_vat = fields.Boolean(dump_only=True)
+    line_total = fields.Decimal(places=2, as_string=True, dump_only=True)
     vat_abs = fields.Decimal(places=2, as_string=True, dump_only=True)
     amount_gross = fields.Decimal(places=2, as_string=True, dump_only=True)
 
@@ -110,6 +116,17 @@ class InvoiceSchema(Schema):
         # invoice-level VAT only applies when there are no items
         if data.get("items") and data.get("vat_perc") is not None:
             data["vat_perc"] = None
+
+    @validates_schema
+    def check_quantities(self, data, **kwargs):
+        # all-or-nothing: a mix of with- and without-quantity items has no
+        # sound interpretation (is the bare amount a unit price or a line?)
+        items = data.get("items") or []
+        with_qty = [i for i in items if i.get("quantity") is not None]
+        if with_qty and len(with_qty) != len(items):
+            raise ValidationError(
+                "Either all items state a quantity or none does", "items"
+            )
 
 
 INVOICE_WRITABLE = (
