@@ -91,11 +91,6 @@ function parseError(err) {
   } else if (err.status === 422 && err.data && err.data.errors) {
     out.fields = err.data.errors;
     out.message = "Please check the highlighted fields.";
-  } else if (err.status === 412 && err.data && err.data.exception) {
-    // 412 carries config/plugin failures; the exception text is
-    // self-explanatory - a "rendering failed" prefix would mislead for
-    // e.g. "profile is not fully configured"
-    out.message = err.data.exception;
   } else if (err.data && err.data.error) {
     out.message = err.data.error;
   } else {
@@ -294,7 +289,7 @@ document.addEventListener("alpine:init", () => {
         this.hasPrev = res.has_prev;
         this.hasNext = res.has_next;
         this.invoices = res.invoices;
-        this.drafts = res.drafts || [];
+        this.drafts = await api("/api/invoices/drafts");
         this.loaded = true;
         history.replaceState(null, "", "/invoices?year=" + res.year);
       } catch (err) {
@@ -1051,7 +1046,6 @@ document.addEventListener("alpine:init", () => {
 
     draftPayload() {
       const p = this.payload();
-      p.draft = true;
       if (!p.client_id) delete p.client_id;
       if (!p.template_id) delete p.template_id;
       if (!p.date_issued) delete p.date_issued;
@@ -1078,7 +1072,7 @@ document.addEventListener("alpine:init", () => {
         if (this.draftId) {
           await api("/api/invoices/" + this.draftId, { method: "PUT", body: this.draftPayload() });
         } else {
-          await api("/api/invoices", { method: "POST", body: this.draftPayload() });
+          await api("/api/invoices/drafts", { method: "POST", body: this.draftPayload() });
         }
         window.location.href = "/invoices";
       } catch (err) {
@@ -1342,10 +1336,10 @@ document.addEventListener("alpine:init", () => {
     async load() {
       try {
         const [periodics, listing] = await Promise.all([
-          api("/api/periodics"), api("/api/invoices"),
+          api("/api/periodics"), api("/api/invoices/drafts"),
         ]);
         this.periodics = periodics;
-        this.drafts = listing.drafts || [];
+        this.drafts = listing;
         this.loaded = true;
       } catch (err) {
         this.alert = parseError(err).message;

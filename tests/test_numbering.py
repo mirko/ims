@@ -82,15 +82,15 @@ def test_failed_issuance_leaves_no_gap(testapp, client_payload, failing_template
     ).json
     assert first["number"] == f"{YY}-00001"
 
-    # rendering fails AFTER the sequence position was claimed; the 412
+    # rendering fails AFTER the sequence position was claimed; the 409
     # response aborts the transaction, which returns the position
     res = testapp.post_json(
         "/api/invoices",
         invoice_payload(client_id, template_id="t-fail01"),
         headers=api_headers(token),
-        status=412,
+        status=409,
     ).json
-    assert res["exception"] == "boom"
+    assert res["error"] == "boom"
 
     second = testapp.post_json(
         "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
@@ -111,7 +111,7 @@ def test_deleted_last_number_is_reused(testapp, client_payload):
     assert second["number"] == f"{YY}-00002"
 
     testapp.delete(
-        f"/api/invoices/{second['id']}", headers=api_headers(token), status=200
+        f"/api/invoices/{second['id']}", headers=api_headers(token), status=204
     )
     replacement = testapp.post_json(
         "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
@@ -299,7 +299,7 @@ def test_delete_follows_claim_order_not_date(testapp, client_payload):
     # ...the claim-wise last is, and its position is reused
     user = testapp.get("/api/user", headers=api_headers(token), status=200).json
     assert user["deletable_invoice"]["id"] == b["id"]
-    testapp.delete(f"/api/invoices/{b['id']}", headers=api_headers(token), status=200)
+    testapp.delete(f"/api/invoices/{b['id']}", headers=api_headers(token), status=204)
     again = testapp.post_json(
         "/api/invoices", invoice_payload(client_id, date_issued=today.isoformat()),
         headers=api_headers(token), status=201,

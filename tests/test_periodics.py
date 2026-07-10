@@ -99,10 +99,9 @@ def test_periodic_issue_flow(testapp, db, client_payload):
 
 def _make_draft(testapp, token, client_id, **overrides):
     payload = invoice_payload(client_id)
-    payload["draft"] = True
     payload.update(overrides)
     return testapp.post_json(
-        "/api/invoices", payload, headers=api_headers(token), status=201
+        "/api/invoices/drafts", payload, headers=api_headers(token), status=201
     ).json
 
 
@@ -147,7 +146,7 @@ def test_periodic_crud_and_schedule_freeze(testapp, client_payload):
 
     # stop = delete; the draft is released and deletable again
     testapp.delete(f"/api/periodics/{created['id']}", headers=api_headers(token), status=204)
-    testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=200)
+    testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=204)
 
 
 def test_periodic_template_draft_is_protected(testapp, client_payload):
@@ -171,7 +170,7 @@ def test_periodic_template_draft_is_protected(testapp, client_payload):
     testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=409)
 
     # and the listing says so
-    drafts = testapp.get("/api/invoices", status=200).json["drafts"]
+    drafts = testapp.get("/api/invoices/drafts", status=200).json
     assert drafts[0]["periodic_name"] == "Wartung"
 
 
@@ -195,7 +194,7 @@ def test_periodic_rejects_unsuitable_templates(testapp, client_payload):
 
     # incomplete drafts (no client) are rejected with the missing parts
     empty = testapp.post_json(
-        "/api/invoices", {"draft": True}, headers=api_headers(token), status=201
+        "/api/invoices/drafts", {}, headers=api_headers(token), status=201
     ).json
     res = testapp.post_json(
         "/api/periodics",

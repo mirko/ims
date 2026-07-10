@@ -56,7 +56,7 @@ def issue_periodic(request):
     except issuing.InvoiceValidationError as exc:
         return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
-        return json_error(request, 412, exception=str(exc))
+        return json_error(request, 409, error=str(exc))
     except IntegrityError:
         return json_error(request, 409, error="numbering conflict, please retry")
     return {
