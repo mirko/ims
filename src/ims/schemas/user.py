@@ -82,6 +82,9 @@ class UserSchema(Schema):
     date_current_businessyear_start = fields.Date(dump_only=True)
     date_next_businessyear_start = fields.Date(dump_only=True)
     last_invoice = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
+    # the one invoice the delete rule currently allows (highest claimed
+    # sequence position in the current business year); None otherwise
+    deletable_invoice = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
     no_vat = fields.Function(lambda obj: obj.vats_id is None, dump_only=True)
     vats = fields.Function(
         lambda obj: refdata.vat_rates()[obj.vats_id]["rates"]

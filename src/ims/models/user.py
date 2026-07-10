@@ -106,7 +106,27 @@ class User(Base):
 
     @property
     def last_invoice(self):
+        """Chronologically last issued invoice (dashboard semantics:
+        business-year rollover detection). NOT the deletion rule - see
+        deletable_invoice."""
         return self.invoices[-1] if self.invoices else None
+
+    @property
+    def deletable_invoice(self):
+        """The invoice holding the HIGHEST claimed sequence position of
+        the current business year - the only one whose deletion can hand
+        its position back to the counter. date_issued is caller-chosen
+        within the year, so chronology is the wrong axis."""
+        start = self.date_current_businessyear_start
+        if start is None:
+            return None
+        candidates = [
+            inv for inv in self.invoices
+            if inv.seq_position is not None
+            and inv.date_issued is not None
+            and inv.date_issued.date() >= start
+        ]
+        return max(candidates, key=lambda inv: inv.seq_position, default=None)
 
     @property
     def date_issued_last(self):

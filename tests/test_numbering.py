@@ -265,3 +265,43 @@ def test_businessyear_start_for_boundaries():
     assert user.businessyear_start_for(date(2026, 4, 1)) == date(2026, 4, 1)
     assert user.businessyear_start_for(date(2026, 3, 31)) == date(2025, 4, 1)
     assert user.businessyear_start_for(date(2020, 4, 1)) == date(2020, 4, 1)
+
+
+def test_delete_follows_claim_order_not_date(testapp, client_payload):
+    """date_issued is caller-chosen within the year, so the chronologically
+    last invoice need not hold the last CLAIMED position. Deletion must
+    release the highest position or the counter corrupts."""
+    from datetime import date, timedelta
+
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    today = date.today()
+    # A claims position 1 with TODAY's date; B claims position 2 dated
+    # EARLIER - chronologically A is the "last" invoice, by claim order B is
+    a = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, date_issued=today.isoformat()),
+        headers=api_headers(token), status=201,
+    ).json
+    b = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, date_issued=(today - timedelta(days=1)).isoformat()),
+        headers=api_headers(token), status=201,
+    ).json
+    assert (a["seq_position"], b["seq_position"]) == (1, 2)
+
+    # the date-wise last invoice is NOT deletable...
+    res = testapp.delete(
+        f"/api/invoices/{a['id']}", headers=api_headers(token), status=409
+    ).json
+    assert "last invoice" in res["error"]
+    # ...the claim-wise last is, and its position is reused
+    user = testapp.get("/api/user", headers=api_headers(token), status=200).json
+    assert user["deletable_invoice"]["id"] == b["id"]
+    testapp.delete(f"/api/invoices/{b['id']}", headers=api_headers(token), status=200)
+    again = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, date_issued=today.isoformat()),
+        headers=api_headers(token), status=201,
+    ).json
+    assert again["number"] == b["number"]

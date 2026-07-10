@@ -86,6 +86,9 @@ class InvoiceSchema(Schema):
     item_headers = fields.Dict(allow_none=True)
 
     # derived / related, dump only
+    # position claimed from the business-year numbering counter (None on
+    # drafts); the delete rule keys on the HIGHEST position
+    seq_position = fields.Integer(dump_only=True)
     no_vat = fields.Boolean(dump_only=True)
     with_quantities = fields.Boolean(dump_only=True)
     amount_gross = fields.Decimal(places=2, as_string=True, dump_only=True)

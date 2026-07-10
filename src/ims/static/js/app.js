@@ -365,7 +365,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     get isLast() {
-      return this.user && this.user.last_invoice && this.inv && this.user.last_invoice.id === this.inv.id;
+      return this.user && this.user.deletable_invoice && this.inv && this.user.deletable_invoice.id === this.inv.id;
     },
 
     get treatmentLabel() {
@@ -425,7 +425,17 @@ document.addEventListener("alpine:init", () => {
     },
 
     remove() {
-      if (!confirm("Delete this invoice? This is only possible because it is the most recent one.")) return;
+      if (!confirm(
+        "Really DELETE this issued invoice?\n\n" +
+        "Its number will be REUSED by the next invoice. If this invoice " +
+        "ever left the building (sent, handed over, booked), deleting it " +
+        "violates retention duties (GoBD/§ 14b UStG: issued invoices must " +
+        "stay unchanged and retained) and the recipient may hold a document " +
+        "whose number your books will reassign to something else.\n\n" +
+        "In most cases a cancellation (Stornorechnung) is the correct way " +
+        "to void an invoice - it keeps the trail intact. Delete only slips " +
+        "that verifiably never reached anyone.\n\n" +
+        "Delete anyway?")) return;
       return this._do(async () => {
         await api("/api/invoices/" + this.inv.id, { method: "DELETE" });
         window.location.href = "/invoices";
