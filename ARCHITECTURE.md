@@ -57,11 +57,8 @@ framework. See:
   pyramid-cookiecutter-starter pattern.
 - **Migrations**: Alembic (`ims:migrations`), instead of a
   create-all-and-hope script. `ims-initialize-db` runs `upgrade head` and
-  creates the first user. Convention while unreleased: there are no
-  installations in the field, so schema changes are folded into the
-  single initial revision (regenerate via `alembic revision
-  --autogenerate` against an empty database). From the first release on,
-  every schema change gets its own revision.
+  creates the first user. (Pre-release revision convention: see
+  DEVELOPMENT.md - the process rules live there.)
 - **marshmallow 4**: gen1 used a pre-1.0 API (`dump().data`, error tuples).
   Two marshmallow-4 pitfalls found by tests are worth recording: validators
   must raise `ValidationError` (merely returning `False` no longer fails
@@ -174,72 +171,23 @@ that asserts distinct, consecutive numbers.
 ### VAT treatments
 
 **Authoritative specification: [VAT.md](VAT.md)** - law, model,
-enforcement, rendering contract and extension checklist; keep it updated
-with any VAT-related change. Summary:
+enforcement, rendering contract and extension checklist live THERE and
+only there (single point of truth; this section deliberately does not
+restate them - an earlier copy here drifted from the real contract).
+The cross-cutting points that belong to the architecture:
 
-Whether and why VAT appears on an invoice is an explicit enum
-(`invoice.vat_treatment`), not something derived from missing rates: the
-*reason* decides which statement the invoice must legally carry
-(§ 14 Abs. 4 UStG - see <https://www.gesetze-im-internet.de/ustg_1980/__14.html>).
-Supported to start: `standard`, `small_business` (§ 19 UStG),
-`exempt` (e.g. § 4 UStG), `reverse_charge` (§ 13b UStG / Art. 196 VAT
-Directive). One treatment per invoice; genuinely mixed supplies belong on
-separate invoices.
-
-Where the legal wording lives: the notices are neither template-specific
-nor templating-engine-specific - they are language-specific legal text.
-All document strings (VAT notices, tax-identifier labels, the due-date
-line) live in per-language JSON catalogs under `data/l10n/<language>.json`
-- not in Python code, and with no `if language == "de"` branches anywhere.
-Entries are `str.format()` patterns so word order belongs to the
-translation; lookup falls back full locale -> language -> English, so
-adding a language means adding a file. At render time the strings are
-selected by the user's invoice locale, escaped by the active renderer,
-and handed to templates as ready strings (`invoice.vat_notice`,
-`invoice.tax_ids`, `invoice.payment_terms`). A template's obligation
-shrinks to printing them - which its `features` declare and the pipeline
-verifies.
-
-Enforcement (fail before a number is claimed, never render incompletely):
-
-- Issuer consistency: `small_business` requires a profile without a VAT
-  scheme; `standard`/`exempt` require one; rates must be present under
-  `standard` (every item) and absent otherwise.
-- Recipient requirements: `reverse_charge` refuses to issue unless both
-  the issuer's and the client's VAT ID exist; both are printed.
-- Identification: every invoice needs the issuer's tax number or VAT ID
-  (§ 14 Abs. 4 Nr. 2) - part of `set_up`, printed via `tax_ids`. New
-  fields: `users.tax_number`, `users.vat_id`, `clients.vat_id` (optional
-  on the client until a treatment needs it). Verified against the
-  statutes (2026-07): the requirement holds for regular invoices
-  (§ 14 Abs. 4 Nr. 2 UStG), for simplified small-business invoices
-  (§ 34a UStDV, since 2025: Steuernummer, USt-IdNr or the new
-  Kleinunternehmer-IdNr), and reverse charge/intra-community supplies
-  demand specifically the USt-IdNr of both parties (§ 14a Abs. 1, 3, 7).
-  The only exceptions are small-amount invoices up to 250 EUR
-  (§ 33 UStDV) and tickets (§ 34 UStDV), which this tool does not
-  produce - it always issues full invoices, and stating more than
-  required is always permitted.
-- Exactly one issuer identifier appears per invoice ("oder" in both
-  statutes). Three identifier fields exist - `tax_number` (the
-  Finanzamt-issued Steuernummer, NOT the personal 11-digit Steuer-ID,
-  which § 139b AO reserves for natural persons and which is not a valid
-  invoice identifier), `vat_id` (USt-IdNr) and `ku_id`
-  (Kleinunternehmer-IdNr, EU small business scheme, since 2025) - and
-  `issuing.resolve_tax_ids()` picks one: reverse charge pins the
-  USt-IdNr of both parties (§ 14a leaves no choice); otherwise vat_id,
-  then ku_id (lawful only under § 34a, i.e. the small-business
-  treatment), then tax_number. A configuration whose only identifier is
-  invalid for the invoice's treatment fails with 422.
-- Templates receive the identifiers structured, not pre-formatted:
-  `invoice.tax_ids` is a list of `{kind, label, value}` entries (label
-  localized from the l10n catalogs, value escaped by the renderer), so
-  each template controls formatting and placement.
-- Template capabilities are load-bearing, not decorative: an invoice whose
-  treatment is not in the template's `vat_treatments`, whose items the
-  template cannot render, or whose multiple rates need a breakdown
-  (§ 14 Abs. 4 Nr. 7) the template does not support, is rejected with 422
-  naming the field. gen1 declared `features` but never checked them.
+- Whether and why VAT appears is an explicit enum
+  (`invoice.vat_treatment`), never derived from missing rates; one
+  treatment per invoice.
+- Every VAT check runs in the issuing pipeline BEFORE a number is
+  claimed: a rejected invoice consumes nothing, and a template that
+  cannot render a document correctly (declared `features`) is refused
+  rather than rendering incompletely.
+- Legal wording is language-specific catalog data
+  (`data/l10n/<language>.json`), not code; templates receive resolved,
+  escaped strings and structured identifier slots
+  (`invoice.issuer_tax_id` / `invoice.customer_tax_id` - see VAT.md
+  paragraph 6 for the render contract).
 
 The frontend mirrors the rules (treatment select filtered by issuer type,
 template select filtered by treatment, VAT inputs hidden for no-VAT
@@ -584,17 +532,26 @@ None of the chosen libraries appear in the documented compromise campaigns.
 - `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`,
   `GET /api/clients/{id}/summary`
 - `GET /api/invoices?year=` (envelope with `has_prev`/`has_next` - the
-  "page" is a business rule here: one page per calendar year, as in gen1),
-  `POST /api/invoices`, `POST /api/invoices/preview`,
-  `GET/PATCH/DELETE /api/invoices/{id}`, `POST /api/invoices/{id}/cancel`
-- `GET /api/periodics`, `POST /api/periodics/{id}/issue`
+  "page" is a business rule here: one page per business year, as in gen1),
+  `POST /api/invoices` (direct issue), `POST /api/invoices/preview`,
+  `GET/PUT/PATCH/DELETE /api/invoices/{id}` (PUT edits drafts only,
+  PATCH sets `date_cleared`), `POST /api/invoices/{id}/issue`,
+  `POST /api/invoices/{id}/cancel`
+- `GET/POST /api/invoices/drafts` - drafts are year-independent stencils
+  with their own collection (creation deliberately NOT a flag on the
+  invoice POST: different validation, different side effects)
+- `GET/POST /api/periodics`, `PUT/DELETE /api/periodics/{id}`,
+  `POST /api/periodics/{id}/issue`
+- `GET/POST /api/text-presets`, `PUT/DELETE /api/text-presets/{id}`;
+  same for `/api/item-presets`
 - `GET /api/stats/monthly?year=`
 
-Error contract (kept from gen1, made consistent): `422` with
-`{"errors": {field: [messages]}}` for validation, `412` with
-`{"exception": ...}` for template/renderer failures, `409` for conflicts
-(cancel twice, delete non-last invoice, delete client with invoices, number
-collision).
+Error contract: `422` with `{"errors": {field: [messages]}}` for
+validation; every other error is `{"error": "message"}` - `409` for
+state conflicts (cancel twice, delete non-last invoice, client with
+invoices, numbering races, unconfigured profile, plugin/render
+failures), `404` for unknown/foreign resources, `429` for login
+throttling. All DELETEs return `204` without a body.
 
 ## Deliberate behaviour changes
 
@@ -608,7 +565,7 @@ collision).
 - Dropped because they were dead in gen1: the users-list/admin stubs, the
   inert e-mail settings section, the unused interface-translation endpoint.
   Periodic invoices can be viewed and issued, as in gen1; creating them
-  still has no user interface (they can be inserted via the database).
+ Periodics are managed in their own page (create, edit within the freeze rules, stop-and-delete); the schedule freezes once invoices were issued.
 
 ## Known limitations
 
@@ -616,7 +573,7 @@ collision).
   freelancer use. The SQLAlchemy layer is dialect-agnostic (the partial
   index carries a `sqlite_where`; add a `postgresql_where` when moving).
 - PDF output needs a LaTeX toolchain (`latexmk` or `pdflatex`) plus the
-  `g-brief` class and the `draftwatermark` package at runtime; without it,
+  `g-brief2` class (vendored) and the `eso-pic` package at runtime; without it,
   the plain-text template still works and PDF requests fail with a clean 412.
 - Login throttling and rate limiting are left to the reverse proxy.
 - If a Content-Security-Policy header is added later, Alpine's standard
