@@ -22,7 +22,7 @@ behind the rewrite.
     # -> http://127.0.0.1:6543
 
 For PDF invoices a LaTeX toolchain is required at runtime: `latexmk` or
-`pdflatex`, the `g-brief` document class and the `draftwatermark` package
+`pdflatex` and the `eso-pic` package (the customized `g-brief2` class ships vendored)
 (Debian: `texlive-latex-extra`). The plain-text invoice template works
 without it.
 
