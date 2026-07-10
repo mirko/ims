@@ -1,18 +1,19 @@
 # Development handbook
 
 How this project is worked on: conventions, hard-won pitfalls, and the
-agreed open items. Complements [ARCHITECTURE.md](ARCHITECTURE.md) (design
-decisions and gen1 review), [VAT.md](VAT.md) (authoritative VAT spec) and
-[CLAUDE.md](CLAUDE.md) (binding working rules). Written so a human or an
-LLM can pick up the project cold and continue with the same priorities.
+agreed open items. Written so a human or an LLM can pick up the project
+cold and continue with the same priorities.
 
 ## Document map
 
 | File | Role |
 |---|---|
 | README.md | Quickstart, run/test/deploy basics |
-| ARCHITECTURE.md | gen1 review, cross-cutting design: numbering integrity, business-year arithmetic, ownership, plugin scoping, payment terms, frontend stack, UI language |
-| VAT.md | **Single point of truth** for VAT treatment: law (with verified links), model, enforcement, rendering contract. Law > VAT.md > code; update in the same commit as any VAT change |
+| ARCHITECTURE.md | Current-state design: numbering integrity, business-year arithmetic, ownership, domain semantics, API contract |
+| TEMPLATES.md | Plugin and render contract: registries, `features` schema, render context, string ownership, authoring checklist |
+| VAT.md | **Single point of truth** for VAT: law (with verified links), model, enforcement, statute-backed print obligations. Law > VAT.md > code; update in the same commit as any VAT change |
+| DECISIONS.md | Dated decision log - append an entry with every decision/reversal (survives history squashes) |
+| HISTORY.md | Static archive: gen1 review, what the rewrite changed, dependency baseline |
 | CLAUDE.md | Short binding rules for assistant sessions |
 | DEVELOPMENT.md | This file: process, pitfalls, roadmap |
 

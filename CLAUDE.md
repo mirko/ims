@@ -5,16 +5,22 @@
   contract). Read it before touching VAT behaviour; any change to VAT
   code, wording, model or UI must update VAT.md in the same commit. The
   cited statutes overrule VAT.md; VAT.md overrules the code.
-- ARCHITECTURE.md records the gen1->gen2 review and cross-cutting design
-  decisions (numbering integrity, business-year arithmetic, ownership,
-  plugin scoping). Keep it current when those areas change.
+- ARCHITECTURE.md is the current-state design reference (numbering
+  integrity, business-year arithmetic, ownership, domain semantics);
+  TEMPLATES.md owns the plugin/render contract; HISTORY.md archives the
+  gen1 review. Keep the affected file current when those areas change.
+- DECISIONS.md is the dated decision log: every design decision or
+  reversal gets an entry in the same commit - it must survive even if
+  the git history is squashed before release.
 - Pre-release migration convention: no installations exist in the field,
   so schema changes are folded into the single initial Alembic revision
   (regenerate via `alembic revision --autogenerate` against an empty
   database). From the first release on, every change gets its own
   revision.
-- Development history stays in git as meaningful commits - never squash
-  it away; "greenfield" refers to runtime installations only.
+- Development history stays in git as meaningful commits during
+  development; the history MAY be squashed (partially or fully) before
+  release - which is why decisions must live in DECISIONS.md, not only
+  in commit messages. "Greenfield" refers to runtime installations only.
 - Run the test suite (`.venv/bin/python -m pytest`) before committing;
   rendered-document assertions are part of the contract.
 - Read DEVELOPMENT.md for process conventions, the pitfall catalog and

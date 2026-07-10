@@ -260,55 +260,16 @@ Keys relevant to VAT:
 
 ## 5. Frontend (mirror, not authority)
 
-`src/ims/static/js/app.js` + `src/ims/templates/invoice_form.jinja2`.
-Everything here is UX convenience; the backend re-checks all of it:
-
-- Treatment `<select>` filtered by issuer type (`availableTreatments`):
-  small-business profiles see `small_business`/`reverse_charge`, regular
-  profiles `standard`/`exempt`/`reverse_charge`. Default: `standard`,
-  or `small_business` when `users.vats_id` is NULL.
-- Template `<select>` filtered by `features.vat_treatments`
-  (`templatesForTreatment`); switching treatment deselects an
-  incompatible template.
-- VAT inputs (rate selects, net/gross entry mode) render only for
-  `with_vat` treatments; switching to a no-VAT treatment clears all
-  rates.
-- A warning appears when the chosen treatment `requires_vat_ids` and the
-  selected client lacks one (`clientMissingVatId`).
-- Settings page, "Taxation" fieldset - ordered so the decision flows
-  top-down: (1) issuer type first (VAT scheme select + "I do not state
-  VAT" checkbox; frozen while the business year is active), because it
-  decides which identifiers even apply; (2) the Steuernummer as a
-  required field (with the personal-Steuer-ID warning); (3) the
-  "additional EU identifier" radio (none / USt-IdNr / KU-IdNr) revealing
-  the matching input. The KU-IdNr option is visible but disabled for
-  regular profiles, stating that it requires the small-business profile
-  (hiding it entirely proved confusing), and deselects itself when the
-  profile switches to a VAT scheme. Only the selected identifier is
-  submitted.
-- **Net/gross entry mode** (`vatIncl`, only under `with_vat`
-  treatments): an *interpretation* of the numbers typed into the amount
-  fields, never tax logic. Rationale: prices are agreed gross with
-  consumers (end prices incl. VAT; no input-VAT deduction) but net with
-  businesses ("zzgl. USt."), so the form lets the user type the number
-  that was actually agreed. `defaults.vat_incl` (user profile): 0 =
-  derive from the selected client's entity (organisation -> net, private
-  person -> gross), 1 = always net, 2 = always gross. When the mode
-  flips (manually, via client selection, or after prefilling stored net
-  amounts in edit-as-new), the typed values are converted so their
-  economic net value is preserved; switching to a no-VAT treatment keeps
-  face values (the agreed price is the final price). The mode never
-  reaches the backend: the payload always carries net amounts, the model
-  stores net, and every rendered invoice states net, VAT and gross
-  (§ 14 Abs. 4 Nr. 7/8) regardless of how the amounts were entered.
-  Cent note: deriving net from a typed gross rounds to two decimals, so
-  the re-derived gross can differ from the typed figure by at most one
-  cent in rare boundary cases - the invoice itself is always internally
-  consistent (gross = stored net + computed VAT).
-
-The treatment travels in the invoice payload as `vat_treatment`;
-reference data (`GET /api/refdata`) exposes `vat_treatments` with the
-flags so the frontend never hardcodes them.
+Everything the invoice form and settings page do around VAT (treatment
+select filtered by issuer type, template select filtered by declared
+treatments, VAT inputs hidden for no-VAT treatments, rate clearing on
+treatment switch, the client-missing-VAT-ID warning, the identifier
+fieldset flow) is UX convenience; the backend re-checks all of it. The
+net/gross entry mode is a frontend-only interpretation of typed numbers
+and never reaches the backend - see ARCHITECTURE.md "Net/gross entry
+mode". The treatment travels as `vat_treatment`; `GET /api/refdata`
+exposes the treatments with their flags so the frontend never hardcodes
+them.
 
 ### Cross-border advisory (frontend, not enforcement)
 
@@ -331,76 +292,49 @@ document strings, not UI text.
 
 ---
 
-## 6. Rendering contract (what templates MUST print)
+## 6. Statute-backed print obligations
 
-The context builder
-(`src/ims/plugins/invoice_templates/_context.py`) hands templates
-ready-made, locale-correct, renderer-escaped values. A template that
-declares a treatment in `features.vat_treatments` **must print**:
+What a rendered document MUST state by law. The render-context
+mechanics (field names, formatting, escaping, labels) are TEMPLATES.md
+business; this section owns only the obligations themselves. A template
+declaring a treatment in `features.vat_treatments` must print:
 
-- `invoice.vat_notice` (string, possibly empty) - the mandatory
-  treatment notice.
-- `invoice.labels.cancellation` - on cancellations this label is
-  FORMATTED with the original invoice's {number} and {date} (catalog:
-  `doc_label.cancellation`, e.g. "Stornorechnung zu {number} vom
-  {date}"). A template MUST print it (all built-ins do, in the
-  subject line): the reference to the original is what lets the
-  cancellation omit the original's prose (§ 31 Abs. 5 UStDV) -
-  cancellations do not copy body/footer. When rewording the catalog
-  entry, the {number} placeholder must stay; dropping it would remove
-  the legally required reference.
-- `invoice.issuer_tax_id` / `invoice.customer_tax_id` - THE template
-  contract for identifiers (decision 2026-07-09: the former
-  `invoice.tax_ids` list is no longer exposed; it only ever held one
-  entry or the reverse-charge pair, both covered by the slots).
-  `issuer_tax_id` is always a single entry - the issuer's OWN
-  identifier from the § 3.2 resolution (vat_id > ku_id > tax_number),
-  treatment-independent, suited for a fixed letterhead/footer line.
-  `customer_tax_id` is the counterparty's identifier whenever the
-  treatment mandates one (reverse charge: § 14a Abs. 1/5), else None.
-  A template must print `issuer_tax_id` always and `customer_tax_id`
-  whenever set - that renders every mandatory identifier. Raw fields
-  (`invoice.user.vat_id`, `.tax_number`, `.ku_id`,
-  `invoice.client.vat_id`) are also in the context, but ONLY for
-  placement freedom - a template must never print them as a set; the
-  exactly-one rule is asserted on the rendered output of the built-in
-  templates.
-- Each slot carries `label` and (for VAT ids) `label_long`. `label` is
-  the short, kind-generic wording (`tax_id_label.vat_id` "USt-IdNr.",
-  `.tax_number`, `.ku_id`); `label_long` the party-disambiguated form
-  (`tax_id_label.issuer_vat_id` / `.customer_vat_id`, "USt-IdNr. des
-  Leistenden/Leistungsempfängers") for documents showing BOTH parties'
-  ids (§ 14a pair). `label_long` deliberately does NOT exist for the
-  other kinds - there is no long form of a Steuernummer, and a template
-  reaching for it outside the pair context must fail loudly at render
-  time rather than silently print the short label.
-- Under `standard` with items: the per-rate breakdown
-  (`invoice.vat_groups`: `{perc, vat_abs, lines}` per rate) - this is
-  what `features.vat_breakdown_multi_rate` asserts.
-- Amounts: `invoice.amount` (net), `invoice.amount_gross`,
-  `invoice.vat_abs` (single value or absent), all pre-formatted for the
-  invoice locale (Babel; never `locale.setlocale`). Arithmetic contract:
-  gross is derived **additively** (net + quantized VAT, per item and per
-  invoice), never as an independent `net * (1 + rate)` rounding - the
-  three figures printed on a document always sum exactly. The backend
-  never derives net from gross; the only gross->net conversion in the
-  system is the frontend entry mode's division by `(1 + rate/100)`
-  (subtracting `rate%` of the gross would be wrong - adding and removing
-  VAT are not the same operation mirrored).
+- **The treatment's mandatory notice** (`invoice.vat_notice`): § 19
+  hint for small business, exemption note for § 4, the PRESCRIBED
+  "Steuerschuldnerschaft des Leistungsempfängers" for reverse charge
+  (§ 14a Abs. 5 - literal wording, never reworded), the
+  place-of-supply note for non-taxable-abroad. Catalog keys
+  `vat_notice.*` (§ 4 above).
+- **The cancellation reference** (`invoice.labels.cancellation`,
+  formatted with the original's number and date): § 31 Abs. 5 UStDV -
+  the specific, unambiguous reference is what lets a cancellation omit
+  the original's content. When rewording the catalog entry, the
+  `{number}` placeholder must stay; dropping it would remove the
+  legally required reference.
+- **Exactly one issuer identifier** (§ 14 Abs. 4 Nr. 2 UStG / § 34a
+  UStDV: Steuernummer OR USt-IdNr OR, on small-business invoices,
+  KU-IdNr) - `invoice.issuer_tax_id`, resolved per § 3.2. Under
+  reverse charge additionally the CUSTOMER's USt-IdNr
+  (`invoice.customer_tax_id`, § 14a Abs. 1/5) - the pair, both parties.
+  Templates must never print the raw profile identifier fields as a
+  set; the exactly-one rule is asserted on rendered output.
+- **The per-rate VAT breakdown** when items carry different rates
+  (§ 14 Abs. 4 Nr. 7/8: Entgelt, Steuersatz, Steuerbetrag per rate) -
+  `invoice.vat_groups`; declared via `features.vat_breakdown_multi_rate`.
+- **Net, VAT and gross amounts** that sum exactly (additive derivation;
+  arithmetic contract in TEMPLATES.md).
 
-Which templates exist and what each declares is registry/architecture
-information, not VAT law - see ARCHITECTURE.md ("Document localization:
-string ownership layers") and the plugin registry itself. This contract
-applies to every template regardless.
+Which templates exist and what each declares is registry information -
+see TEMPLATES.md. The obligations above apply to every template
+regardless.
 
 ### Where the wording lives
 
 The VAT-relevant strings (notices, identifier labels, generic document
-labels) are layer 1 of the string-ownership model documented in
-ARCHITECTURE.md ("Document localization: string ownership layers") -
-core l10n catalogs, selected by the invoice locale. Template language
-declarations (`features["languages"]`) are enforced in
-`_check_template_capabilities` like every other capability.
+labels) are layer 1 of the string-ownership model (TEMPLATES.md,
+"String ownership") - core l10n catalogs, selected by the invoice
+locale. Template language declarations (`features["languages"]`) are
+enforced like every other capability.
 
 ---
 
@@ -431,7 +365,7 @@ declarations (`features["languages"]`) are enforced in
 4. Extend `_check_vat_consistency` / `resolve_tax_ids` if the
    treatment carries requirements the flags cannot express.
 5. Declare it in the `features.vat_treatments` of templates that can
-   render it.
+   render it (TEMPLATES.md).
 6. Add tests (rendered-output assertions included).
 7. **Update this document.**
 
