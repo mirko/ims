@@ -147,9 +147,6 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
                     "invoice_number", "invoice_number_short")
     }
 
-    # Zahlungsziel, structured: templates compose label and date
-    # themselves (bold labels, line breaks, own wording - their choice);
-
     # legally required statements: the VAT notice for the treatment and
     # the tax identifiers - localized (l10n catalogs, keyed by the invoice
     # locale) and escaped centrally. The identifiers stay structured

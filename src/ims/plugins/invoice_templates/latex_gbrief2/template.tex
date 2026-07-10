@@ -70,7 +70,7 @@
 \BankZeileD{\ZeilenLabel{\textbf{\VAR{invoice.labels.bic}}} \VAR{invoice.user.bic}}
 \BLOCK{endif}
 
-\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.labels.invoice_number_short}: \VAR{invoice.number}}
+\Betreff{\BLOCK{if invoice.cancels}\VAR{invoice.labels.cancellation}\BLOCK{else}\VAR{invoice.labels.invoice}\BLOCK{endif} \hfill \VAR{invoice.labels.invoice_number_short} \VAR{invoice.number}}
 \Datum{\VAR{invoice.date_issued}}
 
 \Anrede{\VAR{invoice.salutation}}

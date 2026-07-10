@@ -52,7 +52,6 @@ class YearBase64Fibonacci:
     def gen_nr(self, seq: int, context: dict) -> str:
         year = context["invoice"]["businessyear_start"]
         client_name = context["invoice"]["client"]["name_full"]
-        #b64 = b64encode(client_name.encode("utf-8")).decode("ascii").rstrip("=")
         #return f"{year:%y}-{b64}-{self._fib(seq + self.start)}"
         b32 = b32encode(sha256(client_name.encode('utf-8')).digest()).decode()
         return f"{year:%y}-{b32[:5]}-{self._fib(seq + self.start)}"

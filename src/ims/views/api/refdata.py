@@ -18,7 +18,6 @@ def get_refdata(request):
         "currencies": sorted(refdata.currencies().values(), key=lambda c: c["id"]),
         "vat_rates": sorted(refdata.vat_rates().values(), key=lambda v: v["name"]),
         "locales": refdata.locales(),
-        "langs_interface": refdata.LANGS_INTERFACE,
         "vat_treatments": list(refdata.VAT_TREATMENTS.values()),
         # weakest layer of the invoice-form prefill chain (text preset
         # beats these); resolved for the user's invoice locale

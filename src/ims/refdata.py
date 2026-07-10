@@ -84,12 +84,6 @@ def parse_locale(ident: str) -> Locale | None:
         return None
 
 
-LANGS_INTERFACE = [
-    {"id": "en-GB", "name": "English (GB)"},
-    {"id": "en-US", "name": "English (US)"},
-]
-
-
 # VAT treatments - see VAT.md, the single point of truth for the legal
 # basis, flag semantics, enforcement and rendering contract. Update it
 # with any change here.
