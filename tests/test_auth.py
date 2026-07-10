@@ -87,3 +87,35 @@ def test_unconfigured_user_cannot_reach_invoice_creation(testapp, client_payload
     ).json
     assert "not fully configured" in res["error"]
     assert testapp.get("/api/invoices", status=200).json["invoices"] == []
+
+
+def test_login_lockout_after_repeated_failures(testapp):
+    """Five consecutive failures lock the account name for a while; the
+    right password is refused too until the lockout expires."""
+    from .conftest import PASSWORD, csrf_token_from
+
+    for _ in range(5):
+        page = testapp.get("/login")
+        testapp.post(
+            "/login",
+            {"username": "alice", "password": "wrong",
+             "csrf_token": csrf_token_from(page)},
+            status=403,
+        )
+    page = testapp.get("/login")
+    res = testapp.post(
+        "/login",
+        {"username": "alice", "password": PASSWORD,
+         "csrf_token": csrf_token_from(page)},
+        status=429,
+    )
+    assert "Too many failed attempts" in res.text
+
+    # other accounts are unaffected (throttle is per username)
+    page = testapp.get("/login")
+    testapp.post(
+        "/login",
+        {"username": "bobby", "password": PASSWORD,
+         "csrf_token": csrf_token_from(page)},
+        status=302,
+    )

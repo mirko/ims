@@ -4,7 +4,9 @@
 <div class="row justify-content-center mt-5">
   <div class="col-12 col-sm-8 col-md-5 col-lg-4">
     <h1 class="h3 mb-4 text-center">IMS</h1>
-    {% if failed %}
+    {% if locked is defined and locked %}
+    <div class="alert alert-danger">Too many failed attempts - locked for a few minutes.</div>
+    {% elif failed %}
     <div class="alert alert-danger">Login failed.</div>
     {% endif %}
     <form method="post" action="{{ request.route_url('login') }}">

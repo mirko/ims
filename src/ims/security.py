@@ -12,6 +12,18 @@ def hash_password(password: str) -> str:
     return _hasher.hash(password)
 
 
+# verified against on login attempts for UNKNOWN usernames, so the
+# response time does not reveal whether an account exists
+_DUMMY_HASH = None
+
+
+def dummy_verify(password: str) -> None:
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:  # lazy: hashing is expensive at import time
+        _DUMMY_HASH = hash_password("dummy-timing-equalizer")
+    check_password(_DUMMY_HASH, password)
+
+
 def check_password(password_hash: str, password: str) -> bool:
     try:
         return _hasher.verify(password_hash, password)
@@ -39,8 +51,11 @@ class SecurityPolicy:
     identity is the User ORM object of the current request's session."""
 
     def __init__(self, secret: str, secure: bool = False):
+        # sliding expiry: a captured ticket dies after 24h of inactivity
+        # instead of living until the secret rotates
         self.helper = AuthTktCookieHelper(
-            secret, hashalg="sha512", http_only=True, secure=secure
+            secret, hashalg="sha512", http_only=True, secure=secure,
+            timeout=86400, reissue_time=3600,
         )
         self.acl = ACLHelper()
 

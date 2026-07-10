@@ -5,6 +5,7 @@
 
 import argparse
 import getpass
+import os
 import sys
 
 import transaction
@@ -32,6 +33,15 @@ def main(argv=None):
     command.upgrade(alembic_cfg, "head")
 
     settings = get_appsettings(args.config_uri)
+
+    # the database holds password hashes and all client/invoice PII -
+    # never leave it world-readable
+    url = settings["sqlalchemy.url"]
+    if url.startswith("sqlite:///"):
+        try:
+            os.chmod(url.removeprefix("sqlite:///"), 0o600)
+        except OSError:
+            pass
     engine = get_engine(settings)
     session_factory = get_session_factory(engine)
 
