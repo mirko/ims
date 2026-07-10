@@ -1,0 +1,113 @@
+# Decision log
+
+Dated, append-only record of design decisions and reversals. It exists
+because the git history may be squashed before release: anything worth
+knowing later must survive here, not only in commit messages. Reference
+docs (ARCHITECTURE.md, TEMPLATES.md, VAT.md) describe the CURRENT state
+and link here instead of narrating their own past.
+
+Format: date - decision - why (and revisit trigger where one exists).
+
+## 2026-07-04
+
+- **Pyramid stays.** Mature, maintained, migration buys nothing for a
+  small self-hosted app (see HISTORY.md for the full review).
+- **Ownership via explicit per-query `user_id` filters**, not route
+  factories + per-object ACLs: for four resource types the explicit
+  filter is easier to audit; isolation tests pin it.
+- **Frontend libraries vendored, no npm toolchain**: three files,
+  registry-tarball downloads verified against `dist.integrity`
+  (npm supply-chain incidents 2025/26).
+- **UI is English-only, wholesale**: localizing islands would produce a
+  mixed-language interface. Document strings ARE localized (invoice
+  locale, l10n catalogs). Revisit as one project, never per-string.
+- **Placeholders substitute at issue; stored prose is frozen** (carried
+  from gen1 deliberately): the invoice records what was actually written.
+
+## 2026-07-05 .. 07
+
+- **Feb-29 business-year anchors are rejected** at input, and the
+  arithmetic raises rather than picking a convention should one reach
+  the DB: every convention for the missing day is arbitrary.
+- **Business-year boundaries derive from the anchor via explicit
+  anniversaries** (`replace(year=...)`), never `relativedelta` (clamps
+  Feb 29, windows drift).
+- **Drafts are raw stencils, consumed on issue** (the row becomes the
+  invoice). Chosen over keep-on-issue so no stale drafts accumulate.
+  Revisit trigger: if "duplicate draft" gets requested, add a button -
+  do not change issue semantics.
+- **Prose defaults are template-independent.** REVERSAL: template
+  plugins previously shipped prose defaults (`features["defaults"]`);
+  that coupled wording to the rendering plugin.
+- **Preset editor offers gendered variants only for the salutation**;
+  the data model genders all prose fields (variant lists), consumers
+  fall back to variant [0].
+- **Payment terms**: `None` = fallback wording applies, empty string =
+  deliberately none (deselect checkbox suppresses the fallback);
+  `date_due = NULL` is the single representation of "no due date";
+  cancellations never carry a payment line.
+
+## 2026-07-08
+
+- **gbrief2 is the reference template**: new invoice-facing features are
+  not done until it renders them; the conformance suite enforces
+  declared features for every template. The gen1 g-brief fork became
+  LEGACY the same day (purged 2026-07-10).
+- **Cancellations are terse correction documents** (§ 31 Abs. 5 UStDV):
+  the formatted reference label imports the original's content; body,
+  footer, salutation and valediction are NOT copied. Optional prose can
+  be added through the cancellation form (deselected by default).
+
+## 2026-07-09
+
+- **Item quantities**: amount becomes the price per unit, line totals
+  quantize per line, all-or-nothing per invoice (schema-enforced, not a
+  DB constraint - a `mixed_item_types` template capability may lift it
+  later).
+- **Item presets are strictly individual records.** REVERSAL of a
+  same-day rows-bundle design: the bulk editor is authoring convenience
+  only (every non-blank row saves as its own preset, named by its
+  description); one pick inserts one item.
+- **The item "type" is the captions CONTENT** (`{quantity, desc,
+  amount}`, trimmed); headers live invoice-level (`item_headers`),
+  frozen at issue, and the type binds only while items exist.
+- **Cancellations print no item lines and no header row**; items stay
+  copied in data so the per-rate negated VAT breakdown prints (§ 17
+  UStG on the recipient side).
+- **`invoice.tax_ids` retired from the template contract**: the named
+  slots `issuer_tax_id`/`customer_tax_id` are the contract, with
+  `label` (short) and `label_long` (party-disambiguated, VAT ids only -
+  missing elsewhere ON PURPOSE: misuse fails loudly at render time
+  rather than silently printing the short label).
+- **Tax-id naming unified on "issuer"** (kind `issuer_vat_id`, function
+  `resolve_tax_ids`): the issuer/supplier vocabulary mix had produced a
+  real template bug.
+
+## 2026-07-10
+
+- **Deletion keys on the claimed sequence position** (`seq_position`),
+  not on any date: issue dates are caller-chosen, and a consumed draft's
+  `date_created` predates its issue - only the counter's own order is
+  ground truth for returning a position.
+- **Delete-last stays allowed but warns loudly** (GoBD/§ 14b, number
+  reuse, "use a Stornorechnung") - user decision over blocking it.
+- **`date_created` is stamped at issue**: the issued invoice is a new
+  document, not the draft it evolved from.
+- **Failed LaTeX compiles return the complete compiler output** to the
+  frontend - deliberate reversal of hide-internals for a single-tenant
+  tool where the operator debugs their own templates.
+- **One error envelope**: `errors` = 422 field map, `error` = string
+  everywhere else; 412 abolished (state/render failures are 409); all
+  DELETEs return 204; drafts got their own collection
+  (`/api/invoices/drafts`) instead of a body flag.
+- **Login throttling in-process** (5 failures / 5 minutes per username,
+  registry-scoped), dummy argon2 verify for unknown usernames, sliding
+  24h ticket expiry. Reverse-proxy rate limiting remains recommended on
+  top.
+- **Purged pre-release** (greenfield rule): legacy `latex_gbrief`
+  (~660 lines), dead `users.invoice_nr_pattern_per_client`,
+  `langs_interface` refdata, inert `retry.attempts` ini setting.
+- **Docs restructured**: TEMPLATES.md (plugin/render contract),
+  HISTORY.md (gen1 review archive), DECISIONS.md (this file);
+  ARCHITECTURE.md slimmed to current-state design; VAT.md strictly
+  law <-> model <-> enforcement.
