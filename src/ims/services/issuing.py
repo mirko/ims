@@ -490,6 +490,9 @@ def issue(
         # remember WHICH position this invoice holds: deletion may only
         # release the highest claimed position (see Invoice.seq_position)
         invoice.seq_position = seq + 1
+        # the INVOICE is born now; a consumed draft's creation time is the
+        # draft's biography, not the invoice's
+        invoice.date_created = utcnow()
     context = build_render_context(user, client, invoice, start, tax_ids)
     invoice.number = generator.gen_nr(seq, context)
     invoice.nr_generator_id = generator.id

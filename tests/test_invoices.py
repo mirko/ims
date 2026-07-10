@@ -445,3 +445,30 @@ def test_drafts_cannot_be_cleared(testapp, client_payload, db):
 
     with pytest.raises(IntegrityError):
         db(smuggle)
+
+
+def test_issuing_resets_date_created(testapp, client_payload, db):
+    """The issued invoice is a new document: consuming a draft must not
+    carry the draft's creation time over."""
+    from datetime import datetime
+
+    from ims.models import Invoice
+
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    draft = testapp.post_json(
+        "/api/invoices/drafts", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+
+    def backdate(session):
+        session.get(Invoice, draft["id"]).date_created = datetime(2020, 1, 1)
+
+    db(backdate)
+    issued = testapp.post_json(
+        f"/api/invoices/{draft['id']}/issue", {},
+        headers=api_headers(token), status=200,
+    ).json
+    assert issued["date_created"].startswith(str(datetime.utcnow().year))

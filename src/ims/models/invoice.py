@@ -124,6 +124,9 @@ class Invoice(Base):
     # must never change issued documents.
     item_headers: Mapped[dict | None] = mapped_column(JSON)
 
+    # when THIS DOCUMENT came into being: set at row creation and reset
+    # at issue time when a draft is consumed - the issued invoice is a new
+    # document, not the draft it evolved from
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow
     )
