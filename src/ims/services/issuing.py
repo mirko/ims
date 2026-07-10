@@ -487,6 +487,9 @@ def issue(
         seq = peek_next_seq(dbsession, user, start)
     else:
         seq = claim_next_seq(dbsession, user, start)
+        # remember WHICH position this invoice holds: deletion may only
+        # release the highest claimed position (see Invoice.seq_position)
+        invoice.seq_position = seq + 1
     context = build_render_context(user, client, invoice, start, tax_ids)
     invoice.number = generator.gen_nr(seq, context)
     invoice.nr_generator_id = generator.id

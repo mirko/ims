@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -67,6 +68,22 @@ class InvoiceItem(Base):
 
 class Invoice(Base):
     __tablename__ = "invoices"
+    # structural backstop for the freeze contract: drafts are raw
+    # stencils and can never carry issued-only artifacts. The inverse
+    # (issued implies number/final) stays pipeline-enforced - it cannot
+    # be a row CHECK because issuing legitimately flushes the row before
+    # the number exists (cancellation cancels_id materialisation)
+    __table_args__ = (
+        CheckConstraint(
+            "NOT (draft AND number IS NOT NULL)", name="ck_draft_no_number"
+        ),
+        CheckConstraint(
+            "NOT (draft AND final IS NOT NULL)", name="ck_draft_no_final"
+        ),
+        CheckConstraint(
+            "NOT (draft AND date_cleared IS NOT NULL)", name="ck_draft_not_cleared"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
@@ -78,6 +95,12 @@ class Invoice(Base):
     # Denormalised on purpose (as in gen1): the number and net amount are
     # frozen at issue time and must never silently change afterwards.
     number: Mapped[str | None] = mapped_column(String(64))
+    # the position claimed from the business year's numbering counter at
+    # issue time. "Which invoice is deletable" derives from THIS, not from
+    # date_issued: the issue date is caller-chosen within the year, so the
+    # chronologically last invoice need not hold the last claimed position
+    # - releasing the wrong one would corrupt the counter
+    seq_position: Mapped[int | None] = mapped_column(Integer)
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     # invoice-level VAT; only used when there are no items
     vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))

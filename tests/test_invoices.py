@@ -416,3 +416,30 @@ def test_refund_rules(testapp, client_payload):
         f"/api/invoices/{cancellation['id']}", {"date_cleared": yesterday},
         headers=api_headers(token), status=422,
     )
+
+
+def test_drafts_cannot_be_cleared(testapp, client_payload, db):
+    """A draft is a stencil, not a receivable: marking it paid is refused
+    by the API and, as a structural backstop, by a CHECK constraint."""
+    from datetime import date
+
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    token = login(testapp)
+    res = testapp.post_json(
+        "/api/invoices",
+        {"draft": True, "date_cleared": date.today().isoformat()},
+        headers=api_headers(token), status=422,
+    ).json
+    assert "date_cleared" in res["errors"]
+
+    # the CHECK constraints back the freeze contract below the API
+    from ims.models import Invoice
+
+    def smuggle(session):
+        session.add(Invoice(user_id=1, draft=True, number="SMUGGLED"))
+        session.flush()
+
+    with pytest.raises(IntegrityError):
+        db(smuggle)

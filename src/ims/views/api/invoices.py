@@ -118,6 +118,13 @@ def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
         template = INVOICE_TEMPLATES.get(template_id)
         if template is None or not is_available(template, request.identity):
             return json_error(request, 422, errors={"template_id": ["unknown template"]})
+    # a draft is a stencil, not a receivable: it cannot be "paid" (also
+    # backed by the ck_draft_not_cleared CHECK constraint)
+    if data.get("date_cleared") is not None:
+        return json_error(
+            request, 422,
+            errors={"date_cleared": ["drafts cannot be marked as paid"]},
+        )
     for field in INVOICE_WRITABLE:
         if field in data:
             setattr(invoice, field, data[field])
@@ -363,10 +370,6 @@ def delete_invoice(request):
         # no number was claimed - drafts delete freely
         request.dbsession.delete(invoice)
         return {}
-    last = request.identity.last_invoice
-    if last is None or last.id != invoice.id:
-        # deleting from the middle would corrupt the numbering sequence
-        return json_error(request, 409, error="only the last invoice can be deleted")
     # closed business years are immutable: the freed position of an
     # old-year invoice could never be reused (only the current year's
     # counter is ever claimed), leaving a permanent gap in that year's
@@ -380,6 +383,12 @@ def delete_invoice(request):
             409,
             error="invoices of previous business years cannot be deleted",
         )
+    # "last" means the highest CLAIMED sequence position, not the latest
+    # date_issued: dates are caller-chosen within the year, and releasing
+    # any other position would corrupt the counter
+    last = request.identity.deletable_invoice
+    if last is None or last.id != invoice.id:
+        return json_error(request, 409, error="only the last invoice can be deleted")
     request.dbsession.delete(invoice)
     # give the position back to the numbering counter: the number of a
     # deleted last invoice is reused, so no gap appears

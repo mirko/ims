@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 5a8db491264e
+Revision ID: 7be023f69ae0
 Revises: 
-Create Date: 2026-07-10 23:08:30.061593
+Create Date: 2026-07-10 23:14:57.867876
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '5a8db491264e'
+revision = '7be023f69ae0'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -120,6 +120,7 @@ def upgrade():
     sa.Column('template_id', sa.String(length=8), nullable=True),
     sa.Column('nr_generator_id', sa.String(length=8), nullable=True),
     sa.Column('number', sa.String(length=64), nullable=True),
+    sa.Column('seq_position', sa.Integer(), nullable=True),
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=True),
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
     sa.Column('vat_treatment', sa.String(length=32), nullable=False),
@@ -140,6 +141,9 @@ def upgrade():
     sa.Column('final', sa.LargeBinary(), nullable=True),
     sa.Column('draft', sa.Boolean(), nullable=False),
     sa.Column('cancels_id', sa.Integer(), nullable=True),
+    sa.CheckConstraint('NOT (draft AND date_cleared IS NOT NULL)', name=op.f('ck_invoices_ck_draft_not_cleared')),
+    sa.CheckConstraint('NOT (draft AND final IS NOT NULL)', name=op.f('ck_invoices_ck_draft_no_final')),
+    sa.CheckConstraint('NOT (draft AND number IS NOT NULL)', name=op.f('ck_invoices_ck_draft_no_number')),
     sa.ForeignKeyConstraint(['cancels_id'], ['invoices.id'], name=op.f('fk_invoices_cancels_id_invoices')),
     sa.ForeignKeyConstraint(['client_id'], ['clients.id'], name=op.f('fk_invoices_client_id_clients')),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_invoices_user_id_users')),
