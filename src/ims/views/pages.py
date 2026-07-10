@@ -3,11 +3,13 @@ from pyramid.renderers import render_to_response
 from pyramid.response import Response
 from pyramid.security import NO_PERMISSION_REQUIRED, forget, remember
 from pyramid.view import forbidden_view_config, notfound_view_config, view_config
+from time import monotonic
+
 from sqlalchemy import select
 
 from ..models import User
 from ..schemas import UserSchema
-from ..security import check_password
+from ..security import check_password, dummy_verify
 
 
 def _page_context(request) -> dict:
@@ -38,6 +40,17 @@ def login_form(request):
     return {"failed": False, "bootstrap": {"user": None}}
 
 
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCKOUT_SECONDS = 300
+
+
+def _login_throttle(request) -> dict:
+    # per-process state on the app registry (fresh per test app; a
+    # multi-process deployment throttles per worker - good enough for a
+    # single-tenant tool)
+    return request.registry.setdefault("ims.login_failures", {})
+
+
 @view_config(
     route_name="login",
     renderer="login.jinja2",
@@ -47,14 +60,26 @@ def login_form(request):
 def login(request):
     username = request.POST.get("username", "")
     password = request.POST.get("password", "")
+    throttle = _login_throttle(request)
+    fails, until = throttle.get(username, (0, 0.0))
+    now = monotonic()
+    if fails >= LOGIN_MAX_FAILURES and now < until:
+        request.response.status = 429
+        return {"failed": True, "locked": True, "bootstrap": {"user": None}}
     user = request.dbsession.execute(
         select(User).where(User.username == username)
     ).scalar_one_or_none()
     if user is not None and check_password(user.password_hash, password):
+        throttle.pop(username, None)
         request.session.new_csrf_token()  # fresh token for the new identity
         headers = remember(request, user.id)
         target = "dashboard" if user.set_up else "settings"
         return HTTPFound(request.route_url(target), headers=headers)
+    if user is None:
+        # burn the same argon2 time a real verification would, so the
+        # response time does not disclose whether the account exists
+        dummy_verify(password)
+    throttle[username] = (fails + 1, now + LOGIN_LOCKOUT_SECONDS)
     request.response.status = 403
     return {"failed": True, "bootstrap": {"user": None}}
 
