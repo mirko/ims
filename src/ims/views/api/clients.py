@@ -81,7 +81,8 @@ def delete_client(request):
             request, 409, error="client has invoices and can't be deleted"
         )
     request.dbsession.delete(client)
-    return {}
+    request.response.status_int = 204
+    return request.response
 
 
 @view_config(route_name="api.client_summary", renderer="json", request_method="GET", permission="view")

@@ -38,7 +38,7 @@ def test_client_crud_and_isolation(testapp, client_payload):
 
     # back to alice: delete works while no invoices exist
     token = login(testapp, "alice")
-    testapp.delete(f"/api/clients/{client_id}", headers=api_headers(token), status=200)
+    testapp.delete(f"/api/clients/{client_id}", headers=api_headers(token), status=204)
     assert testapp.get("/api/clients", status=200).json == []
 
 

@@ -107,7 +107,7 @@ def test_issuing_blocks_stale_restricted_references(
     testapp, restricted_plugins, client_payload
 ):
     """Defence in depth: alice issues with her template, then the allowlist
-    changes - the next attempt fails cleanly with 412 from the pipeline
+    changes - the next attempt fails cleanly with 409 from the pipeline
     (view-level check reports 422 first, so simulate by narrowing the list
     between check and use is not possible via HTTP; instead verify the
     service check directly)."""

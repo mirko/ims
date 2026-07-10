@@ -114,8 +114,8 @@ def test_item_headers_frozen_and_rendered(testapp, client_payload):
 def test_item_headers_roundtrip_on_drafts(testapp, client_payload):
     token = login(testapp)
     draft = testapp.post_json(
-        "/api/invoices",
-        {"draft": True, "item_headers": {"desc": "Leistung"},
+        "/api/invoices/drafts",
+        {"item_headers": {"desc": "Leistung"},
          "items": [{"desc": "A", "amount": "10.00"}]},
         headers=api_headers(token), status=201,
     ).json

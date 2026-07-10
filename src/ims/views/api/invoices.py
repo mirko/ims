@@ -93,7 +93,7 @@ def _load_and_issue(request, *, draft: bool) -> Invoice | dict:
     except issuing.InvoiceValidationError as exc:
         return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
-        return json_error(request, 412, exception=str(exc))
+        return json_error(request, 409, error=str(exc))
     except IntegrityError:
         # concurrent first claim of a business year's numbering counter
         return json_error(request, 409, error="numbering conflict, please retry")
@@ -171,30 +171,11 @@ def list_invoices(request):
         )
         return request.dbsession.execute(stmt).scalar_one() > 0
 
-    drafts = request.dbsession.execute(
-        select(Invoice)
-        .where(Invoice.user_id == request.identity.id, Invoice.draft.is_(True))
-        .order_by(Invoice.date_created.desc())
-    ).scalars().all()
-
-    dumped_drafts = InvoiceSchema(many=True, exclude=("final",)).dump(drafts)
-    # a draft serving as a periodic's template is protected (no manual
-    # issue/delete) - the listing says so instead of failing later
-    references = dict(request.dbsession.execute(
-        select(Periodic.template_id, Periodic.name).where(
-            Periodic.user_id == request.identity.id
-        )
-    ).all())
-    for entry in dumped_drafts:
-        if entry["id"] in references:
-            entry["periodic_name"] = references[entry["id"]]
-
     return {
         "year": year,
         "has_prev": _exists(issued_year < year),
         "has_next": _exists(issued_year > year),
         "invoices": InvoiceSchema(many=True, exclude=("final",)).dump(invoices),
-        "drafts": dumped_drafts,
     }
 
 
@@ -223,16 +204,45 @@ def preview_invoice(request):
     }
 
 
+@view_config(route_name="api.invoice_drafts", renderer="json", request_method="GET", permission="view")
+def list_drafts(request):
+    """Drafts are year-independent stencils - deliberately NOT part of the
+    year-paged invoice listing envelope."""
+    drafts = request.dbsession.execute(
+        select(Invoice)
+        .where(Invoice.user_id == request.identity.id, Invoice.draft.is_(True))
+        .order_by(Invoice.date_created.desc())
+    ).scalars().all()
+    dumped = InvoiceSchema(many=True, exclude=("final",)).dump(drafts)
+    # a draft serving as a periodic's template is protected (no manual
+    # issue/delete) - the listing says so instead of failing later
+    references = dict(request.dbsession.execute(
+        select(Periodic.template_id, Periodic.name).where(
+            Periodic.user_id == request.identity.id
+        )
+    ).all())
+    for entry in dumped:
+        if entry["id"] in references:
+            entry["periodic_name"] = references[entry["id"]]
+    return dumped
+
+
+@view_config(route_name="api.invoice_drafts", renderer="json", request_method="POST", permission="edit")
+def create_draft(request):
+    result = _apply_draft(request, Invoice(user_id=request.identity.id))
+    if isinstance(result, dict):
+        return result
+    request.dbsession.add(result)
+    request.dbsession.flush()
+    request.response.status_int = 201
+    return InvoiceSchema().dump(result)
+
+
 @view_config(route_name="api.invoices", renderer="json", request_method="POST", permission="edit")
 def create_invoice(request):
-    if request.json_body.get("draft"):
-        result = _apply_draft(request, Invoice(user_id=request.identity.id))
-        if isinstance(result, dict):
-            return result
-        request.dbsession.add(result)
-        request.dbsession.flush()
-        request.response.status_int = 201
-        return InvoiceSchema().dump(result)
+    """Issue directly. Draft creation lives at POST /api/invoices/drafts -
+    the two flows share nothing but the URL prefix (partial vs full
+    validation, no side effects vs number claim + render)."""
     result = _load_and_issue(request, draft=False)
     if isinstance(result, dict):
         return result
@@ -305,7 +315,7 @@ def issue_draft(request):
     except issuing.InvoiceValidationError as exc:
         return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
-        return json_error(request, 412, exception=str(exc))
+        return json_error(request, 409, error=str(exc))
     except IntegrityError:
         return json_error(request, 409, error="numbering conflict, please retry")
     return InvoiceSchema().dump(invoice)
@@ -369,7 +379,8 @@ def delete_invoice(request):
             )
         # no number was claimed - drafts delete freely
         request.dbsession.delete(invoice)
-        return {}
+        request.response.status_int = 204
+        return request.response
     # closed business years are immutable: the freed position of an
     # old-year invoice could never be reused (only the current year's
     # counter is ever claimed), leaving a permanent gap in that year's
@@ -393,7 +404,8 @@ def delete_invoice(request):
     # give the position back to the numbering counter: the number of a
     # deleted last invoice is reused, so no gap appears
     issuing.release_last_seq(request.dbsession, request.identity, invoice)
-    return {}
+    request.response.status_int = 204
+    return request.response
 
 
 @view_config(route_name="api.invoice_cancel", renderer="json", request_method="POST", permission="edit")
@@ -441,7 +453,7 @@ def cancel_invoice(request):
         # invoice was issued; the cancellation must state it too
         return json_error(request, 422, errors=exc.errors)
     except PluginError as exc:
-        return json_error(request, 412, exception=str(exc))
+        return json_error(request, 409, error=str(exc))
     return InvoiceSchema().dump(cancellation)
 
 

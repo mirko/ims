@@ -59,7 +59,7 @@ def test_login_requires_csrf(testapp):
 
 
 def test_unconfigured_user_cannot_reach_invoice_creation(testapp, client_payload):
-    """The issuing pipeline blocks unconfigured profiles with 412 anyway;
+    """The issuing pipeline blocks unconfigured profiles with 409 anyway;
     the form page must not let them fill everything in first."""
     from datetime import date
 
@@ -83,7 +83,7 @@ def test_unconfigured_user_cannot_reach_invoice_creation(testapp, client_payload
             "amount": "100.00", "vat_perc": "19.00", "items": [],
         },
         headers=api_headers(token),
-        status=412,
+        status=409,
     ).json
-    assert "not fully configured" in res["exception"]
+    assert "not fully configured" in res["error"]
     assert testapp.get("/api/invoices", status=200).json["invoices"] == []

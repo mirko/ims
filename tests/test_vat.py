@@ -318,7 +318,7 @@ def test_tax_number_is_mandatory(testapp):
 
 def test_missing_identifier_fails_at_issue(testapp, db, client_payload):
     """Directly manipulated database state without any identifier still
-    fails cleanly at issue time (set_up check -> 412), never rendering an
+    fails cleanly at issue time (set_up check -> 409), never rendering an
     invoice that lacks the mandatory identifier."""
     from sqlalchemy import update
 
@@ -333,9 +333,9 @@ def test_missing_identifier_fails_at_issue(testapp, db, client_payload):
         "/api/invoices",
         invoice_payload(client["id"]),
         headers=api_headers(token),
-        status=412,
+        status=409,
     ).json
-    assert "not fully configured" in res["exception"]
+    assert "not fully configured" in res["error"]
 
 
 def test_client_vat_id_roundtrip(testapp, client_payload):
@@ -405,7 +405,7 @@ def test_template_language_capability(testapp, client_payload):
 
     # the reference template passes the language capability for English: with a
     # LaTeX toolchain installed this yields a real PDF; without one it
-    # fails AFTER the capability check (412 naming LaTeX)
+    # fails AFTER the capability check (409 naming LaTeX)
     res = testapp.post_json(
         "/api/invoices",
         invoice_payload(client["id"], template_id="gbrief2"),
@@ -414,7 +414,7 @@ def test_template_language_capability(testapp, client_payload):
     if res.status_int == 201:
         assert res.json["final"].startswith("JVBERi")  # base64 "%PDF"
     else:
-        assert res.status_int == 412 and "LaTeX" in res.json["exception"]
+        assert res.status_int == 409 and "LaTeX" in res.json["error"]
 
     # but a language outside its class-bounded set is refused up front
     body = _current_settings(testapp)

@@ -187,7 +187,7 @@ def test_item_quantities(testapp, client_payload):
 
     # drafts round-trip the quantity
     draft = testapp.post_json(
-        "/api/invoices", {"draft": True, "items": [
+        "/api/invoices/drafts", {"items": [
             {"desc": "W", "amount": "2.00", "quantity": "3"},
         ]},
         headers=api_headers(token), status=201,
@@ -207,8 +207,8 @@ def test_only_last_invoice_deletable(testapp, client_payload):
     assert second["number"].endswith("00002")
 
     testapp.delete(f"/api/invoices/{first['id']}", headers=api_headers(token), status=409)
-    testapp.delete(f"/api/invoices/{second['id']}", headers=api_headers(token), status=200)
-    testapp.delete(f"/api/invoices/{first['id']}", headers=api_headers(token), status=200)
+    testapp.delete(f"/api/invoices/{second['id']}", headers=api_headers(token), status=204)
+    testapp.delete(f"/api/invoices/{first['id']}", headers=api_headers(token), status=204)
 
 
 def test_invoice_validation(testapp, client_payload):
@@ -297,7 +297,7 @@ def test_draft_lifecycle(testapp, client_payload):
 
     # an EMPTY draft is legal - no client, no template, no amount
     draft = testapp.post_json(
-        "/api/invoices", {"draft": True, "body": "Dear ::client_name::,"},
+        "/api/invoices/drafts", {"body": "Dear ::client_name::,"},
         headers=api_headers(token), status=201,
     ).json
     assert draft["draft"] is True
@@ -305,9 +305,11 @@ def test_draft_lifecycle(testapp, client_payload):
     assert draft["client_id"] is None
     assert draft["body"] == "Dear ::client_name::,"  # raw: a stencil
 
-    # drafts appear in their own listing block, not the year view
+    # drafts live in their own collection, not the year view
+    drafts = testapp.get("/api/invoices/drafts", status=200).json
+    assert [d["id"] for d in drafts] == [draft["id"]]
     listing = testapp.get("/api/invoices", status=200).json
-    assert [d["id"] for d in listing["drafts"]] == [draft["id"]]
+    assert "drafts" not in listing
     assert listing["invoices"] == []
 
     # issuing an incomplete draft names what is missing
@@ -341,18 +343,18 @@ def test_draft_lifecycle(testapp, client_payload):
     testapp.put_json(
         f"/api/invoices/{issued['id']}", payload, headers=api_headers(token), status=409
     )
+    assert testapp.get("/api/invoices/drafts", status=200).json == []
     listing = testapp.get("/api/invoices", status=200).json
-    assert listing["drafts"] == []
     assert [i["id"] for i in listing["invoices"]] == [issued["id"]]
 
 
 def test_draft_delete_is_free(testapp, client_payload):
     token = login(testapp)
     draft = testapp.post_json(
-        "/api/invoices", {"draft": True}, headers=api_headers(token), status=201
+        "/api/invoices/drafts", {}, headers=api_headers(token), status=201
     ).json
-    testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=200)
-    assert testapp.get("/api/invoices", status=200).json["drafts"] == []
+    testapp.delete(f"/api/invoices/{draft['id']}", headers=api_headers(token), status=204)
+    assert testapp.get("/api/invoices/drafts", status=200).json == []
 
 
 def test_item_order_is_the_submitted_order(testapp, client_payload):
@@ -428,8 +430,8 @@ def test_drafts_cannot_be_cleared(testapp, client_payload, db):
 
     token = login(testapp)
     res = testapp.post_json(
-        "/api/invoices",
-        {"draft": True, "date_cleared": date.today().isoformat()},
+        "/api/invoices/drafts",
+        {"date_cleared": date.today().isoformat()},
         headers=api_headers(token), status=422,
     ).json
     assert "date_cleared" in res["errors"]
