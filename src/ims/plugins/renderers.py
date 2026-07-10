@@ -85,8 +85,13 @@ def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
                 timeout=120,
             )
             if proc.returncode != 0:
-                tail = "\n".join(proc.stdout.splitlines()[-30:])
-                raise PluginError(f"LaTeX compilation failed:\n{tail}")
+                # the FULL compiler conversation, exactly what a manual
+                # shell run would show (single-tenant tool: the operator
+                # debugging their own template outweighs hiding paths)
+                output = proc.stdout
+                if proc.stderr:
+                    output += "\n--- stderr ---\n" + proc.stderr
+                raise PluginError(f"LaTeX compilation failed:\n{output}")
 
         pdf = tmpdir / "invoice.pdf"
         if not pdf.exists():

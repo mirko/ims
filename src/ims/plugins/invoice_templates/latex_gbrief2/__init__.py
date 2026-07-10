@@ -1,29 +1,9 @@
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from jinja2 import TemplateError as JinjaTemplateError
-
-from ... import PluginError
-from ...renderers import escape_latex, latex_language, latex_to_pdf
-from .._context import formatted_context
+from ...renderers import latex_to_pdf  # noqa: F401  (tests monkeypatch this name)
+from .._latex import LatexTemplateBase
 
 HERE = Path(__file__).parent
-
-# Jinja2 with LaTeX-safe delimiters (\VAR{...}, \BLOCK{...}) so template
-# syntax cannot collide with LaTeX markup. Replaces gen1's Cheetah.
-_env = Environment(
-    loader=FileSystemLoader(HERE),
-    block_start_string=r"\BLOCK{",
-    block_end_string="}",
-    variable_start_string=r"\VAR{",
-    variable_end_string="}",
-    comment_start_string=r"\COMMENT{",
-    comment_end_string="}",
-    trim_blocks=True,
-    autoescape=False,
-    undefined=StrictUndefined,
-)
-
 
 # languages this template declares: the babel mapping itself is
 # LaTeX-generic (renderers.LATEX_BABEL_LANGUAGES); what is g-brief-specific
@@ -31,7 +11,7 @@ _env = Environment(
 SUPPORTED_LANGUAGES = ["de", "en"]
 
 
-class LatexGBrief2:
+class LatexGBrief2(LatexTemplateBase):
     id = "gbrief2"
     version = "0.2"
     name = "LaTeX G-Brief2 (letter style, de/en)"
@@ -40,7 +20,7 @@ class LatexGBrief2:
         "letterhead with sender/tax-id/bank columns, items, multiple VAT "
         "rates, all treatments, cancellations, drafts with watermark."
     )
-    output_mime = "application/pdf"
+    resource_dir = HERE
     features = {
         "preview": True,
         # bounded by the g-brief class's own text sets; the pipeline
@@ -59,14 +39,3 @@ class LatexGBrief2:
         "cancellation": True,
         "footer": True,
     }
-
-    def render(self, ctx: dict) -> tuple[str, bytes]:
-        prepared = formatted_context(ctx, escape=escape_latex)
-        prepared["invoice"]["latex_language"] = latex_language(
-            ctx["invoice"]["user"]["locale_invoices"]
-        )
-        try:
-            source = _env.get_template("template.tex").render(**prepared)
-        except JinjaTemplateError as exc:
-            raise PluginError(f"Template rendering failed: {exc}") from exc
-        return source, latex_to_pdf(source, resource_dir=HERE)
