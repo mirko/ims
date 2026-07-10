@@ -63,7 +63,6 @@ class UserSchema(Schema):
 
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
-    invoice_nr_pattern_per_client = fields.Boolean(load_default=False)
     currency = fields.String(
         required=True, validate=member_of(refdata.currencies, "currency")
     )
@@ -175,7 +174,6 @@ USER_WRITABLE = (
     "default_due_notice",
     "date_businessyear_start",
     "invoice_nr_generator_id",
-    "invoice_nr_pattern_per_client",
     "currency",
     "vats_id",
     "locale_interface",

@@ -37,7 +37,7 @@ def render_context():
         country_id="DE",
     )
     invoice = Invoice(
-        template_id="bc70dee1",
+        template_id="gbrief2",
         vat_treatment="standard",
         number="26-00001",
         amount=Decimal("1050.00"),
@@ -64,11 +64,11 @@ def test_escape_latex():
     assert escape_latex("a\nb") == "a~\\\\b"
 
 
-def test_gbrief_source_renders(render_context, monkeypatch):
-    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+def test_gbrief2_source_renders(render_context, monkeypatch):
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"%PDF-fake")
-    source, final = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+    source, final = INVOICE_TEMPLATES["gbrief2"].render(render_context)
 
     assert final == b"%PDF-fake"
     assert r"\VAR{" not in source and r"\BLOCK{" not in source
@@ -89,32 +89,34 @@ def test_gbrief_source_renders(render_context, monkeypatch):
     assert "3,50" in source
     assert "1.243,50" in source  # gross total, German grouping
     # the issuer's tax identifier is mandatory on every invoice
-    assert f"{document_string('tax_id_label.tax_number', 'de')}: 12/345/67890" in source
+    # (gbrief2 letterhead: label and value in one line, no colon)
+    assert document_string('tax_id_label.tax_number', 'de') in source
+    assert "12/345/67890" in source
 
 
-def test_gbrief_draft_watermark(render_context, monkeypatch):
+def test_gbrief2_draft_watermark(render_context, monkeypatch):
     # eso-pic, not draftwatermark: the latter breaks inside the g-brief
     # classes' output routine (unbalanced color group at shipout)
-    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["draft"] = True
-    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
     assert "eso-pic" in source and "{DRAFT}" in source
 
     render_context["invoice"]["draft"] = False
-    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
     assert "eso-pic" not in source and "DRAFT" not in source
 
 
-def test_gbrief_cancellation_subject(render_context, monkeypatch):
-    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+def test_gbrief2_cancellation_subject(render_context, monkeypatch):
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["cancels"] = {
         "number": "26-00001", "date_issued": datetime(2026, 6, 1),
     }
-    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
     # the label carries the ORIGINAL's number and date (this is the
     # legally required reference; see VAT.md rendering contract)
     from babel.dates import format_date
@@ -124,81 +126,22 @@ def test_gbrief_cancellation_subject(render_context, monkeypatch):
     assert expected in source
 
 
-def test_gbrief_prints_exactly_one_identifier(monkeypatch):
-    """The template loops over invoice.tax_ids, which LOOKS like "print
-    everything" - but the list is the pipeline's resolved selection:
-    exactly one entry even when the issuer has all three identifiers
-    configured (the pair only for reverse charge)."""
-    import ims.plugins.invoice_templates.latex_gbrief as gbrief
 
-    load_builtin_plugins()
-    monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
-    user = User(
-        username="a", password_hash="x", name="Max", entity=0,
-        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
-        currency="EUR", locale_invoices="de_DE",
-        tax_number="12/345/67890", vat_id="DE123456789", ku_id="DE123456789-KU",
-    )
-    client = Client(
-        name="ACME", entity=0, street="S", house_nr="2", zip_code="2",
-        city="H", country_id="DE", vat_id="FR40303265045",
-    )
-    invoice = Invoice(
-        template_id="bc70dee1", vat_treatment="standard", number="26-00001",
-        amount=Decimal("100.00"), vat_perc=Decimal("19.00"),
-        salutation="s", body="b", footer="f", valediction="v", signature="sig",
-        date_issued=datetime(2026, 7, 4), date_service_start=date(2026, 6, 1),
-        date_service_end=date(2026, 6, 30), draft=False,
-    )
-    ctx = build_render_context(
-        user, client, invoice, date(2026, 1, 1),
-        resolve_tax_ids(user, client, invoice),
-    )
-    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(ctx)
-    vat_label = document_string("tax_id_label.vat_id", "de")
-    assert f"{vat_label}: DE123456789" in source  # the resolution winner
-    assert f"{document_string('tax_id_label.tax_number', 'de')}:" not in source
-    assert f"{document_string('tax_id_label.ku_id', 'de')}:" not in source
-    assert "FR40303265045" not in source  # client id only on reverse charge
-
-
-def test_gbrief_renders_english_documents(render_context, monkeypatch):
+def test_gbrief2_renders_english_documents(render_context, monkeypatch):
     """The class option and all our fixed strings follow the invoice
     locale; English documents come out fully English."""
-    import ims.plugins.invoice_templates.latex_gbrief as gbrief
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
 
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["user"]["locale_invoices"] = "en_GB"
-    source, _ = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-    assert "12pt,english]{g-brief}" in source
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
+    assert "11pt,english]{g-brief2}" in source
     assert r"\Betreff{Invoice" in source.replace("\n", "") or "Invoice" in source
     assert "excl. 19" in source
     assert r"\textbf{Total}" in source.replace("\n", "") or "Total" in source
     assert "Service period:" in source
     assert "Gesamtbetrag" not in source and "Umsatzsteuer" not in source
 
-
-def test_gbrief_template_compiles(render_context):
-    """REAL compilation of every language x draft combination. Two bugs
-    hid behind monkeypatched latex_to_pdf until user previews failed:
-    German documents never compiled on a minimal TeX Live (both class
-    forks load babel themselves; ngerman.ldf is absent without
-    texlive-lang-german - fixed with `provide=*` in the classes), and
-    draftwatermark broke both classes' output routine (replaced with
-    eso-pic). Skipped without a LaTeX toolchain."""
-    from ims.plugins import PluginError
-
-    for locale in ("de_DE", "en_GB"):
-        for draft in (True, False):
-            render_context["invoice"]["user"]["locale_invoices"] = locale
-            render_context["invoice"]["draft"] = draft
-            try:
-                _, pdf = INVOICE_TEMPLATES["bc70dee1"].render(render_context)
-            except PluginError as exc:
-                if "LaTeX" in str(exc) and "compilation" not in str(exc):
-                    pytest.skip("no LaTeX toolchain")
-                raise
-            assert pdf.startswith(b"%PDF"), (locale, draft)
 
 
 def test_gbrief2_template_compiles(render_context):

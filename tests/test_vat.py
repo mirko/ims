@@ -403,12 +403,12 @@ def test_template_language_capability(testapp, client_payload):
     body["locale_invoices"] = "en_GB"
     testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
 
-    # the g-brief passes the language capability for English: with a
+    # the reference template passes the language capability for English: with a
     # LaTeX toolchain installed this yields a real PDF; without one it
     # fails AFTER the capability check (412 naming LaTeX)
     res = testapp.post_json(
         "/api/invoices",
-        invoice_payload(client["id"], template_id="bc70dee1"),
+        invoice_payload(client["id"], template_id="gbrief2"),
         headers=api_headers(token), status="*",
     )
     if res.status_int == 201:
@@ -422,7 +422,7 @@ def test_template_language_capability(testapp, client_payload):
     testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
     res = testapp.post_json(
         "/api/invoices",
-        invoice_payload(client["id"], template_id="bc70dee1"),
+        invoice_payload(client["id"], template_id="gbrief2"),
         headers=api_headers(token), status=422,
     ).json
     assert "only renders documents in" in res["errors"]["template_id"][0]

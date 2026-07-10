@@ -120,4 +120,4 @@ def test_refdata(testapp):
         "invoice_templates",
     ):
         assert refdata[key], key
-    assert any(t["id"] == "bc70dee1" for t in refdata["invoice_templates"])
+    assert any(t["id"] == "gbrief2" for t in refdata["invoice_templates"])

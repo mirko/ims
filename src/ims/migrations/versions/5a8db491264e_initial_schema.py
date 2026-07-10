@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 42c92041225b
+Revision ID: 5a8db491264e
 Revises: 
-Create Date: 2026-07-09 10:00:49.831887
+Create Date: 2026-07-10 23:08:30.061593
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '42c92041225b'
+revision = '5a8db491264e'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -23,7 +23,6 @@ def upgrade():
     sa.Column('password_hash', sa.Unicode(length=256), nullable=False),
     sa.Column('admin', sa.Boolean(), nullable=False),
     sa.Column('invoice_nr_generator_id', sa.Unicode(length=8), nullable=True),
-    sa.Column('invoice_nr_pattern_per_client', sa.Boolean(), nullable=False),
     sa.Column('locale_interface', sa.Unicode(length=16), nullable=True),
     sa.Column('locale_invoices', sa.Unicode(length=16), nullable=True),
     sa.Column('currency', sa.Unicode(length=3), nullable=True),

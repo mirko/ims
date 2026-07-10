@@ -32,7 +32,6 @@ class User(Base):
     admin: Mapped[bool] = mapped_column(Boolean, default=False)
 
     invoice_nr_generator_id: Mapped[str | None] = mapped_column(Unicode(8))
-    invoice_nr_pattern_per_client: Mapped[bool] = mapped_column(Boolean, default=False)
     locale_interface: Mapped[str | None] = mapped_column(Unicode(16))
     locale_invoices: Mapped[str | None] = mapped_column(Unicode(16))
     currency: Mapped[str | None] = mapped_column(Unicode(3))
