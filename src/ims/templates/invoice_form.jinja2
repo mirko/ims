@@ -107,6 +107,14 @@
         </div>
 
         <div class="col-12">
+          <small class="form-text">
+            Placeholders work in every text field on this form:
+            ::client_name::, ::client_name-first::, ::client_name-full::,
+            ::user_name::, ::user_name-first::, ::user_name-full::, ::date_due::
+          </small>
+        </div>
+
+        <div class="col-12">
           <label class="form-label" for="prose_salutation">
             <input class="form-check-input me-1" type="checkbox" id="prose_salutation"
                    :checked="proseEnabled.salutation" @change="toggleProse('salutation')">
@@ -121,10 +129,6 @@
             Text
           </label>
           <textarea class="form-control" rows="4" x-model="inv.body" :disabled="!proseEnabled.body"></textarea>
-          <small class="form-text">
-            Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
-            ::user_name::, ::user_name-first::, ::user_name-full::, ::date_due::
-          </small>
         </div>
 
         <div class="col-12">

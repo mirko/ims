@@ -56,8 +56,10 @@
 
         <div class="col-12">
           <small class="form-text">
-            Placeholders: ::client_name::, ::client_name-first::, ::client_name-full::,
-            ::user_name::, ::user_name-first::, ::user_name-full::, ::date_due::.
+            Placeholders work in EVERY text field below (there is no
+            per-field restriction): ::client_name::, ::client_name-first::,
+            ::client_name-full::, ::user_name::, ::user_name-first::,
+            ::user_name-full::, ::date_due::.
             Empty fields fall back to the built-in defaults.
           </small>
         </div>
@@ -103,7 +105,7 @@
           </label>
           <input class="form-control" type="text" x-model="editing.strings.payment_terms" :disabled="!enabled.payment_terms"
                  :placeholder="baseline('payment_terms', 0)">
-          <small class="form-text">::date_due:: resolves to the invoice's due date.</small>
+          <small class="form-text">Typically carries ::date_due:: (usable in any field).</small>
         </div>
         <div class="col-md-6">
           <label class="form-label">
