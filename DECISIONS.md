@@ -159,3 +159,24 @@ Format: date - decision - why (and revisit trigger where one exists).
   not pedantic. Deletion rewinds invoices.remind_after to the previous
   notice's retreat, or to the pristine anchor when none remain; an
   explicit mute survives (user decision, not bookkeeping).
+- **`invoice_sequences` re-affirmed against a normal-form challenge.**
+  The table's content is redundant (`last_seq` ≈ MAX(seq_position));
+  its ROW is the serialization point, and a lock cannot be derived.
+  Derive-on-the-fly (COUNT/MAX + 1) hands two concurrent issuers the
+  same position; with client-prefixed numbers (lawful, and deliberately
+  allowed by the generator contract) the strings differ, the
+  `(user_id, number)` unique index sees nothing, and the year ends
+  5, 5, 7 - a silent gap, § 162 AO estimation risk at audit. Rejected
+  alternatives: UNIQUE on seq_position (positions restart yearly and
+  the business year is not a column - would need materializing one);
+  a never-restarting global position with a unique index (optimistic,
+  closes issue-vs-issue but not delete-vs-issue: different values never
+  collide, the released position is skipped - gap again); table/DB
+  locks (dialect-specific, serialize unrelated writes); SERIALIZABLE +
+  request replay (PostgreSQL-only detection, retry machinery on every
+  path). The one-row UPDATE is the smallest primitive identical on
+  SQLite and PostgreSQL. `seq_position` stays as the snapshot of the
+  claimed fact (otherwise recoverable only by inverting a generator
+  plugin at the right version). Revisit trigger: restricting generators
+  to position-injective output would make the unique index sufficient
+  and both artifacts droppable - the plugin freedom was chosen instead.

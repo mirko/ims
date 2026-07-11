@@ -67,6 +67,27 @@ explicit manager, `commit_veto` aborting on any 4xx/5xx):
   rendered final, or a cleared date). Number generators derive year
   prefixes from `invoice.businessyear_start`, never the calendar year.
 
+Why a counter table at all: its CONTENT is redundant (`last_seq` ≈
+`MAX(seq_position)` of the year) - its ROW is the point, and a lock
+cannot be derived. Any derive-on-the-fly scheme (`COUNT`/`MAX` + 1) is
+an unguarded read-then-write: two concurrent issuers both read 4, both
+claim position 5, and with client-prefixed numbers (a lawful global
+scheme the generator contract deliberately allows) the strings differ,
+so the `(user_id, number)` unique index waves the duplicate through -
+the year's positions end up 5, 5, 7: a silent gap, discovered at audit.
+Declarative alternatives fall short: `UNIQUE (user_id, seq_position)`
+is wrong across years (positions restart; the business year is not a
+column), and a never-restarting unique position closes issue-vs-issue
+optimistically but not delete-vs-issue (different values never collide;
+the released position is skipped - gap again). Table locks and
+SERIALIZABLE-plus-retry also work, but dialect-specifically or with
+request-replay machinery; the one-row `UPDATE` is the smallest
+primitive that behaves identically on SQLite and PostgreSQL.
+`seq_position` is the other half: a snapshot of the claimed fact,
+otherwise recoverable only by inverting a number-generator plugin of
+the right version - same family as the party snapshots. (Challenged
+and re-affirmed 2026-07-11, DECISIONS.md.)
+
 `tests/test_numbering.py` pins each of these, including a two-thread
 race asserting distinct, consecutive numbers and the out-of-date-order
 deletion case.
