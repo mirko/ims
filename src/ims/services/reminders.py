@@ -33,6 +33,7 @@ def _substitute(value: str, replacements: dict) -> str:
 def build_notice_context(
     user: User, client: Client, invoice: Invoice, *,
     name: str, prose: dict,
+    prior_count: int | None = None, print_date: date | None = None,
 ) -> dict:
     """Plain-data context for the reminder letter, mirroring the invoice
     render contract's shape under `notice.` - parties, labels, the frame
@@ -52,13 +53,16 @@ def build_notice_context(
         ).strip(),
         "::date_due::": format_date(invoice.date_due, format="medium", locale=loc)
         if invoice.date_due else "",
-        # notices created BEFORE this one (the context is built before
-        # the new notice row exists): "bereits ::reminder_count:: Mal
-        # erinnert" / "this is reminder number N+1"
-        "::reminder_count::": str(invoice.notice_count),
-        # ...and the ordinal of the one being written (count + 1):
-        # "dies ist unsere ::reminder_ordinal::. Mahnung"
-        "::reminder_ordinal::": str(invoice.notice_count + 1),
+        # notices created BEFORE this one: for a NEW notice that is all
+        # existing rows (the context is built before the new row exists);
+        # for a re-authored one, its position in the history
+        "::reminder_count::": str(
+            invoice.notice_count if prior_count is None else prior_count
+        ),
+        # ...and the ordinal of the one being written (count + 1)
+        "::reminder_ordinal::": str(
+            (invoice.notice_count if prior_count is None else prior_count) + 1
+        ),
         "::client_name::": client.name or "",
         "::client_name-first::": client.name_first or "",
         "::client_name-full::": client.name_full or "",
@@ -98,7 +102,11 @@ def build_notice_context(
                 number=invoice.number,
                 date=replacements["::invoice_date::"],
             ),
-            "date_created": format_date(date.today(), format="d. MMMM y", locale=loc),
+            # re-authored notices keep their ORIGINAL letter date - a typo
+            # fix must not redate the document
+            "date_created": format_date(
+                print_date or date.today(), format="d. MMMM y", locale=loc
+            ),
             "labels": {
                 key: l10n.document_string(f"doc_label.{key}", loc)
                 for key in ("date", "bank", "iban", "bic")
@@ -131,5 +139,32 @@ def create_notice(
     dbsession.add(notice)
     # retreat the offer so it does not nag daily right after a notice
     invoice.remind_after = date.today() + timedelta(days=SNOOZE_AFTER_NOTICE_DAYS)
+    dbsession.flush()
+    return notice
+
+
+def update_notice(
+    dbsession, user: User, client: Client, notice: PaymentNotice, *,
+    name: str, prose: dict,
+) -> PaymentNotice:
+    """Re-author an existing notice: same row, same position in history,
+    same letter date - only name and freshly rendered document change
+    (the previous text is not recoverable; notices store no prose)."""
+    invoice = notice.invoice
+    template = invoice.template
+    if template is None or not getattr(template, "features", {}).get("reminders"):
+        raise PluginError(
+            "The invoice's template does not support payment reminders"
+        )
+    ctx = build_notice_context(
+        user, client, invoice, name=name, prose=prose,
+        prior_count=invoice.payment_notices.index(notice),
+        print_date=notice.date_created.date(),
+    )
+    _, final = template.render_reminder(ctx)
+    notice.name = ctx["notice"]["name"]
+    notice.final = final
+    # deliberately NOT touching invoice.remind_after: re-authoring fixes
+    # a document, it is not a new dunning step
     dbsession.flush()
     return notice
