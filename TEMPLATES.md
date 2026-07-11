@@ -142,7 +142,9 @@ Plugins declaring `features["reminders"]` provide
 escaping the notice fields). The context is `notice.{name, re_line,
 date_created, salutation, body, valediction, signature,
 labels, user, client}` - prose arrives pre-substituted
-(`::invoice_number::`, `::invoice_date::`, `::amount_due::`,
+(`::invoice_number::`, `::invoice_date::`, `::amount_due::` - what is
+owed, today always the full gross -, `::amount_net::`/`::amount_gross::`
+- the invoiced amounts -,
 `::date_due::` - the chased invoice's original due date -,
 `::reminder_count::` - notices already created for the invoice before
 this one -, `::reminder_ordinal::` - count + 1, the number of the

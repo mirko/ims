@@ -23,7 +23,7 @@
     "Sehr geehrte Frau ::client_name::,"
   ],
   "prose_default.body": "Es werden folgende Positionen in Rechnung gestellt:",
-  "prose_default.footer": "",
+  "prose_default.footer": "Vielen Dank für Ihr Vertrauen!",
   "prose_default.valediction": "Mit freundlichen Grüßen",
   "prose_default.signature": "::user_name-full::",
   "prose_default.payment_terms": "Bitte überweisen Sie den Gesamtbetrag bis zum ::date_due:: auf die genannte Kontoverbindung.",
@@ -33,5 +33,6 @@
   "doc_label.invoice_number_short": "R-Nr.",
   "doc_label.reminder": "Mahnung",
   "doc_label.reminder_re": "zu Rechnung {number} vom {date}",
-  "prose_default.reminder_body": "sicher ist es Ihrer Aufmerksamkeit entgangen, dass die Rechnung ::invoice_number:: vom ::invoice_date:: über ::amount_due:: noch offen ist. Es wird um zügigen Ausgleich gebeten."
+  "prose_default.reminder_body": "sicher ist es Ihrer Aufmerksamkeit entgangen, dass die Rechnung ::invoice_number:: vom ::invoice_date:: über ::amount_due:: noch offen ist. Es wird um zügigen Ausgleich gebeten.",
+  "prose_default.reminder_body": "hiermit wird freundlich an die am ::invoice_date:: gestellte Rechnung ::invoice_number:: erinnert, dessen Zahlung bisher nicht festgestellt werden konnte. Es wird um zügigen Ausgleich gebeten."
 }
