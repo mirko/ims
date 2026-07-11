@@ -131,6 +131,55 @@ function monthLabels() {
   );
 }
 
+/* Badge derivation - shared by list and detail. Returns ORDERED badges;
+ * the first is the primary state. Mutually exclusive: paid/overdue/
+ * outstanding; a cancelled invoice shows no collection state (nothing to
+ * collect); cancellations carry the refund story instead. */
+function stateBadges(inv) {
+  const badges = [];
+  if (inv.cancels) {
+    badges.push({ text: "cancellation", cls: "text-bg-danger" });
+    // refund story: only when the ORIGINAL was actually paid
+    if (inv.date_cleared) {
+      badges.push({ text: "refunded", cls: "text-bg-success" });
+    } else if (inv.cancels.date_cleared) {
+      badges.push({ text: "refund pending", cls: "text-bg-warning" });
+    }
+    return badges;
+  }
+  if (inv.cancelled) {
+    badges.push({ text: "cancelled", cls: "text-bg-danger" });
+    if (inv.date_cleared) badges.push({ text: "paid", cls: "text-bg-success" });
+    return badges; // nothing to collect - no overdue/reminder noise
+  }
+  if (inv.date_cleared) {
+    badges.push({ text: "paid", cls: "text-bg-success" });
+    return badges;
+  }
+  if (inv.date_due && isoDay(inv.date_due) < todayIso()) {
+    badges.push({ text: "overdue", cls: "text-bg-danger" });
+  } else if (!inv.date_due && inv.remind_after && inv.remind_after <= todayIso()) {
+    // no printed due date, but due immediately by law and past the
+    // statutory 30-day default point - softer wording than "overdue"
+    badges.push({ text: "due since issue", cls: "text-bg-danger" });
+  } else {
+    badges.push({ text: "outstanding", cls: "text-bg-warning" });
+  }
+  if (inv.notice_count) {
+    badges.push({
+      text: inv.notice_count + (inv.notice_count === 1 ? " reminder" : " reminders")
+        + (inv.last_notice_name ? " - " + inv.last_notice_name : ""),
+      cls: "text-bg-info",
+    });
+  }
+  if (inv.remind_after === null) {
+    badges.push({ text: "reminders muted", cls: "text-bg-secondary" });
+  } else if (inv.remind_after > todayIso()) {
+    badges.push({ text: "snoozed until " + fmtDate(inv.remind_after), cls: "text-bg-secondary" });
+  }
+  return badges;
+}
+
 document.addEventListener("alpine:init", () => {
   /* ---------------------------------------------------------- dashboard */
   Alpine.data("dashboardPage", () => ({
@@ -298,14 +347,9 @@ document.addEventListener("alpine:init", () => {
     },
 
     stateBadge(inv) {
-      if (inv.cancels) return { text: "cancellation", cls: "text-bg-danger" };
-      if (inv.cancelled) return { text: "cancelled", cls: "text-bg-danger" };
-      if (inv.date_cleared) return { text: "paid", cls: "text-bg-success" };
-      if (inv.date_due && isoDay(inv.date_due) < todayIso()) {
-        return { text: "overdue", cls: "text-bg-danger" };
-      }
-      return { text: "outstanding", cls: "text-bg-warning" };
+      return stateBadges(inv)[0];
     },
+    stateBadges,
   }));
 
   /* ----------------------------------------------------- invoice detail */
@@ -322,16 +366,27 @@ document.addEventListener("alpine:init", () => {
     errors: {},
     busy: false,
     clearDate: new Date().toISOString().slice(0, 10),
+    reminderPresets: [],
+    // reminder dialog working state
+    notice: { name: "", presetId: "", date_deadline: "", body: "" },
     money,
     fmtDate,
     isoDay,
+    stateBadges,
 
     async init() {
       try {
-        [this.inv, this.user] = await Promise.all([
+        let presets;
+        [this.inv, this.user, presets] = await Promise.all([
           api("/api/invoices/" + invoiceId),
           api("/api/user"),
+          api("/api/text-presets"),
         ]);
+        const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
+        this.reminderPresets = presets.filter(
+          (p) => p.reminder
+            && p.language.replace("-", "_").split("_")[0] === language
+        );
       } catch (err) {
         this.error = parseError(err).message;
         return;
@@ -352,6 +407,96 @@ document.addEventListener("alpine:init", () => {
       const bytes = Uint8Array.from(atob(this.inv.final), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
       this.$refs.docframe.src = url;
+    },
+
+    /* -------- payment reminders -------- */
+
+    // the offer: unpaid, not a cancellation, not cancelled, and the
+    // (possibly snoozed) remind_after has arrived. NULL = muted.
+    get reminderDue() {
+      const inv = this.inv;
+      return !!(inv && !inv.draft && !inv.cancels && !inv.cancelled
+        && !inv.date_cleared && inv.remind_after
+        && inv.remind_after <= todayIso());
+    },
+    get reminderPossible() {
+      const inv = this.inv;
+      return !!(inv && !inv.draft && !inv.cancels && !inv.cancelled
+        && !inv.date_cleared);
+    },
+
+    openReminderDialog() {
+      this.errors = {};
+      this.notice = {
+        name: this.reminderPresets.length ? "" : "Zahlungserinnerung",
+        presetId: "",
+        date_deadline: isoAddDays(todayIso(), 14),
+        body: "",
+      };
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("modal_reminder")
+      ).show();
+    },
+
+    // choosing a preset prefills name (= escalation label) and body;
+    // both stay editable - the preset is consumed at selection
+    applyReminderPreset() {
+      const p = this.reminderPresets.find((x) => x.id === parseInt(this.notice.presetId));
+      if (!p) return;
+      this.notice.name = p.name;
+      const body = (p.strings || {}).body;
+      const entity = this.inv.client ? this.inv.client.entity : 0;
+      this.notice.body = Array.isArray(body)
+        ? (body[entity] || body[0] || "") : (body || "");
+    },
+
+    async createNotice() {
+      this.busy = true;
+      this.errors = {};
+      try {
+        await api("/api/invoices/" + this.inv.id + "/notices", {
+          method: "POST",
+          body: {
+            name: this.notice.name,
+            date_deadline: this.notice.date_deadline || null,
+            body: this.notice.body || null,
+          },
+        });
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("modal_reminder")
+        ).hide();
+        this.inv = await api("/api/invoices/" + this.inv.id);
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.error = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async snoozeReminder(days) {
+      // days === null -> mute; 0 -> offer again now (un-mute)
+      const value = days === null ? null : isoAddDays(todayIso(), days);
+      try {
+        this.inv = await api("/api/invoices/" + this.inv.id, {
+          method: "PATCH", body: { remind_after: value },
+        });
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
+    async downloadNotice(n) {
+      try {
+        const full = await api("/api/payment-notices/" + n.id);
+        downloadDocument(
+          (this.inv.number || "invoice") + "-" + n.name + "." + extensionFor(full.output_mime),
+          full.final, full.output_mime
+        );
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
     },
 
     /* a cancellation is refundable only once the ORIGINAL was paid */
@@ -506,7 +651,8 @@ document.addEventListener("alpine:init", () => {
         // invoice locale (matched by language part, like the l10n chain)
         const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
         this.textPresets = presets.filter(
-          (p) => p.language.replace("-", "_").split("_")[0] === language
+          (p) => !p.reminder
+            && p.language.replace("-", "_").split("_")[0] === language
         );
         this.itemPresets = itemPresets.filter(
           (p) => p.language.replace("-", "_").split("_")[0] === language
@@ -1499,7 +1645,7 @@ document.addEventListener("alpine:init", () => {
     startNew() {
       this.errors = {};
       this.enabled = this._blankEnabled();
-      this.editing = { id: null, name: "", language: "", strings: this._blankStrings() };
+      this.editing = { id: null, name: "", language: "", reminder: false, strings: this._blankStrings() };
     },
 
     edit(p) {
@@ -1517,7 +1663,7 @@ document.addEventListener("alpine:init", () => {
       for (const [field, value] of Object.entries(p.strings || {})) {
         if (value === null) this.enabled[field] = false;
       }
-      this.editing = { id: p.id, name: p.name, language: p.language, strings };
+      this.editing = { id: p.id, name: p.name, language: p.language, reminder: !!p.reminder, strings };
     },
 
     cancelEdit() {
@@ -1544,7 +1690,8 @@ document.addEventListener("alpine:init", () => {
           strings[field] = value;
         }
       }
-      const body = { name: this.editing.name, language: this.editing.language, strings };
+      const body = { name: this.editing.name, language: this.editing.language,
+                     reminder: this.editing.reminder, strings };
       try {
         if (this.editing.id && !asNew) {
           await api("/api/text-presets/" + this.editing.id, { method: "PUT", body });

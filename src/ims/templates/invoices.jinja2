@@ -47,7 +47,11 @@
       <a class="list-group-item list-group-item-action" :href="'/invoices/' + inv.id">
         <span class="font-monospace" x-text="inv.number"></span>
         <span class="record-name text-truncate text-center" x-text="inv.client ? inv.client.name_full : ''"></span>
-        <span class="badge invoice-row-state" :class="stateBadge(inv).cls" x-text="stateBadge(inv).text"></span>
+        <span class="invoice-row-state">
+          <template x-for="b in stateBadges(inv)" :key="b.text">
+            <span class="badge ms-1" :class="b.cls" x-text="b.text"></span>
+          </template>
+        </span>
         <span class="invoice-row-amount" x-text="money(inv.amount_gross)"></span>
       </a>
     </template>

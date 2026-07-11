@@ -39,12 +39,20 @@ class SimpleText:
         "multi_page": True,
         "cancellation": True,
         "footer": True,
+        "reminders": True,
     }
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
         prepared = formatted_context(ctx)  # no escaping needed in plain text
         try:
             source = _env.get_template("template.txt").render(**prepared)
+        except JinjaTemplateError as exc:
+            raise PluginError(f"Template rendering failed: {exc}") from exc
+        return source, source.encode("utf-8")
+
+    def render_reminder(self, ctx: dict) -> tuple[str, bytes]:
+        try:
+            source = _env.get_template("reminder.txt").render(**ctx)
         except JinjaTemplateError as exc:
             raise PluginError(f"Template rendering failed: {exc}") from exc
         return source, source.encode("utf-8")

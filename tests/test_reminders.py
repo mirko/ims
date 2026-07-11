@@ -1,0 +1,190 @@
+"""Payment reminders (Zahlungserinnerung/Mahnung): remind_after
+initialization (§ 271 / § 286 Abs. 3 BGB anchors), notice creation and
+rendering, snooze/mute via PATCH, state guards, isolation.
+
+Reminders are form-free by law - the preset NAME is the only escalation
+notion, prose is transient (only the frozen PDF survives)."""
+
+from base64 import b64decode
+from datetime import date, timedelta
+
+from .conftest import api_headers, invoice_payload, login
+
+
+def _client(testapp, token, payload):
+    return testapp.post_json(
+        "/api/clients", payload, headers=api_headers(token), status=201
+    ).json["id"]
+
+
+def test_remind_after_initialization(testapp, client_payload):
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    today = date.today()
+
+    # with a due date: the printed deadline is the nag anchor
+    dated = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    assert dated["remind_after"] == dated["date_due"]
+
+    # without one: issue + 30 days (default begins at the latest there,
+    # § 286 Abs. 3 BGB; due immediately per § 271) - NOT "never"
+    undated = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, with_due_date=False),
+        headers=api_headers(token), status=201,
+    ).json
+    assert undated["date_due"] is None
+    assert undated["remind_after"] == (today + timedelta(days=30)).isoformat()
+
+    # cancellations chase nothing
+    cancellation = testapp.post(
+        f"/api/invoices/{dated['id']}/cancel", headers=api_headers(token), status=200
+    ).json
+    assert cancellation["remind_after"] is None
+
+
+def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+
+    notice = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices",
+        {"name": "1. Mahnung",
+         "date_deadline": (date.today() + timedelta(days=14)).isoformat()},
+        headers=api_headers(token), status=201,
+    ).json
+    assert notice["name"] == "1. Mahnung"
+
+    # the rendered letter references the chased invoice and the deadline;
+    # prose came from the catalog baseline (transient, not stored)
+    full = testapp.get(
+        f"/api/payment-notices/{notice['id']}", status=200
+    ).json
+    text = b64decode(full["final"]).decode()
+    assert "1. Mahnung" in text
+    assert inv["number"] in text
+    from babel.dates import format_date
+    deadline = format_date(
+        date.today() + timedelta(days=14), format="medium", locale="de_DE"
+    )
+    assert deadline in text
+    # amount chased = the ORIGINAL gross, no interest, no fees
+    assert "119,00" in text
+
+    # the invoice now carries the notice facts and a retreated offer
+    inv2 = testapp.get(f"/api/invoices/{inv['id']}", status=200).json
+    assert inv2["notice_count"] == 1
+    assert inv2["last_notice_name"] == "1. Mahnung"
+    assert inv2["remind_after"] > date.today().isoformat()
+    assert [n["name"] for n in inv2["payment_notices"]] == ["1. Mahnung"]
+
+
+def test_notice_state_guards(testapp, client_payload):
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    today = date.today().isoformat()
+
+    # paid invoices are not chased
+    paid = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    testapp.patch_json(
+        f"/api/invoices/{paid['id']}", {"date_cleared": today},
+        headers=api_headers(token), status=200,
+    )
+    res = testapp.post_json(
+        f"/api/invoices/{paid['id']}/notices", {"name": "Mahnung"},
+        headers=api_headers(token), status=409,
+    ).json
+    assert "paid" in res["error"]
+
+    # neither are cancelled invoices nor cancellations themselves
+    cancelled = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    cancellation = testapp.post(
+        f"/api/invoices/{cancelled['id']}/cancel",
+        headers=api_headers(token), status=200,
+    ).json
+    testapp.post_json(
+        f"/api/invoices/{cancelled['id']}/notices", {"name": "Mahnung"},
+        headers=api_headers(token), status=409,
+    )
+    testapp.post_json(
+        f"/api/invoices/{cancellation['id']}/notices", {"name": "Mahnung"},
+        headers=api_headers(token), status=409,
+    )
+
+
+def test_snooze_and_mute_via_patch(testapp, client_payload):
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+
+    later = (date.today() + timedelta(days=10)).isoformat()
+    snoozed = testapp.patch_json(
+        f"/api/invoices/{inv['id']}", {"remind_after": later},
+        headers=api_headers(token), status=200,
+    ).json
+    assert snoozed["remind_after"] == later
+
+    muted = testapp.patch_json(
+        f"/api/invoices/{inv['id']}", {"remind_after": None},
+        headers=api_headers(token), status=200,
+    ).json
+    assert muted["remind_after"] is None
+
+    testapp.patch_json(
+        f"/api/invoices/{inv['id']}", {"remind_after": "nonsense"},
+        headers=api_headers(token), status=422,
+    )
+
+
+def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
+    token = login(testapp)
+    preset = testapp.post_json(
+        "/api/text-presets",
+        {"name": "1. Mahnung", "language": "de", "reminder": True,
+         "strings": {"body": ["MAHN-MARKER ::invoice_number::"]}},
+        headers=api_headers(token), status=201,
+    ).json
+    assert preset["reminder"] is True
+
+    # prose from the dialog (prefilled from such a preset) flows through
+    # rendering with the reminder placeholders substituted
+    client_id = _client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    notice = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices",
+        {"name": preset["name"], "body": "MAHN-MARKER ::invoice_number::"},
+        headers=api_headers(token), status=201,
+    ).json
+    text = b64decode(
+        testapp.get(f"/api/payment-notices/{notice['id']}", status=200).json["final"]
+    ).decode()
+    assert f"MAHN-MARKER {inv['number']}" in text
+
+    # cross-user isolation
+    other = login(testapp, "bobby")
+    testapp.get(
+        f"/api/payment-notices/{notice['id']}",
+        headers=api_headers(other), status=404,
+    )
+    testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "X"},
+        headers=api_headers(other), status=404,
+    )

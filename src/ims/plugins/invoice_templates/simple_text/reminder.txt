@@ -1,0 +1,17 @@
+{{ notice.user.name_full }} - {{ notice.user.street }} {{ notice.user.house_nr }} - {{ notice.user.zip_code }} {{ notice.user.city }} - {{ notice.user.country.id }} ({{ notice.user.country.name }})
+
+
+{{ notice.client.name_full }}
+{{ notice.client.street }} {{ notice.client.house_nr }}
+{{ notice.client.zip_code }} {{ notice.client.city }}
+{{ notice.client.country.id }} - {{ notice.client.country.name }}
+
+
+{{ notice.name }} {{ notice.re_line }}                     {{ notice.labels.date }}: {{ notice.date_created }}
+
+{{ notice.salutation }}
+
+{{ notice.body }}
+
+{{ notice.valediction }}
+{{ notice.signature }}

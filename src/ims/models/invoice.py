@@ -139,6 +139,12 @@ class Invoice(Base):
     # per invoice so unpaid-and-due invoices can be filtered later.
     # Cancellations carry no due date.
     date_due: Mapped[date | None] = mapped_column(Date)
+    # when to (re-)offer creating a payment reminder: initialized at
+    # issue to date_due, or - for invoices deliberately issued without
+    # one - to date_issued + 30 days (the latest point default begins by
+    # law, § 286 Abs. 3 BGB; § 271: due immediately). Snoozing bumps it,
+    # creating a notice bumps it, NULL = muted ("never remind").
+    remind_after: Mapped[date | None] = mapped_column(Date)
 
     # rendered source (e.g. LaTeX) and final document (e.g. PDF)
     code: Mapped[str | None] = mapped_column(UnicodeText)
@@ -166,6 +172,12 @@ class Invoice(Base):
         back_populates="invoice",
         order_by="InvoiceItem.pos",
     )
+    payment_notices = relationship(
+        "PaymentNotice",
+        cascade="all, delete-orphan",
+        back_populates="invoice",
+        order_by="PaymentNotice.date_created",
+    )
 
     # -- derived values ----------------------------------------------------
 
@@ -188,6 +200,16 @@ class Invoice(Base):
         if self.items:
             return all(item.no_vat for item in self.items)
         return not self.vat_perc
+
+    @property
+    def notice_count(self) -> int:
+        return len(self.payment_notices)
+
+    @property
+    def last_notice_name(self) -> str | None:
+        """Name of the most recent payment notice ("1. Mahnung", ...) -
+        the only notion of an escalation level (see PaymentNotice)."""
+        return self.payment_notices[-1].name if self.payment_notices else None
 
     @property
     def with_quantities(self) -> bool:
