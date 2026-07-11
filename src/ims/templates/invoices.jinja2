@@ -31,7 +31,8 @@
     </div>
   </div>
 
-  <nav class="d-flex justify-content-center align-items-center gap-3 mb-3" x-show="loaded">
+  <nav class="justify-content-center align-items-center gap-3 mb-3"
+     :class="loaded ? 'd-flex' : 'd-none'">
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; previous year</button>
     <strong x-text="year"></strong>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">next year &raquo;</button>

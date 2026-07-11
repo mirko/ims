@@ -130,6 +130,11 @@ re-learns them:
 - **SQLite concurrency**: serialization comes from the counter-row
   UPDATE (write lock) + `busy_timeout` pragma; correctness does not
   depend on SQLite's global write lock (the code is Postgres-ready).
+- **Bootstrap display utilities beat Alpine's x-show**: `.d-flex` (and
+  friends) are `display: ... !important`, so `x-show`'s inline
+  `display: none` loses and the element stays visible. Bind the class
+  instead: `:class="cond ? 'd-flex' : 'd-none'"`. Found twice (invoice
+  detail reminder actions, invoice list pagination).
 - **LaTeX packages lie about their age**: `draftwatermark` breaks inside
   both g-brief classes' output routines (unbalanced colour group at
   shipout: "Extra }" / keyval errors) - the draft watermark is drawn

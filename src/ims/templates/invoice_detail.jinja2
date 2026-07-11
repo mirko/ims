@@ -113,7 +113,10 @@
           </div>
 
           {# ---- payment reminders: the overdue offer + history -------- #}
-          <div class="card mb-3" x-show="reminderPossible">
+          {# visible while actionable OR when history exists - past
+             reminders remain the audit trail after payment/cancellation #}
+          <div class="card mb-3"
+               x-show="reminderPossible || (inv.payment_notices && inv.payment_notices.length)">
             <div class="card-body">
               <h6 class="card-title">Payment reminders</h6>
               <div class="alert alert-danger py-2" x-show="reminderDue">
@@ -133,7 +136,9 @@
                   </li>
                 </template>
               </ul>
-              <div class="d-flex flex-wrap gap-2">
+              {# no x-show here: Bootstrap's .d-flex is !important and
+                 beats the inline display:none - bind the class instead #}
+              <div class="flex-wrap gap-2" :class="reminderPossible ? 'd-flex' : 'd-none'">
                 <button class="btn btn-sm btn-primary" x-show="!composing"
                         @click="openReminderForm()">Create reminder...</button>
                 <button class="btn btn-sm btn-outline-secondary" x-show="reminderDue"

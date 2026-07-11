@@ -131,6 +131,14 @@ function monthLabels() {
   );
 }
 
+/* body text of a reminder preset, resolved for the client's entity
+ * (gendered variant lists fall back to variant [0]) */
+function reminderPresetBody(preset, entity) {
+  const body = preset && (preset.strings || {}).body;
+  if (Array.isArray(body)) return body[entity] || body[0] || "";
+  return body || "";
+}
+
 /* Badge derivation - shared by list and detail. Returns ORDERED badges;
  * the first is the primary state. Mutually exclusive: paid/overdue/
  * outstanding; a cancelled invoice shows no collection state (nothing to
@@ -175,7 +183,14 @@ function stateBadges(inv) {
   if (inv.remind_after === null) {
     badges.push({ text: "reminders muted", cls: "text-bg-secondary" });
   } else if (inv.remind_after > todayIso()) {
-    badges.push({ text: "snoozed until " + fmtDate(inv.remind_after), cls: "text-bg-secondary" });
+    // "snoozed" only when deferred BEYOND the natural anchor (due date,
+    // or issue+30 without one) - a fresh invoice waiting for its due
+    // date is not snoozed, it is simply not due yet
+    const anchor = inv.date_due
+      || (inv.date_issued ? isoAddDays(isoDay(inv.date_issued), 30) : null);
+    if (anchor && inv.remind_after > anchor) {
+      badges.push({ text: "snoozed until " + fmtDate(inv.remind_after), cls: "text-bg-secondary" });
+    }
   }
   return badges;
 }
@@ -249,14 +264,13 @@ document.addEventListener("alpine:init", () => {
       try {
         const preset = this.reminderPresets.find(
           (p) => p.id === parseInt(this.pickedPreset[inv.id]));
-        const body = preset && (preset.strings || {}).body;
         const entity = inv.client ? inv.client.entity : 0;
         await api("/api/invoices/" + inv.id + "/notices", {
           method: "POST",
           body: {
             name: preset ? preset.name : "Zahlungserinnerung",
             date_deadline: isoAddDays(todayIso(), 14),
-            body: Array.isArray(body) ? (body[entity] || body[0] || null) : (body || null),
+            body: reminderPresetBody(preset, entity) || null,
           },
         });
         // offer retreats server-side; drop the card until it is due again
@@ -526,10 +540,8 @@ document.addEventListener("alpine:init", () => {
       const p = this.reminderPresets.find((x) => x.id === parseInt(this.notice.presetId));
       if (!p) return;
       this.notice.name = p.name;
-      const body = (p.strings || {}).body;
-      const entity = this.inv.client ? this.inv.client.entity : 0;
-      this.notice.body = Array.isArray(body)
-        ? (body[entity] || body[0] || "") : (body || "");
+      this.notice.body = reminderPresetBody(
+        p, this.inv.client ? this.inv.client.entity : 0);
     },
 
     async createNotice() {
