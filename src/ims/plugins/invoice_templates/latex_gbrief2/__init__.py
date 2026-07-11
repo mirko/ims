@@ -38,4 +38,5 @@ class LatexGBrief2(LatexTemplateBase):
         "multi_page": True,
         "cancellation": True,
         "footer": True,
+        "reminders": True,
     }

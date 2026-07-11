@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Unicode, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Unicode, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -29,6 +29,11 @@ class TextPreset(Base):
     #  valediction: str, signature: str} - all keys optional; missing ones
     # fall through to the l10n prose defaults
     strings: Mapped[dict] = mapped_column(JSON, default=dict)
+    # reminder-flagged presets prefill payment reminders (Mahnungen)
+    # instead of invoices: hidden from the invoice form's picker, offered
+    # in the overdue dialog; the preset NAME doubles as the escalation
+    # label printed on the letter
+    reminder: Mapped[bool] = mapped_column(Boolean, default=False)
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     user = relationship("User", back_populates="text_presets")

@@ -1,0 +1,71 @@
+from marshmallow import ValidationError
+from pyramid.view import view_config
+from sqlalchemy import select
+
+from ...models import Client, Invoice, PaymentNotice
+from ...plugins import INVOICE_TEMPLATES, PluginError
+from ...schemas import PaymentNoticeCreateSchema, PaymentNoticeSchema
+from ...services import reminders
+from . import json_error, validation_error
+
+
+@view_config(route_name="api.invoice_notices", renderer="json", request_method="POST", permission="edit")
+def create_notice(request):
+    """Create a payment reminder for an overdue (or simply unpaid) issued
+    invoice. Prose in the payload is transient - rendered, never stored."""
+    invoice = request.dbsession.execute(
+        select(Invoice).where(
+            Invoice.id == int(request.matchdict["id"]),
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+        )
+    ).scalar_one_or_none()
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    if invoice.cancels_id is not None:
+        return json_error(request, 409, error="cancellations chase no payment")
+    if invoice.cancelled is not None:
+        return json_error(request, 409, error="the invoice is cancelled - nothing to chase")
+    if invoice.date_cleared is not None:
+        return json_error(request, 409, error="the invoice is already paid")
+    try:
+        data = PaymentNoticeCreateSchema().load(request.json_body)
+    except ValidationError as err:
+        return validation_error(request, err)
+    client = request.dbsession.execute(
+        select(Client).where(
+            Client.id == invoice.client_id, Client.user_id == request.identity.id
+        )
+    ).scalar_one_or_none()
+    if client is None:
+        return json_error(request, 409, error="the invoice has no client")
+    prose = {f: data.get(f) for f in reminders.PROSE_FIELDS}
+    try:
+        notice = reminders.create_notice(
+            request.dbsession, request.identity, client, invoice,
+            name=data["name"], date_deadline=data.get("date_deadline"),
+            prose=prose,
+        )
+    except PluginError as exc:
+        return json_error(request, 409, error=str(exc))
+    request.response.status_int = 201
+    return PaymentNoticeSchema().dump(notice)
+
+
+@view_config(route_name="api.payment_notice", renderer="json", request_method="GET", permission="view")
+def get_notice(request):
+    from base64 import b64encode
+
+    notice = request.dbsession.execute(
+        select(PaymentNotice).where(
+            PaymentNotice.id == int(request.matchdict["id"]),
+            PaymentNotice.user_id == request.identity.id,
+        )
+    ).scalar_one_or_none()
+    if notice is None:
+        return json_error(request, 404, error="unknown notice")
+    template = INVOICE_TEMPLATES.get(notice.template_id)
+    dumped = PaymentNoticeSchema().dump(notice)
+    dumped["final"] = b64encode(notice.final).decode("ascii") if notice.final else None
+    dumped["output_mime"] = template.output_mime if template else "application/pdf"
+    return dumped

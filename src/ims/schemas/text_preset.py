@@ -15,6 +15,7 @@ class TextPresetSchema(Schema):
     name = fields.String(required=True, validate=validate.Length(min=1, max=64))
     language = fields.String(required=True)
     strings = fields.Dict(load_default=dict)
+    reminder = fields.Boolean(load_default=False)
 
     @validates_schema
     def check_language(self, data, **kwargs):
@@ -46,4 +47,4 @@ class TextPresetSchema(Schema):
                 raise ValidationError(f"{key} must be a string", "strings")
 
 
-TEXT_PRESET_WRITABLE = ("name", "language", "strings")
+TEXT_PRESET_WRITABLE = ("name", "language", "strings", "reminder")

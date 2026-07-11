@@ -85,6 +85,11 @@ class InvoiceSchema(Schema):
     # preset's headers (same-type identity is content comparison)
     item_headers = fields.Dict(allow_none=True)
 
+    # reminders: when to (re-)offer (NULL = muted); notice facts derived
+    remind_after = fields.Date(dump_only=True)
+    notice_count = fields.Integer(dump_only=True)
+    last_notice_name = fields.String(dump_only=True)
+
     # derived / related, dump only
     # position claimed from the business-year numbering counter (None on
     # drafts); the delete rule keys on the HIGHEST position
@@ -100,6 +105,9 @@ class InvoiceSchema(Schema):
     client = fields.Nested(ClientSchema, dump_only=True)
     template = fields.Nested(InvoiceTemplateSchema, dump_only=True)
     nr_generator = fields.Nested(NumberGeneratorSchema, dump_only=True)
+    payment_notices = fields.Nested(
+        "PaymentNoticeSchema", many=True, dump_only=True
+    )
     cancels = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
     cancelled = fields.Nested(_RelatedInvoiceSchema, dump_only=True)
 

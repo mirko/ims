@@ -10,6 +10,7 @@ from .invoice import Invoice, InvoiceItem
 from .periodic import Periodic
 from .sequence import InvoiceSequence
 from .item_preset import ItemPreset
+from .payment_notice import PaymentNotice
 from .text_preset import TextPreset
 
 __all__ = [

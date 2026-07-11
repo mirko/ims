@@ -124,3 +124,17 @@ Format: date - decision - why (and revisit trigger where one exists).
   distilled `!`-marker error lines. If per-user debugging is ever
   wanted, gate the full output on the admin flag when the admin
   machinery lands.
+
+- **Payment reminders are preset-named, not enum-leveled.** A Mahnung is
+  form-free and creates default by itself (§ 286 BGB; § 271: due
+  immediately; verified 2026-07-11), so IMS invents no escalation enum:
+  reminder-flagged text presets prefill the letter, the preset NAME is
+  the escalation label and subject. Notices store only frame data + the
+  frozen PDF (no prose, no source - decision: the record is what went
+  out). No default interest or damages (out of scope by decision; also
+  keeps notices strictly outside the VAT/numbering pipelines).
+- **`invoices.remind_after` schedules the offer**: initialized to the
+  printed due date, or issue + 30 days for invoices without one (the
+  latest point default begins, § 286 Abs. 3 - the implicit statutory due
+  point is honoured WITHOUT stamping a date_due the user chose not to
+  print). NULL = muted; snoozing and each created notice bump it.

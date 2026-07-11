@@ -42,6 +42,15 @@
           <small class="form-text">
             The invoice form only offers presets matching the invoice language.
           </small>
+          <label class="form-label mb-0 mt-2 d-block">
+            <input class="form-check-input me-1" type="checkbox" x-model="editing.reminder">
+            Payment-reminder preset
+          </label>
+          <small class="form-text">
+            Offered when creating a Zahlungserinnerung/Mahnung instead of
+            on invoices; the preset name is printed as the letter's
+            subject and serves as the escalation label.
+          </small>
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
 

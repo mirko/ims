@@ -59,3 +59,31 @@ class LatexTemplateBase:
         module = sys.modules[type(self).__module__]
         compile_fn = getattr(module, "latex_to_pdf", latex_to_pdf)
         return source, compile_fn(source, resource_dir=self.resource_dir)
+
+    def render_reminder(self, ctx: dict) -> tuple[str, bytes]:
+        """Payment-reminder letter (reminder.tex in the plugin dir); only
+        for plugins declaring features["reminders"]. The context arrives
+        pre-substituted and unescaped - escape here like render()."""
+        import sys
+
+        notice = dict(ctx["notice"])
+        for key in ("name", "re_line", "salutation", "body", "valediction",
+                    "signature", "date_deadline"):
+            notice[key] = escape_latex(str(notice.get(key) or ""))
+        notice["labels"] = {k: escape_latex(v) for k, v in notice["labels"].items()}
+        for party in ("user", "client"):
+            notice[party] = {
+                k: (escape_latex(str(v)) if isinstance(v, str) else v)
+                for k, v in notice[party].items()
+            }
+        notice["latex_language"] = latex_language(
+            ctx["notice"]["user"]["locale_invoices"]
+        )
+        env = latex_environment(self.resource_dir)
+        try:
+            source = env.get_template("reminder.tex").render(notice=notice)
+        except JinjaTemplateError as exc:
+            raise PluginError(f"Template rendering failed: {exc}") from exc
+        module = sys.modules[type(self).__module__]
+        compile_fn = getattr(module, "latex_to_pdf", latex_to_pdf)
+        return source, compile_fn(source, resource_dir=self.resource_dir)

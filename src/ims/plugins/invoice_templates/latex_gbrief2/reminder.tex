@@ -1,0 +1,59 @@
+\documentclass[a4paper,11pt,\VAR{notice.latex_language}]{g-brief2}
+\usepackage[utf8]{inputenc}
+\usepackage{csquotes}
+\usepackage{textcomp}
+\usepackage[pass,a4paper]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\MakeOuterQuote{"}
+
+\trennlinien
+\fussueberall
+
+\Name{\VAR{notice.user.name_full}}
+\NameZeileA{\VAR{notice.user.street} \VAR{notice.user.house_nr}}
+\NameZeileB{\VAR{notice.user.zip_code} \VAR{notice.user.city}}
+\NameZeileC{\VAR{notice.user.country.name}}
+
+\Unterschrift{\VAR{notice.signature}}
+
+\BLOCK{if notice.user.email}
+\KontaktZeileA{\ZeilenLabel{\textbf{Mail}} \VAR{notice.user.email}}
+\BLOCK{endif}
+\BLOCK{if notice.user.www}
+\KontaktZeileB{\ZeilenLabel{\textbf{Web}} \VAR{notice.user.www}}
+\BLOCK{endif}
+\BLOCK{if notice.user.phone}
+\KontaktZeileC{\ZeilenLabel{\textbf{Fon}} \VAR{notice.user.phone}}
+\BLOCK{endif}
+
+\RetourAdresse{\VAR{notice.user.name_full} - \VAR{notice.user.street} \VAR{notice.user.house_nr} - \VAR{notice.user.country.id}-\VAR{notice.user.zip_code} \VAR{notice.user.city}}
+
+\BLOCK{if notice.user.bank_name}
+\BankZeileA{\VAR{notice.user.bank_name}}
+\BLOCK{endif}
+\BLOCK{if notice.user.iban}
+\BankZeileC{\ZeilenLabel{\textbf{\VAR{notice.labels.iban}}} \VAR{notice.user.iban}}
+\BLOCK{endif}
+\BLOCK{if notice.user.bic}
+\BankZeileD{\ZeilenLabel{\textbf{\VAR{notice.labels.bic}}} \VAR{notice.user.bic}}
+\BLOCK{endif}
+
+\Betreff{\VAR{notice.name} \VAR{notice.re_line}}
+\Datum{\VAR{notice.date_created}}
+
+\Anrede{\VAR{notice.salutation}}
+\Gruss{\VAR{notice.valediction}}{1cm}
+
+\Adresse{\VAR{notice.client.name_full} \\
+    \VAR{notice.client.street} \VAR{notice.client.house_nr} \\
+    \VAR{notice.client.country.id}-\VAR{notice.client.zip_code} \VAR{notice.client.city} \\
+    \VAR{notice.client.country.name|upper}}
+
+\begin{document}
+\begin{g-brief}
+
+\VAR{notice.body}
+
+\end{g-brief}
+\end{document}

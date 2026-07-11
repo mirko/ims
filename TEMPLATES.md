@@ -134,6 +134,19 @@ receive under `invoice.`:
   marker must render (`eso-pic` watermark in the LaTeX templates - not
   `draftwatermark`, which breaks the g-brief output routine).
 
+### Payment-reminder letters
+
+Plugins declaring `features["reminders"]` provide
+`render_reminder(ctx) -> (source, final)`; LaTeX plugins get it from
+`LatexTemplateBase` (renders `reminder.tex` from the plugin directory,
+escaping the notice fields). The context is `notice.{name, re_line,
+date_created, date_deadline, salutation, body, valediction, signature,
+labels, user, client}` - prose arrives pre-substituted
+(`::invoice_number::`, `::invoice_date::`, `::amount_due::`,
+`::date_deadline::`, client/user names). The letter must print the name
+(subject/escalation label) and the reference line to the chased
+invoice; it carries NO amounts table and no VAT content.
+
 ## String ownership - three layers, deliberately distinct
 
 1. **Core l10n catalogs** (`data/l10n/<language>.json`, per invoice

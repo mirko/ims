@@ -323,14 +323,28 @@ def issue_draft(request):
 
 @view_config(route_name="api.invoice", renderer="json", request_method="PATCH", permission="edit")
 def patch_invoice(request):
-    """The only mutable attribute of an issued invoice: date_cleared."""
+    """The mutable attributes of an issued invoice: date_cleared (paid /
+    refunded) and remind_after (snooze or mute the reminder offer)."""
     invoice = _owned_issued_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
+    body = dict(request.json_body)
+    if "remind_after" in body:
+        raw = body.pop("remind_after")
+        if raw is None:
+            invoice.remind_after = None  # muted
+        else:
+            try:
+                invoice.remind_after = date.fromisoformat(str(raw))
+            except ValueError:
+                return json_error(
+                    request, 422,
+                    errors={"remind_after": ["Not a valid date."]},
+                )
+        if not body:
+            return InvoiceSchema().dump(invoice)
     try:
-        data = InvoiceSchema(only=("date_cleared",), partial=True).load(
-            request.json_body
-        )
+        data = InvoiceSchema(only=("date_cleared",), partial=True).load(body)
     except ValidationError as err:
         return validation_error(request, err)
     cleared = naive_utc(data.get("date_cleared"))

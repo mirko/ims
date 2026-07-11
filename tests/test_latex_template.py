@@ -285,3 +285,43 @@ def test_scrlttr2_template_compiles(render_context):
             assert pdf.startswith(b"%PDF"), (locale, draft)
             assert "scrlttr2" in source and "provide=*" in source
             assert marker in source
+
+
+def test_gbrief2_reminder_letter_compiles(render_context):
+    """The payment-reminder letter (reminder.tex), really compiled: user
+    prose is escaped, the subject carries the escalation name and the
+    reference to the chased invoice."""
+    from ims.plugins import PluginError
+    from ims.services.reminders import build_notice_context
+
+    user = User(
+        username="a", password_hash="x", name="Mustermann & Söhne", entity=0,
+        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
+        currency="EUR", locale_invoices="de_DE", tax_number="12/345/67890",
+    )
+    client = Client(
+        name="100% Fancy GmbH", entity=0, street="S", house_nr="2",
+        zip_code="2", city="H", country_id="DE",
+    )
+    invoice = Invoice(
+        template_id="gbrief2", vat_treatment="standard", number="26-00042",
+        amount=Decimal("100.00"), vat_perc=Decimal("19.00"),
+        date_issued=datetime(2026, 7, 1),
+    )
+    ctx = build_notice_context(
+        user, client, invoice,
+        name="1. Mahnung", date_deadline=date(2026, 7, 25),
+        prose={"body": "50% offen für ::invoice_number:: & Co."},
+    )
+    load_builtin_plugins()
+    try:
+        source, pdf = INVOICE_TEMPLATES["gbrief2"].render_reminder(ctx)
+    except PluginError as exc:
+        if "LaTeX" in str(exc) and "compilation" not in str(exc):
+            pytest.skip("no LaTeX toolchain")
+        raise
+    assert pdf.startswith(b"%PDF")
+    assert r"1. Mahnung" in source
+    assert "26-00042" in source
+    assert r"50\% offen" in source.replace("\\%", "\\%") or r"50\%" in source
+    assert r"\%" in source  # user prose escaped

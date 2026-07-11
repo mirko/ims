@@ -463,6 +463,16 @@ def issue(
                 "date_due", "The due date cannot lie before the date of invoice"
             )
 
+    # when to start offering payment reminders: the printed due date, or
+    # - without one - issue + 30 days: payment is due immediately
+    # (§ 271 BGB) and default begins at the latest 30 days after invoice
+    # (§ 286 Abs. 3 BGB), so that is the natural nag point. Cancellations
+    # chase nothing. NULL from here on means "muted by the user".
+    if invoice.cancels_id:
+        invoice.remind_after = None
+    else:
+        invoice.remind_after = invoice.date_due or (when + timedelta(days=30))
+
     if invoice.payment_terms is None and invoice.cancels_id is None:
         # None = never set (API callers, periodics) -> baseline wording.
         # EMPTY STRING = deliberately deselected in the form -> no line.
