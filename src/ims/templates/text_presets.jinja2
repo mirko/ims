@@ -97,7 +97,9 @@
           <textarea class="form-control" rows="3" x-model="editing.strings.body[0]" :disabled="!enabled.body"
                     :placeholder="baseline('body', 0)"></textarea>
         </div>
-        <div class="col-md-6">
+        {# reminder letters render salutation/text/valediction/signature
+           only - the invoice-specific fields hide when the flag is set #}
+        <div class="col-md-6" x-show="!editing.reminder">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.payment_terms" @change="toggleField('payment_terms')">
@@ -107,7 +109,7 @@
                  :placeholder="baseline('payment_terms', 0)">
           <small class="form-text">Typically carries ::date_due:: (usable in any field).</small>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" x-show="!editing.reminder">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.payment_terms_no_due" @change="toggleField('payment_terms_no_due')">
@@ -117,7 +119,7 @@
                  :placeholder="baseline('payment_terms_no_due', 0)">
           <small class="form-text">Used when the invoice states no due date.</small>
         </div>
-        <div class="col-12">
+        <div class="col-12" x-show="!editing.reminder">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.footer" @change="toggleField('footer')">

@@ -1705,6 +1705,9 @@ document.addEventListener("alpine:init", () => {
     baseline(field, entity) {
       const language = (this.editing.language || "en").replace("-", "_").split("_")[0];
       const catalog = this.proseByLanguage[language] || this.proseByLanguage.en || {};
+      // a reminder preset prefills LETTERS: its body falls back to the
+      // reminder wording, not the invoice body
+      if (this.editing.reminder && field === "body") field = "reminder_body";
       const value = catalog[field];
       if (Array.isArray(value)) return value[entity] || value[0] || "";
       return value || "";
