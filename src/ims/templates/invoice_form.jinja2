@@ -136,14 +136,16 @@
             <label class="form-label mb-0">Items</label>
             <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">+ add item</button>
             {# picker, not a value holder: inserts the chosen preset's item
-               and resets itself; only presets whose captions match the
-               invoice's current ones (same-type rule) are offered #}
-            <select class="form-select form-select-sm w-auto" x-show="!locked && selectableItemPresets.length"
+               and resets itself. Presets of a DIFFERENT item type (the
+               same-type rule) stay visible but disabled - silently
+               disappearing entries confuse more than greyed-out ones #}
+            <select class="form-select form-select-sm w-auto" x-show="!locked && itemPresets.length"
                     @change="addItemFromPreset($event)">
               <option value="">+ add from preset...</option>
-              <template x-for="p in selectableItemPresets" :key="p.id">
-                <option :value="p.id"
-                        x-text="p.name + (p.amount ? ' (' + money(p.amount) + (p.gross ? ' gross)' : ' net)') : '')"></option>
+              <template x-for="p in itemPresets" :key="p.id">
+                <option :value="p.id" :disabled="!presetMatchesType(p)"
+                        x-text="p.name + (p.amount ? ' (' + money(p.amount) + (p.gross ? ' gross)' : ' net)') : '')
+                          + (presetMatchesType(p) ? '' : ' - other item type')"></option>
               </template>
             </select>
             <label class="form-label mb-0" x-show="inv.items.length"
