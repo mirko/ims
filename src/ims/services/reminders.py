@@ -58,6 +58,9 @@ def build_notice_context(
         # the new notice row exists): "bereits ::reminder_count:: Mal
         # erinnert" / "this is reminder number N+1"
         "::reminder_count::": str(invoice.notice_count),
+        # ...and the ordinal of the one being written (count + 1):
+        # "dies ist unsere ::reminder_ordinal::. Mahnung"
+        "::reminder_ordinal::": str(invoice.notice_count + 1),
         "::client_name::": client.name or "",
         "::client_name-first::": client.name_first or "",
         "::client_name-full::": client.name_full or "",
