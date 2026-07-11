@@ -55,14 +55,16 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
 
     notice = testapp.post_json(
         f"/api/invoices/{inv['id']}/notices",
-        {"name": "1. Mahnung"},
+        # explicit body: the amount assertion must not depend on the
+        # catalog baseline's free wording (wording-free convention)
+        {"name": "1. Mahnung", "body": "Offen: ::amount_due::"},
         headers=api_headers(token), status=201,
     ).json
     assert notice["name"] == "1. Mahnung"
 
-    # the rendered letter references the chased invoice; prose came from
-    # the catalog baseline (transient, not stored). No deadline concept:
-    # once overdue, payment is expected immediately.
+    # the rendered letter references the chased invoice (frame data, not
+    # wording). No deadline concept: once overdue, payment is expected
+    # immediately.
     full = testapp.get(
         f"/api/payment-notices/{notice['id']}", status=200
     ).json
@@ -70,7 +72,7 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
     assert "1. Mahnung" in text
     assert inv["number"] in text
     # amount chased = the ORIGINAL gross, no interest, no fees
-    assert "119,00" in text
+    assert "Offen: 119,00 EUR" in text
 
     # the invoice now carries the notice facts and a retreated offer
     inv2 = testapp.get(f"/api/invoices/{inv['id']}", status=200).json
@@ -182,7 +184,8 @@ def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
         {"name": "2. Mahnung",
          "body": "Sehr geehrte(r) ::client_name-first::, seit ::date_due:: offen; "
                  "bereits ::reminder_count:: Mal erinnert - dies ist Erinnerung "
-                 "Nr. ::reminder_ordinal::."},
+                 "Nr. ::reminder_ordinal::. Netto ::amount_net::, brutto "
+                 "::amount_gross::."},
         headers=api_headers(token), status=201,
     ).json
     text2 = b64decode(
@@ -200,6 +203,7 @@ def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
     # one notice existed before this second one was written
     assert "bereits 1 Mal erinnert" in text2
     assert "Erinnerung Nr. 2" in text2
+    assert "Netto 100,00 EUR, brutto 119,00 EUR" in text2
     assert "::client_name-first::" not in text2
 
     # cross-user isolation

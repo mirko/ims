@@ -41,16 +41,25 @@ def build_notice_context(
     from .issuing import _party_context  # shared party snapshot
 
     loc = Locale.parse(user.locale_invoices or "en")
+
+    def money(value):
+        return (
+            format_decimal(value, format="#,##0.00", locale=loc)
+            + " " + (user.currency or "")
+        ).strip()
+
     replacements = {
         "::invoice_number::": invoice.number or "",
         "::invoice_date::": format_date(
             invoice.date_issued.date() if invoice.date_issued else date.today(),
             format="medium", locale=loc,
         ),
-        "::amount_due::": (
-            format_decimal(invoice.amount_gross, format="#,##0.00", locale=loc)
-            + " " + (user.currency or "")
-        ).strip(),
+        # what is owed (currently always the full gross - partial
+        # payments are not modelled) ...
+        "::amount_due::": money(invoice.amount_gross),
+        # ... and the invoiced amounts as historical facts
+        "::amount_net::": money(invoice.amount),
+        "::amount_gross::": money(invoice.amount_gross),
         "::date_due::": format_date(invoice.date_due, format="medium", locale=loc)
         if invoice.date_due else "",
         # notices created BEFORE this one: for a NEW notice that is all
