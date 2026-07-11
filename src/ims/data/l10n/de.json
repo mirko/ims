@@ -33,6 +33,5 @@
   "doc_label.invoice_number_short": "R-Nr.",
   "doc_label.reminder": "Mahnung",
   "doc_label.reminder_re": "zu Rechnung {number} vom {date}",
-  "prose_default.reminder_body": "sicher ist es Ihrer Aufmerksamkeit entgangen, dass die Rechnung ::invoice_number:: vom ::invoice_date:: über ::amount_due:: noch offen ist. Es wird um zügigen Ausgleich gebeten.",
-  "prose_default.reminder_body": "hiermit wird freundlich an die am ::invoice_date:: gestellte Rechnung ::invoice_number:: erinnert, dessen Zahlung bisher nicht festgestellt werden konnte. Es wird um zügigen Ausgleich gebeten."
+  "prose_default.reminder_body": "hiermit wird freundlich an die am ::invoice_date:: gestellte Rechnung ::invoice_number:: über ::amount_due:: erinnert, dessen Zahlung bisher nicht festgestellt werden konnte. Es wird um zügigen Ausgleich gebeten."
 }
