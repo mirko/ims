@@ -177,6 +177,16 @@ Format: date - decision - why (and revisit trigger where one exists).
   path). The one-row UPDATE is the smallest primitive identical on
   SQLite and PostgreSQL. `seq_position` stays as the snapshot of the
   claimed fact (otherwise recoverable only by inverting a generator
-  plugin at the right version). Revisit trigger: restricting generators
-  to position-injective output would make the unique index sufficient
-  and both artifacts droppable - the plugin freedom was chosen instead.
+  plugin at the right version). Two revisit triggers, one per freedom:
+  (a) restricting generators to position-injective output makes the
+  `(user_id, number)` unique index sufficient and both artifacts
+  droppable; (b) forbidding invoice deletion entirely (Storno as the
+  only instrument) makes the table droppable while generators stay
+  free - `seq_position` then never restarts, carries
+  `UNIQUE (user_id, seq_position)`, and guards the position itself
+  regardless of what the plugin prints; delete-vs-issue was the only
+  race that constraint cannot see. Price of (b): retry-on-conflict on
+  every claiming path (pyramid_tm request replay suffices; a missed
+  retry is a 500, never corruption) and the per-year rank becomes a
+  derived value whose durable record is the printed number. Both
+  freedoms were kept; the counter is the cost of keeping both.
