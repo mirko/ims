@@ -1211,14 +1211,11 @@ document.addEventListener("alpine:init", () => {
       if (!Object.keys(theirs).length || !Object.keys(mine).length) return true;
       return JSON.stringify(mine) === JSON.stringify(theirs);
     },
-    get selectableItemPresets() {
-      return this.itemPresets.filter((p) => this.presetMatchesType(p));
-    },
     addItemFromPreset(event) {
       const id = parseInt(event.target.value);
       event.target.value = ""; // a picker, not a value holder
       const p = this.itemPresets.find((x) => x.id === id);
-      if (!p) return;
+      if (!p || !this.presetMatchesType(p)) return;  // disabled = other type
       const row = p; // each preset IS one item
       const opensTable = !this.inv.items.length;
       // type-level default: the preset that OPENS the item table decides
