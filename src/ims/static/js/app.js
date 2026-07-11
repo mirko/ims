@@ -596,6 +596,16 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
+    async viewNotice(n) {
+      // the shared document overlay (same one previews use)
+      try {
+        const full = await api("/api/payment-notices/" + n.id);
+        showDocument(n.name, full.final, full.output_mime);
+      } catch (err) {
+        this.error = parseError(err).message;
+      }
+    },
+
     async downloadNotice(n) {
       try {
         const full = await api("/api/payment-notices/" + n.id);
