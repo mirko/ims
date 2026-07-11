@@ -85,8 +85,12 @@ request-replay machinery; the one-row `UPDATE` is the smallest
 primitive that behaves identically on SQLite and PostgreSQL.
 `seq_position` is the other half: a snapshot of the claimed fact,
 otherwise recoverable only by inverting a number-generator plugin of
-the right version - same family as the party snapshots. (Challenged
-and re-affirmed 2026-07-11, DECISIONS.md.)
+the right version - same family as the party snapshots. The table is
+the cost of keeping two freedoms at once; giving up either opens a
+documented way out (position-injective generators -> the number index
+suffices; no deletion -> a never-restarting `UNIQUE seq_position`
+guards the position itself, generators stay free). Challenged and
+re-affirmed 2026-07-11; both exits recorded in DECISIONS.md.
 
 `tests/test_numbering.py` pins each of these, including a two-thread
 race asserting distinct, consecutive numbers and the out-of-date-order
