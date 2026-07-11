@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 1d6dd4be019b
+Revision ID: 2937548391b9
 Revises: 
-Create Date: 2026-07-11 11:01:46.721795
+Create Date: 2026-07-11 18:17:27.900023
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '1d6dd4be019b'
+revision = '2937548391b9'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -173,7 +173,6 @@ def upgrade():
     sa.Column('name', sa.Unicode(length=64), nullable=False),
     sa.Column('template_id', sa.String(length=8), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
-    sa.Column('date_deadline', sa.Date(), nullable=True),
     sa.Column('final', sa.LargeBinary(), nullable=True),
     sa.ForeignKeyConstraint(['invoice_id'], ['invoices.id'], name=op.f('fk_payment_notices_invoice_id_invoices')),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_payment_notices_user_id_users')),

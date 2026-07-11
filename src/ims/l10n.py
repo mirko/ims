@@ -53,8 +53,7 @@ def prose_defaults(locale) -> dict:
         field: document_string(f"prose_default.{field}", locale, default="")
         for field in ("salutation", "body", "footer", "valediction",
                       "payment_terms", "payment_terms_no_due", "signature",
-                      "reminder_body", "reminder_deadline",
-                      "reminder_no_deadline")
+                      "reminder_body")
     }
     # the default reminder NAME (= printed subject/escalation label) rides
     # along so the composer can prefill it in the document language

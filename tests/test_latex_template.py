@@ -310,7 +310,7 @@ def test_gbrief2_reminder_letter_compiles(render_context):
     )
     ctx = build_notice_context(
         user, client, invoice,
-        name="1. Mahnung", date_deadline=date(2026, 7, 25),
+        name="1. Mahnung",
         prose={"body": "50% offen für ::invoice_number:: & Co."},
     )
     load_builtin_plugins()

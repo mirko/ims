@@ -273,8 +273,6 @@ document.addEventListener("alpine:init", () => {
           body: {
             name: preset ? preset.name
               : (this.proseDefaults.reminder_name || "Zahlungserinnerung"),
-            // blank = immediately: the payment is already overdue
-            date_deadline: null,
             body: reminderPresetBody(preset, entity) || null,
           },
         });
@@ -472,7 +470,7 @@ document.addEventListener("alpine:init", () => {
     proseDefaults: {},
     composing: false,  // inline reminder composer open?
     // reminder composer working state
-    notice: { name: "", presetId: "", date_deadline: "", body: "" },
+    notice: { name: "", presetId: "", body: "" },
     money,
     fmtDate,
     isoDay,
@@ -531,37 +529,22 @@ document.addEventListener("alpine:init", () => {
         && !inv.date_cleared);
     },
 
-    _defaultNoticeText(withDeadline) {
+    _defaultNoticeText() {
       // the same baseline the server would apply to an empty body - shown
       // here so it is VISIBLE and editable, like the invoice form's
-      // prefilled prose; the tail follows the deadline field
-      const body = this.proseDefaults.reminder_body || "";
-      const tail = withDeadline
-        ? (this.proseDefaults.reminder_deadline || "")
-        : (this.proseDefaults.reminder_no_deadline || "");
-      return (body + " " + tail).trim();
+      // prefilled prose. No deadline anywhere: once overdue, payment is
+      // expected immediately.
+      return this.proseDefaults.reminder_body || "";
     },
 
     openReminderForm() {
       this.errors = {};
-      // deadline deliberately BLANK: the payment is already overdue -
-      // blank means "immediately" (the no-deadline wording applies)
       this.notice = {
         name: this.proseDefaults.reminder_name || "Zahlungserinnerung",
         presetId: "",
-        date_deadline: "",
-        body: this._defaultNoticeText(false),
+        body: this._defaultNoticeText(),
       };
       this.composing = true;  // inline form, no popup
-    },
-
-    // keep the default wording's tail in sync with the deadline field -
-    // but only while the body still IS a default (hand edits win)
-    syncNoticeTail() {
-      const variants = [this._defaultNoticeText(true), this._defaultNoticeText(false)];
-      if (variants.includes(this.notice.body)) {
-        this.notice.body = this._defaultNoticeText(!!this.notice.date_deadline);
-      }
     },
 
     // choosing a preset prefills name (= escalation label) and body;
@@ -571,7 +554,7 @@ document.addEventListener("alpine:init", () => {
       if (!p) {
         // back to "none": restore the built-in wording
         this.notice.name = this.proseDefaults.reminder_name || "Zahlungserinnerung";
-        this.notice.body = this._defaultNoticeText(!!this.notice.date_deadline);
+        this.notice.body = this._defaultNoticeText();
         return;
       }
       this.notice.name = p.name;
@@ -587,7 +570,6 @@ document.addEventListener("alpine:init", () => {
           method: "POST",
           body: {
             name: this.notice.name,
-            date_deadline: this.notice.date_deadline || null,
             body: this.notice.body || null,
           },
         });

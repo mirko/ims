@@ -43,8 +43,7 @@ def create_notice(request):
     try:
         notice = reminders.create_notice(
             request.dbsession, request.identity, client, invoice,
-            name=data["name"], date_deadline=data.get("date_deadline"),
-            prose=prose,
+            name=data["name"], prose=prose,
         )
     except PluginError as exc:
         return json_error(request, 409, error=str(exc))
