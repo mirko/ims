@@ -33,7 +33,5 @@
   "doc_label.invoice_number_short": "R-Nr.",
   "doc_label.reminder": "Zahlungserinnerung (::reminder_ordinal::)",
   "doc_label.reminder_re": "zu Rechnung {number} vom {date}",
-  "prose_default.reminder_body": "sicher ist es Ihrer Aufmerksamkeit entgangen, dass die Rechnung ::invoice_number:: vom ::invoice_date:: über ::amount_due:: noch offen ist. Es wird um zügigen Ausgleich gebeten.",
-  "prose_default.reminder_deadline": "bis zum ::date_deadline::.",
-  "prose_default.reminder_no_deadline": "zeitnah."
+  "prose_default.reminder_body": "sicher ist es Ihrer Aufmerksamkeit entgangen, dass die Rechnung ::invoice_number:: vom ::invoice_date:: über ::amount_due:: noch offen ist. Es wird um zügigen Ausgleich gebeten."
 }

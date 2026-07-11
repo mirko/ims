@@ -140,14 +140,16 @@ Plugins declaring `features["reminders"]` provide
 `render_reminder(ctx) -> (source, final)`; LaTeX plugins get it from
 `LatexTemplateBase` (renders `reminder.tex` from the plugin directory,
 escaping the notice fields). The context is `notice.{name, re_line,
-date_created, date_deadline, salutation, body, valediction, signature,
+date_created, salutation, body, valediction, signature,
 labels, user, client}` - prose arrives pre-substituted
 (`::invoice_number::`, `::invoice_date::`, `::amount_due::`,
-`::date_deadline::`, `::date_due::` - the chased invoice's original due
-date -, `::reminder_count::` - notices already created for the invoice
-before this one -, `::reminder_ordinal::` - count + 1, the number of
-the letter being written - and the full client/user name placeholder set as on
-invoices). The letter must print the name
+`::date_due::` - the chased invoice's original due date -,
+`::reminder_count::` - notices already created for the invoice before
+this one -, `::reminder_ordinal::` - count + 1, the number of the
+letter being written - and the full client/user name placeholder set
+as on invoices). There is NO deadline concept: once overdue, payment
+is expected immediately; the only schedule is the internal
+`invoices.remind_after` (when to nag the USER again, never printed). The letter must print the name
 (subject/escalation label) and the reference line to the chased
 invoice; it carries NO amounts table and no VAT content.
 

@@ -1,6 +1,6 @@
-from datetime import date, datetime
+from datetime import datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, LargeBinary, String, Unicode
+from sqlalchemy import DateTime, ForeignKey, LargeBinary, String, Unicode
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -29,11 +29,10 @@ class PaymentNotice(Base):
 
     name: Mapped[str] = mapped_column(Unicode(64))
     template_id: Mapped[str | None] = mapped_column(String(8))
+    # no deadline of any kind: once overdue (or reminded), payment is
+    # expected IMMEDIATELY; the only schedule that exists is the internal
+    # invoices.remind_after (when to nag the USER again)
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    # the new payment deadline PRINTED in the letter (optional; the
-    # letter omits its deadline sentence when absent). Not to be confused
-    # with invoices.remind_after, which only schedules the next nag.
-    date_deadline: Mapped[date | None] = mapped_column(Date)
 
     final: Mapped[bytes | None] = mapped_column(LargeBinary)
 

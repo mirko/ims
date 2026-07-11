@@ -143,3 +143,12 @@ Format: date - decision - why (and revisit trigger where one exists).
   invoice (`/api/invoices/reminders-due`) summarizing client / amount /
   days overdue with create-now / mark-paid / not-now / never actions;
   the detail page carries the fuller inline authoring form.
+- **No deadline on payment reminders.** CORRECTION of the initial
+  design (which let a notice print a 'new payment deadline'): once the
+  due date passed or a reminder went out, payment is expected
+  IMMEDIATELY - a printed grace deadline would weaken the default
+  already in force. Purged: payment_notices.date_deadline, the
+  ::date_deadline:: placeholder, and the deadline/no-deadline wording
+  variants (the reminder body is one self-contained sentence now). The
+  only schedule that exists is the internal invoices.remind_after -
+  when to nag the USER again, never printed.

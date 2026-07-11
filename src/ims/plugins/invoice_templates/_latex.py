@@ -68,7 +68,7 @@ class LatexTemplateBase:
 
         notice = dict(ctx["notice"])
         for key in ("name", "re_line", "salutation", "body", "valediction",
-                    "signature", "date_deadline"):
+                    "signature"):
             notice[key] = escape_latex(str(notice.get(key) or ""))
         notice["labels"] = {k: escape_latex(v) for k, v in notice["labels"].items()}
         for party in ("user", "client"):

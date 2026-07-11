@@ -129,8 +129,7 @@
                   <li class="d-flex justify-content-between align-items-center mb-1">
                     <span>
                       <span x-text="n.name"></span>
-                      <small class="form-text" x-text="' - ' + fmtDate(n.date_created)
-                        + (n.date_deadline ? ', deadline ' + fmtDate(n.date_deadline) : '')"></small>
+                      <small class="form-text" x-text="' - ' + fmtDate(n.date_created)"></small>
                     </span>
                     <span class="btn-group">
                       <button class="btn btn-sm btn-outline-secondary" @click="viewNotice(n)">View</button>
@@ -174,19 +173,11 @@
                   <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
                 </div>
                 <div class="mb-2">
-                  <label class="form-label">New payment deadline</label>
-                  <input class="form-control form-control-sm" type="date" x-model="notice.date_deadline"
-                         @change="syncNoticeTail()">
-                  <small class="form-text">Blank = pay immediately (the
-                    payment is already overdue); set a date only to grant
-                    a further grace period.</small>
-                </div>
-                <div class="mb-2">
                   <label class="form-label">Text</label>
                   <textarea class="form-control form-control-sm" rows="4" x-model="notice.body"></textarea>
                   <small class="form-text">
                     Placeholders (any text field): ::invoice_number::,
-                    ::invoice_date::, ::amount_due::, ::date_deadline::,
+                    ::invoice_date::, ::amount_due::,
                     ::date_due::, ::reminder_count:: (notices already
                     sent for this invoice), ::reminder_ordinal:: (this
                     one's number), plus the name placeholders

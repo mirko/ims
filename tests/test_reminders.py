@@ -55,25 +55,20 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
 
     notice = testapp.post_json(
         f"/api/invoices/{inv['id']}/notices",
-        {"name": "1. Mahnung",
-         "date_deadline": (date.today() + timedelta(days=14)).isoformat()},
+        {"name": "1. Mahnung"},
         headers=api_headers(token), status=201,
     ).json
     assert notice["name"] == "1. Mahnung"
 
-    # the rendered letter references the chased invoice and the deadline;
-    # prose came from the catalog baseline (transient, not stored)
+    # the rendered letter references the chased invoice; prose came from
+    # the catalog baseline (transient, not stored). No deadline concept:
+    # once overdue, payment is expected immediately.
     full = testapp.get(
         f"/api/payment-notices/{notice['id']}", status=200
     ).json
     text = b64decode(full["final"]).decode()
     assert "1. Mahnung" in text
     assert inv["number"] in text
-    from babel.dates import format_date
-    deadline = format_date(
-        date.today() + timedelta(days=14), format="medium", locale="de_DE"
-    )
-    assert deadline in text
     # amount chased = the ORIGINAL gross, no interest, no fees
     assert "119,00" in text
 

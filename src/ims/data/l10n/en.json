@@ -33,7 +33,5 @@
   "doc_label.invoice_number_short": "Inv. no.",
   "doc_label.reminder": "Payment reminder (::reminder_ordinal::)",
   "doc_label.reminder_re": "regarding invoice {number} of {date}",
-  "prose_default.reminder_body": "it may have escaped your attention that invoice ::invoice_number:: of ::invoice_date:: over ::amount_due:: is still outstanding. Please settle the amount",
-  "prose_default.reminder_deadline": "by ::date_deadline::.",
-  "prose_default.reminder_no_deadline": "at your earliest convenience."
+  "prose_default.reminder_body": "it may have escaped your attention that invoice ::invoice_number:: of ::invoice_date:: over ::amount_due:: is still outstanding. Please settle the amount at your earliest convenience."
 }

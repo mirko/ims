@@ -7,7 +7,6 @@ class PaymentNoticeSchema(Schema):
     name = fields.String(dump_only=True)
     template_id = fields.String(dump_only=True)
     date_created = fields.DateTime(dump_only=True)
-    date_deadline = fields.Date(dump_only=True)
 
 
 class PaymentNoticeCreateSchema(Schema):
@@ -15,7 +14,6 @@ class PaymentNoticeCreateSchema(Schema):
     rendering, never stored - the frozen PDF is the record)."""
 
     name = fields.String(required=True, validate=validate.Length(min=1, max=64))
-    date_deadline = fields.Date(allow_none=True, load_default=None)
     salutation = fields.String(allow_none=True, load_default=None)
     body = fields.String(allow_none=True, load_default=None)
     valediction = fields.String(allow_none=True, load_default=None)

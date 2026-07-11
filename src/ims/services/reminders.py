@@ -32,7 +32,7 @@ def _substitute(value: str, replacements: dict) -> str:
 
 def build_notice_context(
     user: User, client: Client, invoice: Invoice, *,
-    name: str, date_deadline: date | None, prose: dict,
+    name: str, prose: dict,
 ) -> dict:
     """Plain-data context for the reminder letter, mirroring the invoice
     render contract's shape under `notice.` - parties, labels, the frame
@@ -50,8 +50,6 @@ def build_notice_context(
             format_decimal(invoice.amount_gross, format="#,##0.00", locale=loc)
             + " " + (user.currency or "")
         ).strip(),
-        "::date_deadline::": format_date(date_deadline, format="medium", locale=loc)
-        if date_deadline else "",
         "::date_due::": format_date(invoice.date_due, format="medium", locale=loc)
         if invoice.date_due else "",
         # notices created BEFORE this one (the context is built before
@@ -71,12 +69,7 @@ def build_notice_context(
 
     def default(field):
         if field == "body":
-            body = l10n.document_string("prose_default.reminder_body", loc)
-            tail_key = (
-                "prose_default.reminder_deadline"
-                if date_deadline else "prose_default.reminder_no_deadline"
-            )
-            return f"{body} {l10n.document_string(tail_key, loc)}"
+            return l10n.document_string("prose_default.reminder_body", loc)
         return l10n.document_string(f"prose_default.{field}", loc) or ""
 
     resolved = {}
@@ -106,7 +99,6 @@ def build_notice_context(
                 date=replacements["::invoice_date::"],
             ),
             "date_created": format_date(date.today(), format="d. MMMM y", locale=loc),
-            "date_deadline": replacements["::date_deadline::"],
             "labels": {
                 key: l10n.document_string(f"doc_label.{key}", loc)
                 for key in ("date", "bank", "iban", "bic")
@@ -120,24 +112,20 @@ def build_notice_context(
 
 def create_notice(
     dbsession, user: User, client: Client, invoice: Invoice, *,
-    name: str, date_deadline: date | None, prose: dict,
+    name: str, prose: dict,
 ) -> PaymentNotice:
     template = invoice.template
     if template is None or not getattr(template, "features", {}).get("reminders"):
         raise PluginError(
             "The invoice's template does not support payment reminders"
         )
-    ctx = build_notice_context(
-        user, client, invoice,
-        name=name, date_deadline=date_deadline, prose=prose,
-    )
+    ctx = build_notice_context(user, client, invoice, name=name, prose=prose)
     _, final = template.render_reminder(ctx)
     notice = PaymentNotice(
         user_id=user.id,
         invoice_id=invoice.id,
         name=ctx["notice"]["name"],
         template_id=template.id,
-        date_deadline=date_deadline,
         final=final,
     )
     dbsession.add(notice)
