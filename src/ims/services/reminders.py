@@ -96,7 +96,11 @@ def build_notice_context(
     )
     return {
         "notice": {
-            "name": name,
+            # the name substitutes like prose (the catalog default carries
+            # ::reminder_ordinal::); the SUBSTITUTED form is also what gets
+            # stored - history and badges must show "Zahlungserinnerung
+            # (2)", never a raw marker
+            "name": _substitute(name, replacements),
             "re_line": l10n.document_string("doc_label.reminder_re", loc).format(
                 number=invoice.number,
                 date=replacements["::invoice_date::"],
@@ -131,7 +135,7 @@ def create_notice(
     notice = PaymentNotice(
         user_id=user.id,
         invoice_id=invoice.id,
-        name=name,
+        name=ctx["notice"]["name"],
         template_id=template.id,
         date_deadline=date_deadline,
         final=final,
