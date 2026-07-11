@@ -180,8 +180,11 @@
                   <textarea class="form-control form-control-sm" rows="4" x-model="notice.body"
                             placeholder="empty = built-in wording"></textarea>
                   <small class="form-text">
-                    Placeholders: ::invoice_number::, ::invoice_date::,
-                    ::amount_due::, ::date_deadline::, ::client_name::
+                    Placeholders (any text field): ::invoice_number::,
+                    ::invoice_date::, ::amount_due::, ::date_deadline::,
+                    ::date_due::, plus the name placeholders
+                    (::client_name::, ::client_name-first/-full::,
+                    ::user_name::, ...).
                   </small>
                 </div>
                 <div class="d-flex gap-2">
