@@ -194,6 +194,14 @@ def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
         testapp.get(f"/api/payment-notices/{n2['id']}", status=200).json["final"]
     ).decode()
     assert f"seit {due} offen" in text2
+    # names substitute too - the catalog default carries the ordinal, and
+    # the STORED name must never contain a raw marker
+    n3 = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices",
+        {"name": "Mahnung Nr. ::reminder_ordinal::"},
+        headers=api_headers(token), status=201,
+    ).json
+    assert n3["name"] == "Mahnung Nr. 3"
     # one notice existed before this second one was written
     assert "bereits 1 Mal erinnert" in text2
     assert "Erinnerung Nr. 2" in text2
