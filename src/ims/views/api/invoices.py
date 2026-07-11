@@ -179,6 +179,28 @@ def list_invoices(request):
     }
 
 
+@view_config(route_name="api.invoice_reminders_due", renderer="json", request_method="GET", permission="view")
+def reminders_due(request):
+    """Issued, unpaid, un-cancelled invoices whose reminder offer has
+    arrived (remind_after set and reached) - the dashboard's payment
+    cards. Cancellations chase nothing; muted invoices (remind_after
+    NULL) are excluded. Oldest offer first."""
+    today = date.today()
+    rows = request.dbsession.execute(
+        select(Invoice).where(
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+            Invoice.cancels_id.is_(None),
+            Invoice.date_cleared.is_(None),
+            Invoice.remind_after.is_not(None),
+            Invoice.remind_after <= today,
+        ).order_by(Invoice.remind_after)
+    ).scalars().all()
+    # a cancelled invoice is chased no further (nothing to collect)
+    rows = [inv for inv in rows if inv.cancelled is None]
+    return InvoiceSchema(many=True, exclude=("final",)).dump(rows)
+
+
 @view_config(route_name="api.invoice", renderer="json", request_method="GET", permission="view")
 def get_invoice(request):
     invoice = _owned_invoice(request)

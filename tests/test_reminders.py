@@ -188,3 +188,46 @@ def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
         f"/api/invoices/{inv['id']}/notices", {"name": "X"},
         headers=api_headers(other), status=404,
     )
+
+
+def test_reminders_due_endpoint(testapp, client_payload, db):
+    """The dashboard's overdue-payment cards: issued, unpaid, un-cancelled
+    invoices whose offer has arrived. Muted, paid, and cancelled ones drop
+    out."""
+    from datetime import date, timedelta
+
+    from ims.models import Invoice
+
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    today = date.today()
+
+    ids = []
+    for _ in range(3):
+        ids.append(testapp.post_json(
+            "/api/invoices", invoice_payload(client_id),
+            headers=api_headers(token), status=201,
+        ).json["id"])
+
+    # not due yet (remind_after in the future) -> not offered
+    assert testapp.get("/api/invoices/reminders-due",
+                       headers=api_headers(token), status=200).json == []
+
+    # backdate all three into "due"
+    def backdate(session):
+        for iid in ids:
+            session.get(Invoice, iid).remind_after = today - timedelta(days=1)
+    db(backdate)
+    due = testapp.get("/api/invoices/reminders-due",
+                      headers=api_headers(token), status=200).json
+    assert {i["id"] for i in due} == set(ids)
+
+    # pay one, mute one -> both drop out, one remains
+    testapp.patch_json(f"/api/invoices/{ids[0]}",
+                       {"date_cleared": today.isoformat()},
+                       headers=api_headers(token), status=200)
+    testapp.patch_json(f"/api/invoices/{ids[1]}", {"remind_after": None},
+                       headers=api_headers(token), status=200)
+    due = testapp.get("/api/invoices/reminders-due",
+                      headers=api_headers(token), status=200).json
+    assert [i["id"] for i in due] == [ids[2]]

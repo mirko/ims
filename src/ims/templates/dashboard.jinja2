@@ -16,6 +16,65 @@
     </div>
   </template>
 
+  {# overdue-payment offers: one concise card per invoice, inline
+     actions (no popup) - create a reminder now, mark paid, or defer #}
+  <template x-for="inv in remindersDue" :key="inv.id">
+    <div class="card mb-3 border-danger">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="card-title mb-1">
+              Payment overdue:
+              <span x-text="inv.client ? inv.client.name_full : ''"></span>
+            </h5>
+            <p class="card-text mb-1">
+              <a :href="'/invoices/' + inv.id" class="font-monospace" x-text="inv.number"></a> -
+              <strong x-text="money(inv.amount_gross)"></strong>
+            </p>
+            <p class="card-text text-body-secondary mb-0">
+              <template x-if="inv.date_due">
+                <span>due <span x-text="fmtDate(inv.date_due)"></span>,
+                  <span x-text="overdueDays(inv)"></span> day(s) overdue</span>
+              </template>
+              <template x-if="!inv.date_due">
+                <span>no stated due date - due since issue
+                  (<span x-text="overdueDays(inv)"></span> day(s))</span>
+              </template>
+              <template x-if="inv.notice_count">
+                <span> - <span x-text="inv.notice_count"></span> reminder(s) sent,
+                  last: <span x-text="inv.last_notice_name"></span></span>
+              </template>
+            </p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+          <select class="form-select form-select-sm w-auto" x-model="pickedPreset[inv.id]"
+                  x-show="reminderPresets.length">
+            <option value="">reminder (built-in wording)</option>
+            <template x-for="p in reminderPresets" :key="p.id">
+              <option :value="p.id" x-text="p.name"></option>
+            </template>
+          </select>
+          <button class="btn btn-sm btn-primary" :disabled="busy" @click="createReminder(inv)">
+            Create reminder
+          </button>
+          <button class="btn btn-sm btn-outline-success" :disabled="busy" @click="markPaid(inv)">
+            Mark as paid
+          </button>
+          <div class="btn-group btn-group-sm ms-auto">
+            <button class="btn btn-outline-secondary" :disabled="busy" @click="remindLater(inv, 7)">
+              Not now (7 days)
+            </button>
+            <button class="btn btn-outline-secondary" :disabled="busy" @click="remindLater(inv, null)"
+                    title="never remind me about this invoice again">
+              Never
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
   <template x-for="p in duePeriodics()" :key="p.id">
     <div class="card mb-3">
       <div class="card-body">

@@ -185,6 +185,9 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("dashboardPage", () => ({
     user: IMSUser(),
     periodics: [],
+    remindersDue: [],       // overdue/unpaid invoices with a live offer
+    reminderPresets: [],
+    pickedPreset: {},       // invoice id -> chosen reminder preset id
     error: null,
     busy: false,
     money,
@@ -202,11 +205,20 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       try {
-        const [stats, periodics] = await Promise.all([
+        const [stats, periodics, remindersDue, presets] = await Promise.all([
           api("/api/stats/monthly"),
           api("/api/periodics"),
+          api("/api/invoices/reminders-due"),
+          api("/api/text-presets"),
         ]);
         this.periodics = periodics;
+        this.remindersDue = remindersDue;
+        const language = (this.user && this.user.locale_invoices || "en")
+          .replace("-", "_").split("_")[0];
+        this.reminderPresets = presets.filter(
+          (p) => p.reminder
+            && p.language.replace("-", "_").split("_")[0] === language
+        );
         this.renderChart(stats);
       } catch (err) {
         this.error = parseError(err).message;
@@ -215,6 +227,77 @@ document.addEventListener("alpine:init", () => {
 
     duePeriodics() {
       return this.periodics.filter((p) => p.date_issue);
+    },
+
+    /* --- overdue-payment cards --- */
+
+    overdueDays(inv) {
+      // from the printed due date, else from the statutory offer anchor
+      const from = inv.date_due || inv.remind_after;
+      if (!from) return 0;
+      return Math.max(0, Math.round(
+        (new Date(todayIso()) - new Date(from)) / 86400000));
+    },
+
+    _dropCard(id) {
+      this.remindersDue = this.remindersDue.filter((x) => x.id !== id);
+    },
+
+    async createReminder(inv) {
+      this.busy = true;
+      this.error = null;
+      try {
+        const preset = this.reminderPresets.find(
+          (p) => p.id === parseInt(this.pickedPreset[inv.id]));
+        const body = preset && (preset.strings || {}).body;
+        const entity = inv.client ? inv.client.entity : 0;
+        await api("/api/invoices/" + inv.id + "/notices", {
+          method: "POST",
+          body: {
+            name: preset ? preset.name : "Zahlungserinnerung",
+            date_deadline: isoAddDays(todayIso(), 14),
+            body: Array.isArray(body) ? (body[entity] || body[0] || null) : (body || null),
+          },
+        });
+        // offer retreats server-side; drop the card until it is due again
+        this._dropCard(inv.id);
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async markPaid(inv) {
+      this.busy = true;
+      this.error = null;
+      try {
+        await api("/api/invoices/" + inv.id, {
+          method: "PATCH", body: { date_cleared: todayIso() },
+        });
+        this._dropCard(inv.id);
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    async remindLater(inv, days) {
+      // days === null -> mute ("never"); otherwise snooze
+      this.busy = true;
+      this.error = null;
+      try {
+        await api("/api/invoices/" + inv.id, {
+          method: "PATCH",
+          body: { remind_after: days === null ? null : isoAddDays(todayIso(), days) },
+        });
+        this._dropCard(inv.id);
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
     },
 
     renderChart(stats) {
@@ -367,7 +450,8 @@ document.addEventListener("alpine:init", () => {
     busy: false,
     clearDate: new Date().toISOString().slice(0, 10),
     reminderPresets: [],
-    // reminder dialog working state
+    composing: false,  // inline reminder composer open?
+    // reminder composer working state
     notice: { name: "", presetId: "", date_deadline: "", body: "" },
     money,
     fmtDate,
@@ -425,7 +509,7 @@ document.addEventListener("alpine:init", () => {
         && !inv.date_cleared);
     },
 
-    openReminderDialog() {
+    openReminderForm() {
       this.errors = {};
       this.notice = {
         name: this.reminderPresets.length ? "" : "Zahlungserinnerung",
@@ -433,9 +517,7 @@ document.addEventListener("alpine:init", () => {
         date_deadline: isoAddDays(todayIso(), 14),
         body: "",
       };
-      bootstrap.Modal.getOrCreateInstance(
-        document.getElementById("modal_reminder")
-      ).show();
+      this.composing = true;  // inline form, no popup
     },
 
     // choosing a preset prefills name (= escalation label) and body;
@@ -462,9 +544,7 @@ document.addEventListener("alpine:init", () => {
             body: this.notice.body || null,
           },
         });
-        bootstrap.Modal.getOrCreateInstance(
-          document.getElementById("modal_reminder")
-        ).hide();
+        this.composing = false;
         this.inv = await api("/api/invoices/" + this.inv.id);
       } catch (err) {
         const parsed = parseError(err);

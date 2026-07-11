@@ -176,7 +176,10 @@ muted; bumped by snooze and by each notice). Badges (unpaid / overdue /
 "due since issue" for no-due invoices / paid / cancelled / refund
 pending / refunded / N reminders / snoozed) are derived client-side
 from dumped fields, never stored; a cancelled invoice shows no
-collection state.
+collection state. The offer itself lives as inline dashboard cards
+(`GET /api/invoices/reminders-due`), one per overdue invoice, with
+create-reminder / mark-paid / snooze / mute actions - and, elaborated,
+as an inline composer on the invoice detail page. No popups.
 
 ## Business-year arithmetic
 
