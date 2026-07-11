@@ -14,7 +14,7 @@ SUPPORTED_LANGUAGES = ["de", "en"]
 class LatexGBrief2(LatexTemplateBase):
     id = "gbrief2"
     version = "0.2"
-    name = "LaTeX G-Brief2 (letter style, de/en)"
+    name = "LaTeX G-Brief2"
     desc = (
         "Letter-style invoice based on a customized LaTeX g-brief2 class: "
         "letterhead with sender/tax-id/bank columns, items, multiple VAT "

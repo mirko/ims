@@ -9,10 +9,26 @@
 
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
 
+  {# very top, full width: the ONE window in which the business
+     essentials are editable again - between the year rollover and the
+     first invoice of the new year #}
   <template x-if="newBusinessYear">
-    <div class="alert alert-info d-flex justify-content-between align-items-center">
-      <span>A new business year has begun. Please review your settings (number generator, VAT, business year start).</span>
-      <a class="btn btn-sm btn-outline-primary" href="{{ request.route_url('settings') }}">Settings</a>
+    <div class="card mb-3 border-info">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <div>
+            <h5 class="card-title mb-1">A new business year has begun</h5>
+            <p class="card-text mb-0">
+              No invoice has been issued in the current business year yet -
+              this is the one window in which the otherwise frozen business
+              essentials (number generator, VAT scheme, currency, business
+              year start) can still be reviewed and changed. Once the first
+              invoice of the year is issued, they freeze again.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="{{ request.route_url('settings') }}">Review settings</a>
+        </div>
+      </div>
     </div>
   </template>
 
