@@ -138,3 +138,8 @@ Format: date - decision - why (and revisit trigger where one exists).
   latest point default begins, § 286 Abs. 3 - the implicit statutory due
   point is honoured WITHOUT stamping a date_due the user chose not to
   print). NULL = muted; snoozing and each created notice bump it.
+- **The reminder offer is dashboard cards + an inline detail composer,
+  never a modal** (user preference): one concise card per overdue
+  invoice (`/api/invoices/reminders-due`) summarizing client / amount /
+  days overdue with create-now / mark-paid / not-now / never actions;
+  the detail page carries the fuller inline authoring form.
