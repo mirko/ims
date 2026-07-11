@@ -52,9 +52,13 @@ def build_notice_context(
         ).strip(),
         "::date_deadline::": format_date(date_deadline, format="medium", locale=loc)
         if date_deadline else "",
+        "::date_due::": format_date(invoice.date_due, format="medium", locale=loc)
+        if invoice.date_due else "",
         "::client_name::": client.name or "",
+        "::client_name-first::": client.name_first or "",
         "::client_name-full::": client.name_full or "",
         "::user_name::": user.name or "",
+        "::user_name-first::": user.name_first or "",
         "::user_name-full::": user.name_full or "",
     }
 
