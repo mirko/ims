@@ -94,8 +94,8 @@ Format: date - decision - why (and revisit trigger where one exists).
 - **`date_created` is stamped at issue**: the issued invoice is a new
   document, not the draft it evolved from.
 - **Failed LaTeX compiles return the complete compiler output** to the
-  frontend - deliberate reversal of hide-internals for a single-tenant
-  tool where the operator debugs their own templates.
+  frontend - justified at the time by an operator-trusted deployment.
+  REVERSED 2026-07-11 (below).
 - **One error envelope**: `errors` = 422 field map, `error` = string
   everywhere else; 412 abolished (state/render failures are 409); all
   DELETEs return 204; drafts got their own collection
@@ -111,3 +111,16 @@ Format: date - decision - why (and revisit trigger where one exists).
   HISTORY.md (gen1 review archive), DECISIONS.md (this file);
   ARCHITECTURE.md slimmed to current-state design; VAT.md strictly
   law <-> model <-> enforcement.
+
+## 2026-07-11
+
+- **Compiler output goes to the server log, not the response.**
+  Reversal of 2026-07-10: the system is multi-USER by design (isolated
+  accounts, per-user plugin scoping), and templates are
+  operator-deployed - a non-operator user gains nothing from server
+  paths and TeX internals. Failed compiles now log the full compiler
+  conversation via the `ims` logger (stderr -> uwsgi -> journald in the
+  intended production setup) and the API response carries only the
+  distilled `!`-marker error lines. If per-user debugging is ever
+  wanted, gate the full output on the admin flag when the admin
+  machinery lands.

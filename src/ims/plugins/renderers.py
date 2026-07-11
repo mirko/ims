@@ -4,12 +4,15 @@ The LaTeX renderer shells out to `latexmk` (or `pdflatex`) instead of using
 the abandoned `tex` PyPI package gen1 depended on.
 """
 
+import logging
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 from . import PluginError
+
+log = logging.getLogger(__name__)
 
 # LaTeX escaping table, ported from gen1
 _LATEX_ESCAPE = {
@@ -85,15 +88,28 @@ def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
                 timeout=120,
             )
             if proc.returncode != 0:
-                # the FULL compiler conversation, exactly what a manual
-                # shell run would show (single-tenant tool: the operator
-                # debugging their own template outweighs hiding paths)
+                # FULL compiler conversation to the server log (stderr ->
+                # uwsgi -> journald in production; templates are
+                # operator-deployed, so the operator is who debugs them).
+                # The response carries only the distilled error markers -
+                # no filesystem paths or TeX internals to arbitrary
+                # authenticated users.
                 output = proc.stdout
                 if proc.stderr:
                     output += "\n--- stderr ---\n" + proc.stderr
-                raise PluginError(f"LaTeX compilation failed:\n{output}")
+                log.error("LaTeX compilation failed (%s):\n%s",
+                          " ".join(cmd), output)
+                markers = "\n".join(
+                    line for line in proc.stdout.splitlines()
+                    if line.startswith("!")
+                ) or "no error marker in the compiler output"
+                raise PluginError(
+                    "LaTeX compilation failed - full compiler output is in "
+                    f"the server log.\n{markers}"
+                )
 
         pdf = tmpdir / "invoice.pdf"
         if not pdf.exists():
+            log.error("LaTeX run succeeded but produced no PDF (%s)", tmpdir)
             raise PluginError("LaTeX compilation produced no PDF")
         return pdf.read_bytes()
