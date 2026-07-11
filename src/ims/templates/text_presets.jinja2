@@ -55,11 +55,23 @@
         </div>
 
         <div class="col-12">
-          <small class="form-text">
+          {# the available set follows the preset kind: reminder presets
+             fill LETTERS and know the chased invoice #}
+          <small class="form-text" x-show="!editing.reminder">
             Placeholders work in EVERY text field below (there is no
             per-field restriction): ::client_name::, ::client_name-first::,
             ::client_name-full::, ::user_name::, ::user_name-first::,
             ::user_name-full::, ::date_due::.
+            Empty fields fall back to the built-in defaults.
+          </small>
+          <small class="form-text" x-show="editing.reminder">
+            Placeholders work in EVERY text field below (there is no
+            per-field restriction): ::invoice_number::, ::invoice_date::,
+            ::amount_due::, ::amount_net::, ::amount_gross::, ::date_due::,
+            ::reminder_count:: (reminders already sent), ::reminder_ordinal::
+            (this one's number), ::client_name::, ::client_name-first::,
+            ::client_name-full::, ::user_name::, ::user_name-first::,
+            ::user_name-full::.
             Empty fields fall back to the built-in defaults.
           </small>
         </div>
