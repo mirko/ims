@@ -124,19 +124,22 @@
                 (Zahlungserinnerung/Mahnung). A reminder puts the debtor
                 in default by itself (§ 286 BGB).
               </div>
+              {# name and actions on separate lines: four buttons next to
+                 the name do not fit the narrow sidebar column #}
               <ul class="list-unstyled mb-2" x-show="inv.payment_notices && inv.payment_notices.length">
-                <template x-for="n in inv.payment_notices" :key="n.id">
-                  <li class="d-flex justify-content-between align-items-center mb-1">
-                    <span>
+                <template x-for="(n, idx) in inv.payment_notices" :key="n.id">
+                  <li class="pb-2 mb-2"
+                      :class="idx < inv.payment_notices.length - 1 ? 'border-bottom' : ''">
+                    <div class="text-truncate">
                       <span x-text="n.name"></span>
                       <small class="form-text" x-text="' - ' + fmtDate(n.date_created)"></small>
-                    </span>
-                    <span class="btn-group">
-                      <button class="btn btn-sm btn-outline-secondary" @click="viewNotice(n)">View</button>
-                      <button class="btn btn-sm btn-outline-secondary" @click="downloadNotice(n)">Download</button>
-                      <button class="btn btn-sm btn-outline-secondary" @click="editNotice(n)">Edit</button>
-                      <button class="btn btn-sm btn-outline-danger" :disabled="busy" @click="deleteNotice(n)">Delete</button>
-                    </span>
+                    </div>
+                    <div class="btn-group btn-group-sm mt-1">
+                      <button class="btn btn-outline-secondary" @click="viewNotice(n)">View</button>
+                      <button class="btn btn-outline-secondary" @click="downloadNotice(n)">Download</button>
+                      <button class="btn btn-outline-secondary" @click="editNotice(n)">Edit</button>
+                      <button class="btn btn-outline-danger" :disabled="busy" @click="deleteNotice(n)">Delete</button>
+                    </div>
                   </li>
                 </template>
               </ul>
