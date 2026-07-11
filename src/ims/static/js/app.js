@@ -182,10 +182,14 @@ function stateBadges(inv) {
   }
   if (inv.remind_after === null) {
     badges.push({ text: "reminders muted", cls: "text-bg-secondary" });
-  } else if (inv.remind_after > todayIso()) {
+  } else if (inv.remind_after > todayIso() && !inv.notice_count) {
     // "snoozed" only when deferred BEYOND the natural anchor (due date,
     // or issue+30 without one) - a fresh invoice waiting for its due
-    // date is not snoozed, it is simply not due yet
+    // date is not snoozed, it is simply not due yet. And once reminders
+    // exist, the automatic post-notice retreat is bookkeeping, not a
+    // user decision - a "snoozed" badge right after creating a reminder
+    // reads as if the user had snoozed it (the "N reminders" badge
+    // carries the state instead)
     const anchor = inv.date_due
       || (inv.date_issued ? isoAddDays(isoDay(inv.date_issued), 30) : null);
     if (anchor && inv.remind_after > anchor) {
