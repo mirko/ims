@@ -464,6 +464,7 @@ document.addEventListener("alpine:init", () => {
     busy: false,
     clearDate: new Date().toISOString().slice(0, 10),
     reminderPresets: [],
+    proseDefaults: {},
     composing: false,  // inline reminder composer open?
     // reminder composer working state
     notice: { name: "", presetId: "", date_deadline: "", body: "" },
@@ -474,12 +475,14 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       try {
-        let presets;
-        [this.inv, this.user, presets] = await Promise.all([
+        let presets, refdata;
+        [this.inv, this.user, presets, refdata] = await Promise.all([
           api("/api/invoices/" + invoiceId),
           api("/api/user"),
           api("/api/text-presets"),
+          api("/api/refdata"),
         ]);
+        this.proseDefaults = refdata.prose_defaults || {};
         const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
         this.reminderPresets = presets.filter(
           (p) => p.reminder
@@ -523,13 +526,22 @@ document.addEventListener("alpine:init", () => {
         && !inv.date_cleared);
     },
 
+    _defaultNoticeText() {
+      // the same baseline the server would apply to an empty body - shown
+      // here so it is VISIBLE and editable, like the invoice form's
+      // prefilled prose (a deadline is prefilled, so its tail applies)
+      const body = this.proseDefaults.reminder_body || "";
+      const tail = this.proseDefaults.reminder_deadline || "";
+      return (body + " " + tail).trim();
+    },
+
     openReminderForm() {
       this.errors = {};
       this.notice = {
-        name: this.reminderPresets.length ? "" : "Zahlungserinnerung",
+        name: this.proseDefaults.reminder_name || "Zahlungserinnerung",
         presetId: "",
         date_deadline: isoAddDays(todayIso(), 14),
-        body: "",
+        body: this._defaultNoticeText(),
       };
       this.composing = true;  // inline form, no popup
     },
@@ -538,7 +550,12 @@ document.addEventListener("alpine:init", () => {
     // both stay editable - the preset is consumed at selection
     applyReminderPreset() {
       const p = this.reminderPresets.find((x) => x.id === parseInt(this.notice.presetId));
-      if (!p) return;
+      if (!p) {
+        // back to "none": restore the built-in wording
+        this.notice.name = this.proseDefaults.reminder_name || "Zahlungserinnerung";
+        this.notice.body = this._defaultNoticeText();
+        return;
+      }
       this.notice.name = p.name;
       this.notice.body = reminderPresetBody(
         p, this.inv.client ? this.inv.client.entity : 0);

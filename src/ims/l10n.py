@@ -49,12 +49,19 @@ def prose_defaults(locale) -> dict:
     """The shipped baseline prose defaults for `locale`: the weakest layer
     of the prefill chain (text preset > these). Gendered fields hold
     [organisation, Mr., Mrs.] variants; consumers pick by client entity."""
-    return {
+    defaults = {
         field: document_string(f"prose_default.{field}", locale, default="")
         for field in ("salutation", "body", "footer", "valediction",
                       "payment_terms", "payment_terms_no_due", "signature",
-                      "reminder_body")
+                      "reminder_body", "reminder_deadline",
+                      "reminder_no_deadline")
     }
+    # the default reminder NAME (= printed subject/escalation label) rides
+    # along so the composer can prefill it in the document language
+    defaults["reminder_name"] = document_string(
+        "doc_label.reminder", locale, default="Payment reminder"
+    )
+    return defaults
 
 
 def catalog_languages() -> list[str]:
