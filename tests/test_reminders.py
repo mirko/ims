@@ -185,13 +185,16 @@ def test_reminder_presets_flagged_and_isolated(testapp, client_payload):
     n2 = testapp.post_json(
         f"/api/invoices/{inv['id']}/notices",
         {"name": "2. Mahnung",
-         "body": "Sehr geehrte(r) ::client_name-first::, seit ::date_due:: offen."},
+         "body": "Sehr geehrte(r) ::client_name-first::, seit ::date_due:: offen; "
+                 "bereits ::reminder_count:: Mal erinnert."},
         headers=api_headers(token), status=201,
     ).json
     text2 = b64decode(
         testapp.get(f"/api/payment-notices/{n2['id']}", status=200).json["final"]
     ).decode()
     assert f"seit {due} offen" in text2
+    # one notice existed before this second one was written
+    assert "bereits 1 Mal erinnert" in text2
     assert "::client_name-first::" not in text2
 
     # cross-user isolation

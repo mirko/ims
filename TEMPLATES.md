@@ -144,7 +144,9 @@ date_created, date_deadline, salutation, body, valediction, signature,
 labels, user, client}` - prose arrives pre-substituted
 (`::invoice_number::`, `::invoice_date::`, `::amount_due::`,
 `::date_deadline::`, `::date_due::` - the chased invoice's original due
-date - and the full client/user name placeholder set as on invoices). The letter must print the name
+date -, `::reminder_count::` - notices already created for the invoice
+before this one - and the full client/user name placeholder set as on
+invoices). The letter must print the name
 (subject/escalation label) and the reference line to the chased
 invoice; it carries NO amounts table and no VAT content.
 

@@ -54,6 +54,10 @@ def build_notice_context(
         if date_deadline else "",
         "::date_due::": format_date(invoice.date_due, format="medium", locale=loc)
         if invoice.date_due else "",
+        # notices created BEFORE this one (the context is built before
+        # the new notice row exists): "bereits ::reminder_count:: Mal
+        # erinnert" / "this is reminder number N+1"
+        "::reminder_count::": str(invoice.notice_count),
         "::client_name::": client.name or "",
         "::client_name-first::": client.name_first or "",
         "::client_name-full::": client.name_full or "",
