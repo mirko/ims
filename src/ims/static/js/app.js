@@ -568,6 +568,9 @@ document.addEventListener("alpine:init", () => {
       this.busy = true;
       try {
         await api("/api/payment-notices/" + n.id, { method: "DELETE" });
+        // the composer may be re-authoring exactly this notice - a form
+        // editing a deleted record must not stay open
+        if (this.notice.editingId === n.id) this.composing = false;
         this.inv = await api("/api/invoices/" + this.inv.id);
       } catch (err) {
         this.error = parseError(err).message;
