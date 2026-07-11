@@ -540,11 +540,40 @@ document.addEventListener("alpine:init", () => {
     openReminderForm() {
       this.errors = {};
       this.notice = {
+        editingId: null,
         name: this.proseDefaults.reminder_name || "Zahlungserinnerung",
         presetId: "",
         body: this._defaultNoticeText(),
       };
       this.composing = true;  // inline form, no popup
+    },
+
+    // re-author an existing notice: the stored letter has no source, so
+    // the text starts from the defaults/preset again - only the name
+    // carries over
+    editNotice(n) {
+      this.errors = {};
+      this.notice = {
+        editingId: n.id,
+        name: n.name,
+        presetId: "",
+        body: this._defaultNoticeText(),
+      };
+      this.composing = true;
+    },
+
+    async deleteNotice(n) {
+      if (!confirm('Delete the reminder "' + n.name + '"? If it was already '
+          + "sent to the client, keep it - the record documents what went out.")) return;
+      this.busy = true;
+      try {
+        await api("/api/payment-notices/" + n.id, { method: "DELETE" });
+        this.inv = await api("/api/invoices/" + this.inv.id);
+      } catch (err) {
+        this.error = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
     },
 
     // choosing a preset prefills name (= escalation label) and body;
@@ -566,13 +595,16 @@ document.addEventListener("alpine:init", () => {
       this.busy = true;
       this.errors = {};
       try {
-        await api("/api/invoices/" + this.inv.id + "/notices", {
-          method: "POST",
-          body: {
-            name: this.notice.name,
-            body: this.notice.body || null,
-          },
-        });
+        const payload = { name: this.notice.name, body: this.notice.body || null };
+        if (this.notice.editingId) {
+          await api("/api/payment-notices/" + this.notice.editingId, {
+            method: "PUT", body: payload,
+          });
+        } else {
+          await api("/api/invoices/" + this.inv.id + "/notices", {
+            method: "POST", body: payload,
+          });
+        }
         this.composing = false;
         this.inv = await api("/api/invoices/" + this.inv.id);
       } catch (err) {

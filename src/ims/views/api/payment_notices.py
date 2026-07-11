@@ -51,16 +51,60 @@ def create_notice(request):
     return PaymentNoticeSchema().dump(notice)
 
 
-@view_config(route_name="api.payment_notice", renderer="json", request_method="GET", permission="view")
-def get_notice(request):
-    from base64 import b64encode
-
-    notice = request.dbsession.execute(
+def _owned_notice(request) -> PaymentNotice | None:
+    return request.dbsession.execute(
         select(PaymentNotice).where(
             PaymentNotice.id == int(request.matchdict["id"]),
             PaymentNotice.user_id == request.identity.id,
         )
     ).scalar_one_or_none()
+
+
+@view_config(route_name="api.payment_notice", renderer="json", request_method="PUT", permission="edit")
+def update_notice(request):
+    """Re-author a notice: new name/prose, freshly rendered document in
+    the same row. The stored letter date and the history position stay."""
+    notice = _owned_notice(request)
+    if notice is None:
+        return json_error(request, 404, error="unknown notice")
+    try:
+        data = PaymentNoticeCreateSchema().load(request.json_body)
+    except ValidationError as err:
+        return validation_error(request, err)
+    client = request.dbsession.execute(
+        select(Client).where(
+            Client.id == notice.invoice.client_id,
+            Client.user_id == request.identity.id,
+        )
+    ).scalar_one_or_none()
+    if client is None:
+        return json_error(request, 409, error="the invoice has no client")
+    prose = {f: data.get(f) for f in reminders.PROSE_FIELDS}
+    try:
+        notice = reminders.update_notice(
+            request.dbsession, request.identity, client, notice,
+            name=data["name"], prose=prose,
+        )
+    except PluginError as exc:
+        return json_error(request, 409, error=str(exc))
+    return PaymentNoticeSchema().dump(notice)
+
+
+@view_config(route_name="api.payment_notice", renderer="json", request_method="DELETE", permission="edit")
+def delete_notice(request):
+    notice = _owned_notice(request)
+    if notice is None:
+        return json_error(request, 404, error="unknown notice")
+    request.dbsession.delete(notice)
+    request.response.status_int = 204
+    return request.response
+
+
+@view_config(route_name="api.payment_notice", renderer="json", request_method="GET", permission="view")
+def get_notice(request):
+    from base64 import b64encode
+
+    notice = _owned_notice(request)
     if notice is None:
         return json_error(request, 404, error="unknown notice")
     template = INVOICE_TEMPLATES.get(notice.template_id)

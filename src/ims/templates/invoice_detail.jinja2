@@ -134,6 +134,8 @@
                     <span class="btn-group">
                       <button class="btn btn-sm btn-outline-secondary" @click="viewNotice(n)">View</button>
                       <button class="btn btn-sm btn-outline-secondary" @click="downloadNotice(n)">Download</button>
+                      <button class="btn btn-sm btn-outline-secondary" @click="editNotice(n)">Edit</button>
+                      <button class="btn btn-sm btn-outline-danger" :disabled="busy" @click="deleteNotice(n)">Delete</button>
                     </span>
                   </li>
                 </template>
@@ -185,9 +187,16 @@
                     ::user_name::, ...).
                   </small>
                 </div>
+                <div class="alert alert-warning py-1 px-2" x-show="notice.editingId">
+                  <small>Re-authoring "<span x-text="notice.name"></span>": the
+                  previous text cannot be recovered (notices store only the
+                  finished document) - it starts from the defaults/preset.
+                  The letter keeps its original date and history position.</small>
+                </div>
                 <div class="d-flex gap-2">
                   <button class="btn btn-sm btn-primary" :disabled="busy || !notice.name"
-                          @click="createNotice()">Create reminder</button>
+                          @click="createNotice()"
+                          x-text="notice.editingId ? 'Save reminder' : 'Create reminder'"></button>
                   <button class="btn btn-sm btn-outline-secondary" :disabled="busy"
                           @click="composing = false">Cancel</button>
                 </div>

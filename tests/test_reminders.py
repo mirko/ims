@@ -255,3 +255,58 @@ def test_reminders_due_endpoint(testapp, client_payload, db):
     due = testapp.get("/api/invoices/reminders-due",
                       headers=api_headers(token), status=200).json
     assert [i["id"] for i in due] == [ids[2]]
+
+
+def test_notice_edit_and_delete(testapp, client_payload):
+    """Re-authoring replaces the document in the same row (name, fresh
+    render; letter date and history position stay); delete removes the
+    notice. Both owner-scoped."""
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    first = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "Zahlungserinnerung"},
+        headers=api_headers(token), status=201,
+    ).json
+    second = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "1. Mahnung"},
+        headers=api_headers(token), status=201,
+    ).json
+
+    # re-author the FIRST notice: its history position (and therefore
+    # ::reminder_ordinal::) stays 1, the letter date stays the original
+    updated = testapp.put_json(
+        f"/api/payment-notices/{first['id']}",
+        {"name": "Erinnerung Nr. ::reminder_ordinal::",
+         "body": "NEUER-TEXT fuer ::invoice_number::"},
+        headers=api_headers(token), status=200,
+    ).json
+    assert updated["name"] == "Erinnerung Nr. 1"
+    assert updated["date_created"] == first["date_created"]
+    text = b64decode(
+        testapp.get(f"/api/payment-notices/{first['id']}", status=200).json["final"]
+    ).decode()
+    assert f"NEUER-TEXT fuer {inv['number']}" in text
+
+    # delete the second; the invoice's notice facts follow
+    testapp.delete(
+        f"/api/payment-notices/{second['id']}",
+        headers=api_headers(token), status=204,
+    )
+    inv2 = testapp.get(f"/api/invoices/{inv['id']}", status=200).json
+    assert inv2["notice_count"] == 1
+    assert inv2["last_notice_name"] == "Erinnerung Nr. 1"
+
+    # foreign notices: 404 for both verbs
+    other = login(testapp, "bobby")
+    testapp.put_json(
+        f"/api/payment-notices/{first['id']}", {"name": "X"},
+        headers=api_headers(other), status=404,
+    )
+    testapp.delete(
+        f"/api/payment-notices/{first['id']}",
+        headers=api_headers(other), status=404,
+    )
