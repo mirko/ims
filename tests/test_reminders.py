@@ -314,3 +314,88 @@ def test_notice_edit_and_delete(testapp, client_payload):
         f"/api/payment-notices/{first['id']}",
         headers=api_headers(other), status=404,
     )
+
+
+def test_notice_deletion_order_and_remind_after_rewind(testapp, client_payload, db):
+    """Only the most recent notice may be deleted (later letters freeze
+    the history they reference); same-timestamp peers are all deletable.
+    Deleting rewinds remind_after: to the previous notice's retreat, or -
+    with none left - to the pristine anchor, as if never reminded."""
+    from datetime import datetime, timedelta as td
+
+    from ims.models import PaymentNotice
+
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    pristine = inv["remind_after"]  # = date_due at issue
+
+    first = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "Zahlungserinnerung"},
+        headers=api_headers(token), status=201,
+    ).json
+    second = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "1. Mahnung"},
+        headers=api_headers(token), status=201,
+    ).json
+
+    # the EARLIER notice is protected while a later one exists
+    res = testapp.delete(
+        f"/api/payment-notices/{first['id']}",
+        headers=api_headers(token), status=409,
+    ).json
+    assert "most recent" in res["error"]
+
+    # deleting the latest rewinds to the previous notice's retreat
+    # (its creation day + the snooze interval)
+    testapp.delete(
+        f"/api/payment-notices/{second['id']}",
+        headers=api_headers(token), status=204,
+    )
+    after = testapp.get(f"/api/invoices/{inv['id']}", status=200).json
+    first_day = date.fromisoformat(first["date_created"][:10])
+    assert after["remind_after"] == (first_day + td(days=7)).isoformat()
+
+    # deleting the last one resets to the pristine anchor
+    testapp.delete(
+        f"/api/payment-notices/{first['id']}",
+        headers=api_headers(token), status=204,
+    )
+    after = testapp.get(f"/api/invoices/{inv['id']}", status=200).json
+    assert after["remind_after"] == pristine
+
+    # an explicit mute survives deletions (user decision, not bookkeeping)
+    n = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "Zahlungserinnerung"},
+        headers=api_headers(token), status=201,
+    ).json
+    testapp.patch_json(f"/api/invoices/{inv['id']}", {"remind_after": None},
+                       headers=api_headers(token), status=200)
+    testapp.delete(f"/api/payment-notices/{n['id']}",
+                   headers=api_headers(token), status=204)
+    assert testapp.get(f"/api/invoices/{inv['id']}", status=200).json[
+        "remind_after"] is None
+
+    # same-timestamp peers: both deletable (deliberately not pedantic)
+    a = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "A"},
+        headers=api_headers(token), status=201,
+    ).json
+    b = testapp.post_json(
+        f"/api/invoices/{inv['id']}/notices", {"name": "B"},
+        headers=api_headers(token), status=201,
+    ).json
+
+    def same_stamp(session):
+        stamp = datetime(2026, 7, 1, 12, 0, 0)
+        for nid in (a["id"], b["id"]):
+            session.get(PaymentNotice, nid).date_created = stamp
+
+    db(same_stamp)
+    testapp.delete(f"/api/payment-notices/{a['id']}",
+                   headers=api_headers(token), status=204)
+    testapp.delete(f"/api/payment-notices/{b['id']}",
+                   headers=api_headers(token), status=204)

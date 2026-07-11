@@ -152,6 +152,23 @@ def create_notice(
     return notice
 
 
+def recompute_remind_after(invoice: Invoice) -> None:
+    """Rewind the offer schedule after a notice deletion: back to the
+    latest remaining notice's retreat (its creation + the snooze days),
+    or - with no notices left - to the pristine initialization (due date,
+    else issue + 30; as if no reminder was ever issued). An explicit mute
+    (NULL) is a user decision and stays untouched."""
+    if invoice.remind_after is None:
+        return
+    if invoice.payment_notices:
+        latest = max(n.date_created for n in invoice.payment_notices)
+        invoice.remind_after = latest.date() + timedelta(days=SNOOZE_AFTER_NOTICE_DAYS)
+    else:
+        invoice.remind_after = invoice.date_due or (
+            invoice.date_issued.date() + timedelta(days=30)
+        )
+
+
 def update_notice(
     dbsession, user: User, client: Client, notice: PaymentNotice, *,
     name: str, prose: dict,

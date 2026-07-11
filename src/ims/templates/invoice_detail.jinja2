@@ -138,7 +138,10 @@
                       <button class="btn btn-outline-secondary" @click="viewNotice(n)">View</button>
                       <button class="btn btn-outline-secondary" @click="downloadNotice(n)">Download</button>
                       <button class="btn btn-outline-secondary" @click="editNotice(n)">Edit</button>
-                      <button class="btn btn-outline-danger" :disabled="busy" @click="deleteNotice(n)">Delete</button>
+                      <button class="btn btn-outline-danger"
+                              :disabled="busy || !noticeDeletable(n)"
+                              :title="noticeDeletable(n) ? '' : 'Later reminders reference this one - delete those first.'"
+                              @click="deleteNotice(n)">Delete</button>
                     </div>
                   </li>
                 </template>

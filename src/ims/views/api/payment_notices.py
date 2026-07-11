@@ -95,7 +95,21 @@ def delete_notice(request):
     notice = _owned_notice(request)
     if notice is None:
         return json_error(request, 404, error="unknown notice")
-    request.dbsession.delete(notice)
+    # only the most recent notice may go: later letters reference the
+    # history (::reminder_count::/::reminder_ordinal:: are frozen into
+    # them), so removing a middle one would falsify what they state.
+    # Deliberately not pedantic: same-timestamp peers are all deletable.
+    invoice = notice.invoice
+    if any(n.date_created > notice.date_created for n in invoice.payment_notices):
+        return json_error(
+            request, 409,
+            error="only the most recent reminder can be deleted - later "
+                  "reminders reference the history this one is part of",
+        )
+    # removal from the collection deletes the row (delete-orphan) and
+    # lets the recompute see the post-deletion state
+    invoice.payment_notices.remove(notice)
+    reminders.recompute_remind_after(invoice)
     request.response.status_int = 204
     return request.response
 

@@ -152,3 +152,10 @@ Format: date - decision - why (and revisit trigger where one exists).
   variants (the reminder body is one self-contained sentence now). The
   only schedule that exists is the internal invoices.remind_after -
   when to nag the USER again, never printed.
+- **Notice deletion follows the history**: only the most recent notice
+  may be deleted (later letters freeze ::reminder_count::/::ordinal::
+  of the history they were written into; removing a middle one would
+  falsify them). Same-timestamp peers are all deletable - deliberately
+  not pedantic. Deletion rewinds invoices.remind_after to the previous
+  notice's retreat, or to the pristine anchor when none remain; an
+  explicit mute survives (user decision, not bookkeeping).

@@ -566,6 +566,13 @@ document.addEventListener("alpine:init", () => {
       this.composing = true;
     },
 
+    // only the most recent notice may go (later letters freeze the
+    // history they reference); same-timestamp peers are all deletable
+    noticeDeletable(n) {
+      return !this.inv.payment_notices.some(
+        (x) => x.date_created > n.date_created);
+    },
+
     async deleteNotice(n) {
       if (!confirm('Delete the reminder "' + n.name + '"? If it was already '
           + "sent to the client, keep it - the record documents what went out.")) return;
