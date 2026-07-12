@@ -123,6 +123,10 @@ class Invoice(Base):
     # mixed-type templates ever arrive. Frozen like amount: catalog edits
     # must never change issued documents.
     item_headers: Mapped[dict | None] = mapped_column(JSON)
+    # internal note about this specific invoice: IMS-only, never part of
+    # the render context or any document, no placeholder substitution,
+    # not copied to cancellations or periodic-issued invoices
+    comment: Mapped[str | None] = mapped_column(UnicodeText)
 
     # when THIS DOCUMENT came into being: set at row creation and reset
     # at issue time when a draft is consumed - the issued invoice is a new

@@ -80,6 +80,8 @@ class InvoiceSchema(Schema):
     valediction = fields.String(allow_none=True)
     payment_terms = fields.String(allow_none=True)
     signature = fields.String(allow_none=True)
+    # internal note: stored and shown in the frontend only, never rendered
+    comment = fields.String(allow_none=True)
     items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
     # column captions for the item table; validated/normalized like the
     # preset's headers (same-type identity is content comparison)
@@ -170,4 +172,5 @@ INVOICE_WRITABLE = (
     "valediction",
     "payment_terms",
     "signature",
+    "comment",
 )

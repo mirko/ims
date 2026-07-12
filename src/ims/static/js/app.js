@@ -774,6 +774,7 @@ document.addEventListener("alpine:init", () => {
       valediction: "",
       payment_terms: "",
       signature: "",
+      comment: "",
       vat_perc: "",
       items: [],
       amount: "",
@@ -873,6 +874,7 @@ document.addEventListener("alpine:init", () => {
             valediction: src.valediction || "",
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
+            comment: src.comment || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : (src.amount || ""),
             date_issued: src.date_issued ? isoDay(src.date_issued) : this.inv.date_issued,
@@ -1327,6 +1329,9 @@ document.addEventListener("alpine:init", () => {
         valediction: this.inv.valediction,
         payment_terms: this.inv.payment_terms ?? "",
         signature: this.inv.signature,
+        // internal note; null when empty (no deselect semantics - the
+        // note is either there or not)
+        comment: this.inv.comment || null,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
         item_headers: (() => {
