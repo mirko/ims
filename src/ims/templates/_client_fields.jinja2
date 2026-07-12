@@ -76,7 +76,9 @@
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
   </div>
 
+  {# the rule draws the line between document data and IMS-only #}
   <div class="col-12">
+    <hr class="mt-1 mb-3">
     <label class="form-label">Internal note</label>
     <textarea class="form-control" rows="2" x-model="client.comment"></textarea>
     <small class="form-text">

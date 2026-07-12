@@ -180,8 +180,10 @@
         <div class="field-error" x-text="(errors.strings || []).join(', ')"></div>
 
         {# internal note: not a strings field - catalog metadata, kept
-           apart from everything that can appear on a document #}
+           apart from everything that can appear on a document; the rule
+           draws that line visually #}
         <div class="col-12">
+          <hr class="mt-1 mb-3">
           <label class="form-label" for="preset_comment">Internal note</label>
           <textarea class="form-control" id="preset_comment" rows="2" x-model="editing.comment"></textarea>
           <small class="form-text">

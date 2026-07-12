@@ -183,8 +183,10 @@
 
         {# internal note: catalog metadata (per preset, so bulk authoring
            has no field for it - add one after creation via edit), kept
-           apart from the desc, which PRINTS on invoices #}
+           apart from the desc, which PRINTS on invoices; the rule draws
+           that line visually #}
         <div class="col-12" x-show="editing.id">
+          <hr class="mt-1 mb-3">
           <label class="form-label" for="item_preset_comment">Internal note</label>
           <textarea class="form-control" id="item_preset_comment" rows="2" x-model="editing.comment"></textarea>
           <small class="form-text">
