@@ -27,7 +27,6 @@ def includeme(config):
     config.add_route("periodics", "/periodics")
     config.add_route("clients", "/clients")
     config.add_route("client_new", "/clients/new")
-    config.add_route("client_detail", r"/clients/{id:\d+}")
     config.add_route("client_edit", r"/clients/{id:\d+}/edit")
     config.add_route("settings", "/settings")
 
@@ -36,7 +35,6 @@ def includeme(config):
     config.add_route("api.refdata", "/api/refdata")
     config.add_route("api.clients", "/api/clients")
     config.add_route("api.client", r"/api/clients/{id:\d+}")
-    config.add_route("api.client_summary", r"/api/clients/{id:\d+}/summary")
     config.add_route("api.invoices", "/api/invoices")
     config.add_route("api.invoice_drafts", "/api/invoices/drafts")
     config.add_route("api.invoice_reminders_due", "/api/invoices/reminders-due")

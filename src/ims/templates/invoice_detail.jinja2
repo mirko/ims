@@ -48,7 +48,7 @@
                 <span x-text="inv.client.zip_code + ' ' + inv.client.city"></span><br>
                 <span x-text="inv.client.country ? inv.client.country.name : ''"></span>
               </p>
-              <a class="btn btn-sm btn-outline-secondary" :href="'/clients/' + inv.client_id">View client</a>
+              <a class="btn btn-sm btn-outline-secondary" :href="'/clients/' + inv.client_id + '/edit'">Edit client</a>
             </div>
           </div>
 

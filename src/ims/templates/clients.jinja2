@@ -12,7 +12,9 @@
 
   <div class="list-group record-rows client-rows">
     <template x-for="c in clients" :key="c.id">
-      <a class="list-group-item list-group-item-action" :href="'/clients/' + c.id">
+      {# no detail page (dropped): the row jumps straight into the edit
+         view, like every other entity except invoices #}
+      <a class="list-group-item list-group-item-action" :href="'/clients/' + c.id + '/edit'">
         {# the internal note reads as the entry's description line (same
            idiom as the preset catalogs) #}
         <span class="record-name text-truncate">

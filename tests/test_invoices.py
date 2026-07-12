@@ -240,7 +240,7 @@ def test_invoice_validation(testapp, client_payload):
     assert "template_id" in res["errors"]
 
 
-def test_client_summary_and_stats(testapp, client_payload):
+def test_monthly_stats(testapp, client_payload):
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)
     inv = testapp.post_json(
@@ -256,9 +256,6 @@ def test_client_summary_and_stats(testapp, client_payload):
         headers=api_headers(token),
         status=200,
     )
-
-    summary = testapp.get(f"/api/clients/{client_id}/summary", status=200).json
-    assert summary == {"issued": "150.00", "paid": "100.00", "outstanding": "50.00"}
 
     stats = testapp.get("/api/stats/monthly", status=200).json
     assert sum(stats["issued"]) == 150.0
