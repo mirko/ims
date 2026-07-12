@@ -41,6 +41,9 @@ class ItemPreset(Base):
     # switches the quantities mode on (a default, not a lock - the form
     # checkbox stays the user's)
     quantities: Mapped[bool] = mapped_column(Boolean, default=True)
+    # internal note about this preset: IMS-only, never part of any
+    # document (desc is what prints - this is what the desc is not)
+    comment: Mapped[str | None] = mapped_column(UnicodeText)
 
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

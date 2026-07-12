@@ -1834,7 +1834,8 @@ document.addEventListener("alpine:init", () => {
     startNew() {
       this.errors = {};
       this.enabled = this._blankEnabled();
-      this.editing = { id: null, name: "", language: "", reminder: false, strings: this._blankStrings() };
+      this.editing = { id: null, name: "", language: "", reminder: false,
+                       comment: "", strings: this._blankStrings() };
     },
 
     edit(p) {
@@ -1852,7 +1853,8 @@ document.addEventListener("alpine:init", () => {
       for (const [field, value] of Object.entries(p.strings || {})) {
         if (value === null) this.enabled[field] = false;
       }
-      this.editing = { id: p.id, name: p.name, language: p.language, reminder: !!p.reminder, strings };
+      this.editing = { id: p.id, name: p.name, language: p.language,
+                       reminder: !!p.reminder, comment: p.comment || "", strings };
     },
 
     cancelEdit() {
@@ -1880,7 +1882,8 @@ document.addEventListener("alpine:init", () => {
         }
       }
       const body = { name: this.editing.name, language: this.editing.language,
-                     reminder: this.editing.reminder, strings };
+                     reminder: this.editing.reminder, strings,
+                     comment: (this.editing.comment || "").trim() || null };
       try {
         if (this.editing.id && !asNew) {
           await api("/api/text-presets/" + this.editing.id, { method: "PUT", body });
@@ -1988,6 +1991,7 @@ document.addEventListener("alpine:init", () => {
           { quantity: "", desc: "", amount: "" }, p.headers || {}
         ),
         quantities: !!p.quantities,
+        comment: p.comment || "",
       };
     },
 
@@ -2001,6 +2005,7 @@ document.addEventListener("alpine:init", () => {
         vat_perc: e.vat_perc ? e.vat_perc : null,
         headers: e.headers,
         quantities: e.quantities,
+        comment: (e.comment || "").trim() || null,
       };
     },
 

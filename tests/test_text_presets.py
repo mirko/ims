@@ -148,3 +148,22 @@ def test_preset_explicit_null_deselects_a_field(testapp):
     ).json
     assert created["strings"]["footer"] is None
     assert created["strings"]["salutation"] == ["Hallo,"]
+
+
+def test_text_preset_internal_comment(testapp):
+    """The internal note is catalog metadata - a column, deliberately NOT
+    a strings key (strings holds document text): stored, dumped, and the
+    strings allow-list still rejects it as a prose field."""
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/text-presets",
+        dict(PRESET, comment="fuer Bestandskunden mit Skonto"),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["comment"] == "fuer Bestandskunden mit Skonto"
+
+    # inside strings it stays an unknown prose field
+    bad = dict(PRESET, name="Anders", strings={"comment": "nope"})
+    assert "strings" in testapp.post_json(
+        "/api/text-presets", bad, headers=api_headers(token), status=422
+    ).json["errors"]

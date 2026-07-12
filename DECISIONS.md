@@ -215,3 +215,14 @@ Format: date - decision - why (and revisit trigger where one exists).
   longer prefills the subject - without a subject filled in, the
   catalog default applies (greenfield rule: no field installations).
   No schema migration (the field lives in the strings JSON).
+- **Internal notes for both preset catalogs** (`text_presets.comment`,
+  `item_presets.comment`): the same IMS-only note invoices and clients
+  already carry (invoices.comment / clients.notes). Deliberately a
+  COLUMN, not a strings/headers key - those JSON structures hold
+  document text; the note must live apart from anything that can print.
+  Presentation streamlined as the entry's description: a muted second
+  line under the name in the catalog lists, an "Internal note" textarea
+  at the bottom of both editors. Item presets: no note field in BULK
+  authoring (notes are per-preset; add via edit) - and the bulk list
+  got its own four-column grid (item-preset-rows), fixing the
+  pre-existing 2x2 cell wrap under the two-column client-rows class.

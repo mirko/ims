@@ -76,6 +76,12 @@
   grid-template-columns: 1fr max-content;
 }
 
+/* item presets: name(+note) | desc | language | amount on ONE line
+   (client-rows' two tracks made the four cells wrap 2x2) */
+.item-preset-rows {
+  grid-template-columns: 1fr 1fr max-content max-content;
+}
+
 .periodic-rows {
   grid-template-columns: 1fr 1fr max-content max-content max-content;
 }
