@@ -83,8 +83,8 @@
           {# internal note - IMS-only, deliberately absent from the
              rendered document on the right #}
           <div class="card mb-3" x-show="inv.comment">
+            <div class="card-header">Internal note</div>
             <div class="card-body">
-              <h6 class="card-title">Internal note</h6>
               <p class="card-text" style="white-space: pre-wrap" x-text="inv.comment"></p>
               <small class="form-text">Not part of the document - visible only here.</small>
             </div>
@@ -127,8 +127,8 @@
              reminders remain the audit trail after payment/cancellation #}
           <div class="card mb-3"
                x-show="reminderPossible || (inv.payment_notices && inv.payment_notices.length)">
+            <div class="card-header">Payment reminders</div>
             <div class="card-body">
-              <h6 class="card-title">Payment reminders</h6>
               <div class="alert alert-danger py-2" x-show="reminderDue">
                 Payment is outstanding - consider a reminder
                 (Zahlungserinnerung/Mahnung). A reminder puts the debtor
