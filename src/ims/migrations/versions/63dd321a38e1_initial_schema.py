@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 31a0410925f3
+Revision ID: 63dd321a38e1
 Revises: 
-Create Date: 2026-07-12 01:32:03.411538
+Create Date: 2026-07-12 22:09:52.388906
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '31a0410925f3'
+revision = '63dd321a38e1'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -91,6 +91,7 @@ def upgrade():
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
     sa.Column('headers', sa.JSON(), nullable=False),
     sa.Column('quantities', sa.Boolean(), nullable=False),
+    sa.Column('comment', sa.UnicodeText(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_item_presets_user_id_users')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_item_presets')),
@@ -106,6 +107,7 @@ def upgrade():
     sa.Column('language', sa.Unicode(length=16), nullable=False),
     sa.Column('strings', sa.JSON(), nullable=False),
     sa.Column('reminder', sa.Boolean(), nullable=False),
+    sa.Column('comment', sa.UnicodeText(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_text_presets_user_id_users')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_text_presets')),

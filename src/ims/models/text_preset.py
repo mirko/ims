@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Unicode, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Unicode, UnicodeText, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -34,6 +34,10 @@ class TextPreset(Base):
     # in the overdue dialog; the preset NAME doubles as the escalation
     # label printed on the letter
     reminder: Mapped[bool] = mapped_column(Boolean, default=False)
+    # internal note about this preset: IMS-only (like invoices.comment /
+    # clients.notes), never part of any document - deliberately a column,
+    # not a strings key: strings holds DOCUMENT text
+    comment: Mapped[str | None] = mapped_column(UnicodeText)
     date_created: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     user = relationship("User", back_populates="text_presets")

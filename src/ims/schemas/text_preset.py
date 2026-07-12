@@ -18,6 +18,9 @@ class TextPresetSchema(Schema):
     language = fields.String(required=True)
     strings = fields.Dict(load_default=dict)
     reminder = fields.Boolean(load_default=False)
+    # internal note: catalog-only, never rendered (document text lives in
+    # strings; this deliberately does not)
+    comment = fields.String(allow_none=True)
 
     @validates_schema
     def check_language(self, data, **kwargs):
@@ -49,4 +52,4 @@ class TextPresetSchema(Schema):
                 raise ValidationError(f"{key} must be a string", "strings")
 
 
-TEXT_PRESET_WRITABLE = ("name", "language", "strings", "reminder")
+TEXT_PRESET_WRITABLE = ("name", "language", "strings", "reminder", "comment")

@@ -161,3 +161,21 @@ def test_cancellation_prints_no_item_lines_but_all_vat_rates(testapp, client_pay
     assert vat_label.format(perc="7") in text
     assert "-19,00" in text and "-3,50" in text
     assert "-172,50" in text  # gross total
+
+
+def test_item_preset_internal_comment(testapp):
+    """The internal note is catalog metadata: stored, dumped (the list
+    shows it as the description line), never anywhere near a document."""
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/item-presets",
+        _preset_payload(comment="Satz 2026, mit K. abgestimmt"),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["comment"] == "Satz 2026, mit K. abgestimmt"
+    updated = testapp.put_json(
+        f"/api/item-presets/{created['id']}",
+        _preset_payload(comment=None),
+        headers=api_headers(token), status=200,
+    ).json
+    assert updated["comment"] is None

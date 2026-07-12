@@ -41,6 +41,8 @@ class ItemPresetSchema(Schema):
     # default for the invoice's quantities mode when this preset opens
     # the item table (first item)
     quantities = fields.Boolean(load_default=True)
+    # internal note: catalog-only, never rendered (desc is what prints)
+    comment = fields.String(allow_none=True)
 
     @validates_schema
     def check_language(self, data, **kwargs):
@@ -53,4 +55,4 @@ class ItemPresetSchema(Schema):
         data["headers"] = clean_headers(data.get("headers")) or {}
 
 
-ITEM_PRESET_WRITABLE = ("name", "language", "desc", "amount", "gross", "vat_perc", "headers", "quantities")
+ITEM_PRESET_WRITABLE = ("name", "language", "desc", "amount", "gross", "vat_perc", "headers", "quantities", "comment")
