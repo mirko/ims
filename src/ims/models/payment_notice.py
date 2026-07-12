@@ -12,9 +12,10 @@ class PaymentNotice(Base):
     frozen: only the rendered document and the frame data survive - the
     prose flows from a reminder-flagged text preset (or the catalog
     baseline) through rendering and lives on solely inside `final`. The
-    NAME (taken from the preset, e.g. "Zahlungserinnerung", "1. Mahnung")
-    is the only notion of an escalation level; the law prescribes neither
-    form nor count (paragraph 286 BGB), so IMS does not invent an enum.
+    NAME (prefilled from the preset's SUBJECT string, e.g.
+    "Zahlungserinnerung", "1. Mahnung") is the printed subject and the
+    only notion of an escalation level; the law prescribes neither form
+    nor count (paragraph 286 BGB), so IMS does not invent an enum.
 
     Deliberately absent: any own amounts or interest (the letter chases
     exactly the original invoice's sum - default interest/damages are out

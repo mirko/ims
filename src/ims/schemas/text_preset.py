@@ -2,8 +2,10 @@ from marshmallow import Schema, ValidationError, fields, validate, validates_sch
 
 from .. import refdata
 
-# prose fields a preset may provide; anything else is rejected
-PROSE_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "payment_terms_no_due", "signature")
+# prose fields a preset may provide; anything else is rejected. "subject"
+# is the reminder letter's printed subject/escalation label (reminder
+# presets only in the UI; the preset NAME is just the catalog label)
+PROSE_FIELDS = ("subject", "salutation", "body", "footer", "valediction", "payment_terms", "payment_terms_no_due", "signature")
 # fields carrying entity-gendered variants ([organisation, Mr., Mrs.])
 GENDERED = ("salutation", "body", "valediction")
 

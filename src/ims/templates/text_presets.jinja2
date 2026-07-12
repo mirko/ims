@@ -48,8 +48,9 @@
           </label>
           <small class="form-text">
             Offered when creating a Zahlungserinnerung/Mahnung instead of
-            on invoices; the preset name is printed as the letter's
-            subject and serves as the escalation label.
+            on invoices; the subject below is printed as the letter's
+            subject and serves as the escalation label - the name only
+            labels this preset in the catalog.
           </small>
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
@@ -73,6 +74,19 @@
             ::client_name-full::, ::user_name::, ::user_name-first::,
             ::user_name-full::.
             Empty fields fall back to the built-in defaults.
+          </small>
+        </div>
+
+        {# reminder letters print a subject (their escalation label); no
+           deselect checkbox - a letter without a subject is not a
+           supported outcome, so empty simply falls back to the default #}
+        <div class="col-12" x-show="editing.reminder">
+          <label class="form-label">Subject</label>
+          <input class="form-control" type="text" x-model="editing.strings.subject"
+                 :placeholder="baseline('subject', 0)">
+          <small class="form-text">
+            Printed as the letter's subject; prefills the reminder form
+            (editable there). Empty falls back to the built-in default.
           </small>
         </div>
 

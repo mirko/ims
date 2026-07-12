@@ -204,3 +204,14 @@ Format: date - decision - why (and revisit trigger where one exists).
   page and a presence badge ("note", tooltip = the note) on the list;
   the badge is NOT part of stateBadges - it marks presence, not
   payment state.
+- **Reminder presets: subject split from the catalog name.** The preset
+  NAME had doubled as the letter's printed subject; now `strings.subject`
+  (a plain, ungendered prose field, reminder presets only in the UI)
+  defines the subject and the name only labels the preset in dropdowns.
+  No deselect checkbox for the subject - a letter without one is not a
+  supported outcome, so empty simply falls back to the catalog default
+  (`doc_label.reminder`), same three-state contract minus the null
+  state. BEHAVIOR CHANGE for existing reminder presets: their name no
+  longer prefills the subject - without a subject filled in, the
+  catalog default applies (greenfield rule: no field installations).
+  No schema migration (the field lives in the strings JSON).
