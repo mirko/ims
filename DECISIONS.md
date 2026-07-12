@@ -236,3 +236,7 @@ Format: date - decision - why (and revisit trigger where one exists).
   (clients now too); the invoice list keeps its badge+tooltip because
   its rows already carry state badges and an extra line would fight
   them. Breaking API rename - fine pre-release (greenfield rule).
+- **Internal note for periodics too** (`periodics.comment`): same idiom
+  (column, "Internal note" field below the separator, description line
+  in the list). Editable like the name even while the schedule is
+  frozen - the note is bookkeeping, not schedule.

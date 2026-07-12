@@ -16,7 +16,12 @@
   <div class="list-group record-rows periodic-rows mb-4" x-show="!editing && periodics.length">
     <template x-for="p in periodics" :key="p.id">
       <a class="list-group-item list-group-item-action" href="#" @click.prevent="edit(p)">
-        <span class="record-name text-truncate" x-text="p.name"></span>
+        {# the internal note reads as the entry's description line #}
+        <span class="record-name text-truncate">
+          <span class="d-block text-truncate" x-text="p.name"></span>
+          <small class="d-block text-truncate text-body-secondary"
+                 x-show="p.comment" x-text="p.comment"></small>
+        </span>
         <span class="text-body-secondary text-truncate"
               x-text="p.template.client ? p.template.client.name_full : ''"></span>
         <span class="text-body-secondary text-nowrap"
@@ -92,6 +97,18 @@
             (<span x-text="editing.times_issued"></span> so far) - service
             periods derive from them. To change the schedule, stop this
             periodic and create a new one.
+          </small>
+        </div>
+
+        {# internal note: IMS-only, editable like the name even while the
+           schedule is frozen; the rule draws the document/IMS line #}
+        <div class="col-12">
+          <hr class="mt-1 mb-3">
+          <label class="form-label" for="periodic_comment">Internal note</label>
+          <textarea class="form-control" id="periodic_comment" rows="2" x-model="editing.comment"></textarea>
+          <small class="form-text">
+            Stays in IMS - never printed on any document. Placeholders are
+            not substituted here.
           </small>
         </div>
       </div>

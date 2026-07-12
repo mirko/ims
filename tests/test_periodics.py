@@ -237,3 +237,33 @@ def test_periodic_issue_copies_payment_terms(testapp, client_payload):
     ).json["invoice"]
     assert issued["payment_terms"].startswith("Zahlbar bis ")
     assert "::date_due::" not in issued["payment_terms"]
+
+
+def test_periodic_internal_comment(testapp, client_payload):
+    """periodics.comment: the same IMS-only internal note as everywhere
+    else - and, like the name, editable even while the schedule is
+    frozen (it is bookkeeping, not schedule)."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    draft = _make_draft(testapp, token, client_id)
+    body = {"name": "Wartung", "template_id": draft["id"],
+            "interval": 1, "date_first": "2026-06-01",
+            "comment": "Vertrag laeuft Ende 2026 aus"}
+    created = testapp.post_json(
+        "/api/periodics", body, headers=api_headers(token), status=201
+    ).json
+    assert created["comment"] == "Vertrag laeuft Ende 2026 aus"
+
+    # the schedule freezes after the first issue - the note must not
+    testapp.post_json(
+        f"/api/periodics/{created['id']}/issue", {},
+        headers=api_headers(token), status=200,
+    )
+    updated = testapp.put_json(
+        f"/api/periodics/{created['id']}",
+        dict(body, comment="gekuendigt zum 31.12."),
+        headers=api_headers(token), status=200,
+    ).json
+    assert updated["comment"] == "gekuendigt zum 31.12."
