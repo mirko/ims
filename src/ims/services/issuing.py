@@ -508,7 +508,7 @@ def issue(
     invoice.nr_generator_id = generator.id
     context["invoice"]["number"] = invoice.number
 
-    invoice.code, invoice.final = template.render(context)
+    invoice.intermediate, invoice.final = template.render(context)
 
 
 def make_cancellation(invoice: Invoice) -> Invoice:

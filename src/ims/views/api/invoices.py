@@ -329,7 +329,7 @@ def _reissue_last(request, invoice: Invoice):
     issuing.release_last_seq(request.dbsession, request.identity, invoice)
     invoice.number = None
     invoice.seq_position = None
-    invoice.code = None
+    invoice.intermediate = None
     invoice.final = None
     _apply_payload(invoice, data)
     try:

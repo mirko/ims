@@ -150,8 +150,9 @@ class Invoice(Base):
     # creating a notice bumps it, NULL = muted ("never remind").
     remind_after: Mapped[date | None] = mapped_column(Date)
 
-    # rendered source (e.g. LaTeX) and final document (e.g. PDF)
-    code: Mapped[str | None] = mapped_column(UnicodeText)
+    # intermediate representation the render produced (e.g. LaTeX
+    # source; renamed from gen1's "code") and the final document (PDF)
+    intermediate: Mapped[str | None] = mapped_column(UnicodeText)
     final: Mapped[bytes | None] = mapped_column(LargeBinary)
     draft: Mapped[bool] = mapped_column(Boolean, default=True)
 
