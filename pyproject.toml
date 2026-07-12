@@ -48,6 +48,7 @@ where = ["src"]
 ims = [
     "data/*.json",
     "data/l10n/*.json",
+    "data/starter/*.json",
     "templates/*.jinja2",
     "static/**/*",
     "plugins/invoice_templates/**/*",

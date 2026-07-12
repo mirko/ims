@@ -1,0 +1,54 @@
+{
+  "text_presets": [
+    {
+      "name": "Payment reminder (generic)",
+      "language": "en",
+      "reminder": true,
+      "strings": {
+        "subject": "Payment reminder"
+      },
+      "comment": "Example - generic friendly payment reminder, mostly relying on the built-in defaults. Adapt or delete freely."
+    },
+    {
+      "name": "Dunning notice (generic)",
+      "language": "en",
+      "reminder": true,
+      "strings": {
+        "subject": "Dunning notice",
+        "body": [
+          "as neither the invoice ::invoice_number:: issued on ::invoice_date:: over ::amount_due:: nor the subsequent payment reminder(s) have been answered, payment is hereby formally demanded.\n\nUnless the amount is settled within 5 working days of receipt, further steps will be taken.\n\nPlease understand that no further notices will follow this one."
+        ]
+      },
+      "comment": "Example - generic dunning notice. Adapt or delete freely."
+    }
+  ],
+  "item_presets": [
+    {
+      "name": "100 / hr",
+      "language": "en",
+      "amount": "100.00",
+      "gross": false,
+      "quantities": true,
+      "headers": {"quantity": "hrs", "desc": "Description", "amount": "Total"},
+      "comment": "Example - hourly rate (net). Adapt or delete freely."
+    },
+    {
+      "name": "800 / day",
+      "language": "en",
+      "amount": "800.00",
+      "gross": false,
+      "quantities": true,
+      "headers": {"quantity": "days", "desc": "Description", "amount": "Total"},
+      "comment": "Example - daily rate (net). Adapt or delete freely."
+    },
+    {
+      "name": "Other item",
+      "language": "en",
+      "gross": true,
+      "vat_perc": "19.00",
+      "quantities": true,
+      "headers": {"quantity": "qty", "desc": "Item", "amount": "Price"},
+      "comment": "Example - gross, 19% VAT. Adapt or delete freely."
+    }
+  ]
+}

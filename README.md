@@ -15,7 +15,8 @@ behind the rewrite.
     python3 -m venv .venv
     .venv/bin/pip install -e ".[dev]"
 
-    # create the schema (Alembic) and the first user
+    # create the schema (Alembic) and the first user; the user starts
+    # with example text/item presets (skip with --no-examples)
     .venv/bin/ims-initialize-db development.ini --username admin
 
     .venv/bin/pserve development.ini
