@@ -349,3 +349,57 @@ def test_internal_comment_ui(server, browser, testapp, client_payload):
     )
     assert visible_errors(browser) == []
     assert severe_console(browser) == []
+
+
+def test_reminder_preset_empty_body_prefills_baseline(server, browser, testapp, client_payload):
+    """A reminder preset whose body is checked-but-empty stores NO body
+    key ("falls through to the built-in defaults" - the editor's
+    three-state contract). Selecting it in the detail composer must
+    prefill the catalog reminder wording, not an empty textarea."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    preset = testapp.post_json(
+        "/api/text-presets",
+        {"name": "1. Mahnung", "language": "de", "reminder": True, "strings": {}},
+        headers=api_headers(token), status=201,
+    ).json
+    expected = testapp.get("/api/refdata", status=200).json["prose_defaults"]["reminder_body"]
+    assert expected  # the catalog baseline this test pins the fallback on
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{created['id']}")
+
+    def trigger(d):
+        shown = [b for b in d.find_elements(By.CSS_SELECTOR, "button")
+                 if b.text.startswith("Create reminder") and b.is_displayed()]
+        return shown[0] if shown else False
+
+    # JS click: the button sits below the fold of the headless viewport
+    browser.execute_script(
+        "arguments[0].click()", WebDriverWait(browser, 10).until(trigger)
+    )
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(
+            By.CSS_SELECTOR, 'select[x-model="notice.presetId"]'
+        ).is_displayed()
+    )
+    from selenium.webdriver.support.ui import Select
+    Select(browser.find_element(
+        By.CSS_SELECTOR, 'select[x-model="notice.presetId"]'
+    )).select_by_visible_text(preset["name"])
+    # a textarea's live value is .value, never .text (reads original HTML)
+    WebDriverWait(browser, 10).until(
+        lambda d: d.execute_script(
+            "return document.querySelector('textarea[x-model=\"notice.body\"]').value"
+        ) == expected
+    )
+    assert visible_errors(browser) == []
+    assert severe_console(browser) == []
