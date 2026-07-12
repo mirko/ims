@@ -14,6 +14,11 @@
         <div class="btn-group">
           <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">Download</button>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">Edit as new</a>
+          {# edit-last: same eligibility as Delete (and not a
+             cancellation - its content derives from the original) #}
+          <a class="btn btn-outline-danger" :href="'/invoices/new?edit=' + inv.id"
+             x-show="isLast && !inv.cancels"
+             title="re-issues this invoice under the same number - only possible while it is the last one">Edit</a>
           <button class="btn btn-outline-danger" x-show="!inv.cancels && !inv.cancelled" :disabled="busy" @click="cancel()">Cancel invoice</button>
           <button class="btn btn-outline-danger" x-show="isLast" :disabled="busy" @click="remove()">Delete</button>
         </div>

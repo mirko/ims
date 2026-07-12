@@ -54,6 +54,12 @@ explicit manager, `commit_veto` aborting on any 4xx/5xx):
   position in a closed year could never be reclaimed) and warns loudly
   in the UI (GoBD/§ 14b: for anything that ever reached a recipient, a
   Stornorechnung is the correct instrument).
+- EDITING the last invoice follows the same eligibility and warnings:
+  an atomic release-and-reissue on the same row (position handed back
+  and immediately reclaimed inside one transaction - the number stays,
+  a failure leaves the original untouched). Cancellations are excluded
+  (their content derives from the original). Payment state and notice
+  history survive; an explicit reminder mute does too.
 - `date_created` is stamped at issue: the issued invoice is a new
   document; a consumed draft's creation time is the draft's biography.
 - Previews `peek` the counter without claiming - they never consume a

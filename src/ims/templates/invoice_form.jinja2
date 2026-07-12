@@ -1,9 +1,9 @@
 {% extends "layout.jinja2" %}
 {% block title %}New invoice - IMS{% endblock %}
 {% block content %}
-<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }}, {{ cancels_id or 'null' }})" x-cloak
+<div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }}, {{ cancels_id or 'null' }}, {{ edit_id or 'null' }})" x-cloak
      @client-created="onClientCreated($event.detail)">
-  <h1 class="h3 mb-4" x-text="cancelsId ? 'Cancel invoice' : 'New invoice'">New invoice</h1>
+  <h1 class="h3 mb-4" x-text="cancelsId ? 'Cancel invoice' : (editId ? 'Edit invoice ' + (original ? original.number : '') : 'New invoice')">New invoice</h1>
 
   <div class="alert alert-warning" x-show="cancelsId">
     This creates the cancellation of invoice
@@ -11,6 +11,20 @@
     amounts (negated automatically), items, dates and VAT treatment are
     fixed by the original - only the texts below are yours to add; by
     default the cancellation is issued without any.
+  </div>
+
+  {# edit-last: the same loud honesty as deletion - re-issuing replaces
+     a document that may already be in someone's books #}
+  <div class="alert alert-danger" x-show="editId">
+    You are editing an ALREADY ISSUED invoice. Saving replaces the
+    document and re-issues it under the same number
+    (<strong x-text="original ? original.number : ''"></strong>).
+    If this invoice ever left the building (sent, handed over, booked),
+    changing it violates retention duties (GoBD/&sect; 14b UStG) and the
+    recipient keeps the old version. In most cases a
+    <strong>cancellation (Stornorechnung) plus a new invoice</strong> is
+    the correct way - edit only slips that verifiably never reached
+    anyone. Payment state and any reminder history stay as they are.
   </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
@@ -340,9 +354,11 @@
           <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>
 
           <div class="d-grid gap-2">
-            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId">Preview</button>
+            {# no Preview in edit mode: the preview peeks the NEXT free
+               number, not the number being reclaimed - it would lie #}
+            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId && !editId">Preview</button>
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
-                    x-show="!cancelsId" x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
+                    x-show="!cancelsId && !editId" x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
             {# disabled buttons swallow pointer events (Bootstrap sets
                pointer-events: none), so the explanatory tooltip lives on
                a wrapper span #}
@@ -354,12 +370,14 @@
                     : ''">
               <button type="button" class="btn btn-primary"
                       :disabled="busy || periodicName" @click="save()"
-                      x-text="cancelsId ? 'Issue cancellation' : 'Issue invoice'"></button>
+                      x-text="cancelsId ? 'Issue cancellation'
+                        : (editId ? 'Re-issue invoice' : 'Issue invoice')"></button>
             </span>
             {# deleting the draft under edit; a periodic's template is
                protected - disabled with the explaining tooltip, same
-               wrapper pattern as above #}
-            <span class="d-grid" x-show="draftId" :title="periodicName
+               wrapper pattern as above. NO x-show next to d-grid (the
+               display utility is !important and wins) - bind the class #}
+            <span :class="draftId ? 'd-grid' : 'd-none'" :title="periodicName
                     ? 'This draft is the template of periodic \u201c' + periodicName
                       + '\u201d - stop the periodic first.'
                     : ''">
