@@ -3,9 +3,9 @@
 A notice chases exactly the original invoice's open amount - no default
 interest, no damages (decision 2026-07-11). It never touches the invoice
 numbering or VAT pipelines: legally a Mahnung is form-free (§ 286 BGB)
-and creates default by itself; the NAME (from a reminder-flagged text
-preset) is the only escalation notion. Prose flows through rendering and
-survives only inside the frozen PDF."""
+and creates default by itself; the NAME (prefilled from a reminder
+preset's subject string) is the only escalation notion. Prose flows
+through rendering and survives only inside the frozen PDF."""
 
 from datetime import date, timedelta
 

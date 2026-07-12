@@ -51,10 +51,20 @@ def test_preset_validation(testapp):
         "/api/text-presets", bad_language, headers=api_headers(token), status=422
     ).json["errors"]
 
-    bad_key = dict(PRESET, strings={"subject": "nope"})
+    bad_key = dict(PRESET, strings={"betreff": "nope"})
     assert "strings" in testapp.post_json(
         "/api/text-presets", bad_key, headers=api_headers(token), status=422
     ).json["errors"]
+
+    # subject IS a valid prose field (reminder letters print it) and
+    # round-trips as a plain string
+    with_subject = dict(
+        PRESET, name="Mit Betreff", strings={"subject": "2. Mahnung"}
+    )
+    created = testapp.post_json(
+        "/api/text-presets", with_subject, headers=api_headers(token), status=201
+    ).json
+    assert created["strings"]["subject"] == "2. Mahnung"
 
     # gendered fields must be variant lists, not plain strings
     bad_shape = dict(PRESET, strings={"salutation": "Hallo,"})

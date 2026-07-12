@@ -351,11 +351,12 @@ def test_internal_comment_ui(server, browser, testapp, client_payload):
     assert severe_console(browser) == []
 
 
-def test_reminder_preset_empty_body_prefills_baseline(server, browser, testapp, client_payload):
-    """A reminder preset whose body is checked-but-empty stores NO body
-    key ("falls through to the built-in defaults" - the editor's
-    three-state contract). Selecting it in the detail composer must
-    prefill the catalog reminder wording, not an empty textarea."""
+def test_reminder_preset_prefills_composer(server, browser, testapp, client_payload):
+    """The composer's preset prefill contract: a preset field that is
+    absent falls through to the built-in wording (the editor's
+    three-state contract) - never an empty field; and the printed
+    subject comes from the preset's SUBJECT string, not its catalog
+    name."""
     token = login(testapp)
     client_id = testapp.post_json(
         "/api/clients", client_payload, headers=api_headers(token), status=201
@@ -366,13 +367,19 @@ def test_reminder_preset_empty_body_prefills_baseline(server, browser, testapp, 
         headers=api_headers(token),
         status=201,
     ).json
-    preset = testapp.post_json(
+    bare = testapp.post_json(
         "/api/text-presets",
         {"name": "1. Mahnung", "language": "de", "reminder": True, "strings": {}},
         headers=api_headers(token), status=201,
     ).json
-    expected = testapp.get("/api/refdata", status=200).json["prose_defaults"]["reminder_body"]
-    assert expected  # the catalog baseline this test pins the fallback on
+    subjected = testapp.post_json(
+        "/api/text-presets",
+        {"name": "Letzte Warnung (intern)", "language": "de", "reminder": True,
+         "strings": {"subject": "2. Mahnung - letzte Frist"}},
+        headers=api_headers(token), status=201,
+    ).json
+    defaults = testapp.get("/api/refdata", status=200).json["prose_defaults"]
+    assert defaults["reminder_body"] and defaults["reminder_name"]
 
     browser_login(browser, server)
     browser.get(f"{server}/invoices/{created['id']}")
@@ -391,15 +398,29 @@ def test_reminder_preset_empty_body_prefills_baseline(server, browser, testapp, 
             By.CSS_SELECTOR, 'select[x-model="notice.presetId"]'
         ).is_displayed()
     )
+
+    # live form values: .value, never .text (reads the original HTML)
+    def field(selector):
+        return browser.execute_script(
+            f"return document.querySelector('{selector}').value")
+
     from selenium.webdriver.support.ui import Select
-    Select(browser.find_element(
+    picker = Select(browser.find_element(
         By.CSS_SELECTOR, 'select[x-model="notice.presetId"]'
-    )).select_by_visible_text(preset["name"])
-    # a textarea's live value is .value, never .text (reads original HTML)
+    ))
+
+    # bare preset: body AND subject fall back to the catalog wording -
+    # in particular the subject does NOT fall back to the preset's name
+    picker.select_by_visible_text(bare["name"])
     WebDriverWait(browser, 10).until(
-        lambda d: d.execute_script(
-            "return document.querySelector('textarea[x-model=\"notice.body\"]').value"
-        ) == expected
+        lambda d: field('textarea[x-model="notice.body"]') == defaults["reminder_body"]
+    )
+    assert field('input[x-model="notice.name"]') == defaults["reminder_name"]
+
+    # a defined subject wins
+    picker.select_by_visible_text(subjected["name"])
+    WebDriverWait(browser, 10).until(
+        lambda d: field('input[x-model="notice.name"]') == "2. Mahnung - letzte Frist"
     )
     assert visible_errors(browser) == []
     assert severe_console(browser) == []

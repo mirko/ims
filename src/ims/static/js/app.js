@@ -139,6 +139,13 @@ function reminderPresetBody(preset, entity) {
   return body || "";
 }
 
+/* the letter subject a reminder preset defines (the preset NAME is only
+ * its catalog label); empty/absent falls through to the built-in
+ * default at the call sites */
+function reminderPresetSubject(preset) {
+  return (preset && (preset.strings || {}).subject) || "";
+}
+
 /* Badge derivation - shared by list and detail. Returns ORDERED badges;
  * the first is the primary state. Mutually exclusive: paid/overdue/
  * outstanding; a cancelled invoice shows no collection state (nothing to
@@ -275,8 +282,10 @@ document.addEventListener("alpine:init", () => {
         await api("/api/invoices/" + inv.id + "/notices", {
           method: "POST",
           body: {
-            name: preset ? preset.name
-              : (this.proseDefaults.reminder_name || "Zahlungserinnerung"),
+            // the preset's SUBJECT names the letter; the preset name is
+            // its catalog label only
+            name: reminderPresetSubject(preset)
+              || this.proseDefaults.reminder_name || "Zahlungserinnerung",
             body: reminderPresetBody(preset, entity) || null,
           },
         });
@@ -600,10 +609,11 @@ document.addEventListener("alpine:init", () => {
         this.notice.body = this._defaultNoticeText();
         return;
       }
-      this.notice.name = p.name;
-      // absent/empty preset body falls through to the built-in wording
-      // (the preset editor's documented three-state contract) - the
-      // composer must SHOW what will print, not an empty field
+      // the preset's SUBJECT (not its catalog name) prefills the printed
+      // subject; absent/empty falls through to the built-in wording -
+      // the composer must SHOW what will print, not an empty field
+      this.notice.name = reminderPresetSubject(p)
+        || this.proseDefaults.reminder_name || "Zahlungserinnerung";
       this.notice.body = reminderPresetBody(
         p, this.inv.client ? this.inv.client.entity : 0)
         || this._defaultNoticeText();
@@ -1785,8 +1795,10 @@ document.addEventListener("alpine:init", () => {
       const language = (this.editing.language || "en").replace("-", "_").split("_")[0];
       const catalog = this.proseByLanguage[language] || this.proseByLanguage.en || {};
       // a reminder preset prefills LETTERS: its body falls back to the
-      // reminder wording, not the invoice body
+      // reminder wording, not the invoice body; its subject to the
+      // default reminder name
       if (this.editing.reminder && field === "body") field = "reminder_body";
+      if (this.editing.reminder && field === "subject") field = "reminder_name";
       const value = catalog[field];
       if (Array.isArray(value)) return value[entity] || value[0] || "";
       return value || "";
@@ -1804,8 +1816,11 @@ document.addEventListener("alpine:init", () => {
 
     _blankStrings() {
       // gendered fields are variant lists; the UI writes only [0] for
-      // body/valediction right now, further variants survive round-trips
+      // body/valediction right now, further variants survive round-trips.
+      // subject (reminder presets: the letter's printed subject) has no
+      // deselect checkbox, so it never appears in `enabled`
       return {
+        subject: "",
         salutation: ["", "", ""],
         body: [""],
         valediction: [""],
