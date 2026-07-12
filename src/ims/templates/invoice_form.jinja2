@@ -264,8 +264,10 @@
           <input class="form-control" type="text" x-model="inv.signature" :disabled="!proseEnabled.signature">
         </div>
         {# internal note: no prose checkbox and no preset/prefill chain -
-           it is not document text and never reaches the render pipeline #}
+           it is not document text and never reaches the render pipeline;
+           the rule draws the line between document text and IMS-only #}
         <div class="col-12" x-show="!cancelsId">
+          <hr class="mt-1 mb-3">
           <label class="form-label" for="internal_comment">Internal note</label>
           <textarea class="form-control" id="internal_comment" rows="2" x-model="inv.comment"></textarea>
           <small class="form-text">
