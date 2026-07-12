@@ -305,3 +305,47 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     browser.execute_script("document.querySelector('#modal_prefill .btn-primary').click()")
     WebDriverWait(browser, 5).until(lambda d: not shown())
     assert pt.get_attribute("value") != "Custom terms."
+
+
+def test_internal_comment_ui(server, browser, testapp, client_payload):
+    """The internal note's UI half (the API half lives in test_invoices):
+    form textarea present, detail page shows the note card, list row
+    carries the presence badge with the note as tooltip."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, comment="call before dunning"),
+        headers=api_headers(token),
+        status=201,
+    ).json
+
+    browser_login(browser, server)
+
+    # form: the field exists and is bound
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.ID, "internal_comment")
+    )
+
+    # detail: the note card is visible with the text
+    browser.get(f"{server}/invoices/{created['id']}")
+    WebDriverWait(browser, 10).until(
+        lambda d: any(
+            e.is_displayed() and "call before dunning" in e.text
+            for e in d.find_elements(By.CSS_SELECTOR, ".card-body")
+        )
+    )
+
+    # list: the presence badge, tooltip = the note itself
+    browser.get(server + "/invoices")
+    WebDriverWait(browser, 10).until(
+        lambda d: any(
+            b.is_displayed() and b.get_attribute("title") == "call before dunning"
+            for b in d.find_elements(By.CSS_SELECTOR, ".invoice-row-state .badge")
+        )
+    )
+    assert visible_errors(browser) == []
+    assert severe_console(browser) == []

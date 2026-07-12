@@ -190,3 +190,17 @@ Format: date - decision - why (and revisit trigger where one exists).
   retry is a 500, never corruption) and the per-year rank becomes a
   derived value whose durable record is the printed number. Both
   freedoms were kept; the counter is the cost of keeping both.
+
+## 2026-07-12
+
+- **Internal note per invoice (`invoices.comment`)**: one free-text
+  column, IMS-only. Deliberately OUTSIDE the document pipeline: not in
+  the render context, no placeholder substitution, no preset/prefill
+  chain, not copied to cancellations or periodic-issued invoices
+  (notes are per-document facts; "edit as new" does not copy it
+  either). Editable wherever drafts are editable (the form), frozen
+  with the rest once issued (no PATCH path - revisit if post-issue
+  notes ever become a need). Surfaced as a plain card on the detail
+  page and a presence badge ("note", tooltip = the note) on the list;
+  the badge is NOT part of stateBadges - it marks presence, not
+  payment state.

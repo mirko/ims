@@ -263,6 +263,16 @@
           </label>
           <input class="form-control" type="text" x-model="inv.signature" :disabled="!proseEnabled.signature">
         </div>
+        {# internal note: no prose checkbox and no preset/prefill chain -
+           it is not document text and never reaches the render pipeline #}
+        <div class="col-12" x-show="!cancelsId">
+          <label class="form-label" for="internal_comment">Internal note</label>
+          <textarea class="form-control" id="internal_comment" rows="2" x-model="inv.comment"></textarea>
+          <small class="form-text">
+            Stays in IMS - shown on the invoice page only, never printed
+            on any document. Placeholders are not substituted here.
+          </small>
+        </div>
       </div>
     </div>
 

@@ -472,3 +472,44 @@ def test_issuing_resets_date_created(testapp, client_payload, db):
         headers=api_headers(token), status=200,
     ).json
     assert issued["date_created"].startswith(str(datetime.utcnow().year))
+
+
+def test_internal_comment(testapp, client_payload):
+    """The internal note is frontend-only: stored, listed (for the badge),
+    editable on drafts - but never substituted, never rendered into the
+    document, and never inherited by a cancellation."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    # a bare draft may carry nothing but the note
+    draft = testapp.post_json(
+        "/api/invoices/drafts",
+        {"comment": "internal draft note"},
+        headers=api_headers(token),
+        status=201,
+    ).json
+    assert draft["comment"] == "internal draft note"
+
+    # issued: stored verbatim - placeholders stay raw (not document text)
+    payload = invoice_payload(
+        client_id, comment="internal only: discount agreed ::client_name::"
+    )
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
+    ).json
+    assert created["comment"] == "internal only: discount agreed ::client_name::"
+    document = b64decode(created["final"]).decode("utf-8")
+    assert "internal only" not in document
+
+    # the year listing exposes it (the list badge derives from presence)
+    listing = testapp.get("/api/invoices", status=200).json
+    listed = next(i for i in listing["invoices"] if i["id"] == created["id"])
+    assert listed["comment"] == created["comment"]
+
+    # a cancellation is a new document and does not inherit the note
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel",
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert cancellation["comment"] is None

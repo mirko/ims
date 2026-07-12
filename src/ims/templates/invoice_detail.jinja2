@@ -80,6 +80,16 @@
             <dt>Template</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
           </dl>
 
+          {# internal note - IMS-only, deliberately absent from the
+             rendered document on the right #}
+          <div class="card mb-3" x-show="inv.comment">
+            <div class="card-body">
+              <h6 class="card-title">Internal note</h6>
+              <p class="card-text" style="white-space: pre-wrap" x-text="inv.comment"></p>
+              <small class="form-text">Not part of the document - visible only here.</small>
+            </div>
+          </div>
+
           {# cancellations track a REFUND instead of a payment; nothing can
              be refunded while the original invoice is unpaid - the whole
              box disables then, the tooltip explains #}
