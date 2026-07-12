@@ -284,3 +284,18 @@ Format: date - decision - why (and revisit trigger where one exists).
   gen1 vocabulary and said nothing. Plugin contract unchanged
   (`render(ctx) -> (source, final)`); the column is never dumped
   through the API. Dev DB migrated via RENAME COLUMN (data kept).
+
+## 2026-07-13
+
+- **0.0.1-alpha.** The pre-release era ends: installations exist, user
+  data survives from here on. Revision 42748f980612 ("initial schema")
+  is the FROZEN baseline - never regenerate it; every schema change now
+  ships its own Alembic revision with a data-preserving upgrade path in
+  the same commit (CLAUDE.md/DEVELOPMENT.md updated; the greenfield
+  purge-freely allowance for stored data ends with it). Before
+  tagging, the dev database - evolved by hand-applied ALTERs - was
+  reconciled against the baseline (missing NOT NULLs on
+  item_presets.quantities / text_presets.reminder, missing
+  ix_item_presets_user_id) and verified drift-free via an empty
+  autogenerate. Package version 2.0.0.dev0 -> 0.0.1a0 (the "gen2"
+  numbering was aspirational; the tag says what it is).

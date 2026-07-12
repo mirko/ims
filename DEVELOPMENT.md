@@ -54,9 +54,14 @@ cold and continue with the same priorities.
   proceeds without the doc. Either chain with `&&` across the heredoc,
   or verify the patch applied before committing; if it slipped, amend
   (`git commit --amend`) rather than stacking a fix-up.
-- **Migrations, pre-release**: fold schema changes into the single
-  initial Alembic revision (regenerate against an empty DB). First
-  release flips this to one revision per change.
+- **Migrations (since 0.0.1a)**: every schema change ships its own
+  Alembic revision with a data-preserving upgrade path, committed
+  together with the model change; upgrade an existing database with
+  `alembic -c <ini> upgrade head` (ims-initialize-db does the same).
+  Revision 42748f980612 ("initial schema") is the frozen baseline of
+  0.0.1a - never regenerate it. (Pre-release, schema changes were
+  folded into that single revision; that convention ended with the
+  tag.)
 - **Tests before commit**, and every found bug gets a pinning test.
   Assertions go against *rendered documents* (decoded base64 output)
   where the contract is the document, not just the model.
