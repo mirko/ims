@@ -1527,58 +1527,13 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ------------------------------------------------------ client detail */
-  Alpine.data("clientDetailPage", (clientId) => ({
-    client: null,
-    summary: null,
-    error: null,
-    busy: false,
-    money,
-    fmtDate,
-
-    async init() {
-      try {
-        [this.client, this.summary] = await Promise.all([
-          api("/api/clients/" + clientId),
-          api("/api/clients/" + clientId + "/summary"),
-        ]);
-        this.renderChart();
-      } catch (err) {
-        this.error = parseError(err).message;
-      }
-    },
-
-    renderChart() {
-      const paid = parseFloat(this.summary.paid);
-      const outstanding = parseFloat(this.summary.outstanding);
-      if (paid === 0 && outstanding === 0) return;
-      new Chart(document.getElementById("client_chart"), {
-        type: "doughnut",
-        data: {
-          labels: ["Paid (net)", "Outstanding (net)"],
-          datasets: [
-            { data: [paid, outstanding], backgroundColor: ["#5cb85c", "#f0ad4e"] },
-          ],
-        },
-      });
-    },
-
-    async remove() {
-      if (!confirm("Delete this client?")) return;
-      this.busy = true;
-      try {
-        await api("/api/clients/" + this.client.id, { method: "DELETE" });
-        window.location.href = "/clients";
-      } catch (err) {
-        this.error = parseError(err).message;
-        this.busy = false;
-      }
-    },
-  }));
-
   /* -------------------------------------------------------- client form
    * Used by the client page and embedded in the invoice form ("new client"
-   * without losing the invoice draft). `done` runs after a successful save. */
+   * without losing the invoice draft). `done` runs after a successful save.
+   * There is no client DETAIL page (dropped like the other entities'):
+   * the list jumps straight here, so delete lives here too. */
   Alpine.data("clientForm", (clientId, doneUrl) => ({
+    clientId, // exposed for the template (delete only for existing)
     user: IMSUser(),
     countries: [],
     client: {
@@ -1638,6 +1593,19 @@ document.addEventListener("alpine:init", () => {
         this.errors = parsed.fields;
         this.alert = parsed.message;
       } finally {
+        this.busy = false;
+      }
+    },
+
+    async remove() {
+      if (!confirm("Delete this client?")) return;
+      this.busy = true;
+      try {
+        await api("/api/clients/" + this.clientId, { method: "DELETE" });
+        window.location.href = "/clients";
+      } catch (err) {
+        // e.g. 409: clients with invoices are protected
+        this.alert = parseError(err).message;
         this.busy = false;
       }
     },

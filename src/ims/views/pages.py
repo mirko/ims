@@ -150,13 +150,6 @@ def client_new(request):
     return ctx
 
 
-@view_config(route_name="client_detail", renderer="client_detail.jinja2", permission="view")
-def client_detail(request):
-    ctx = _page_context(request)
-    ctx["client_id"] = int(request.matchdict["id"])
-    return ctx
-
-
 @view_config(route_name="client_edit", renderer="client_form.jinja2", permission="view")
 def client_edit(request):
     ctx = _page_context(request)

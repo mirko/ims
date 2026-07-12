@@ -240,3 +240,14 @@ Format: date - decision - why (and revisit trigger where one exists).
   (column, "Internal note" field below the separator, description line
   in the list). Editable like the name even while the schedule is
   frozen - the note is bookkeeping, not schedule.
+- **Client detail page dropped.** Every entity except invoices edits
+  straight from its list; the client detail view was the odd one out
+  and added nothing the edit view cannot show. The list (and the
+  invoice page's recipient card) now jumps directly to
+  /clients/{id}/edit; Delete moved into the edit form (protected
+  clients still 409). Purged with it (greenfield rule): the
+  /api/clients/{id}/summary endpoint and the per-client doughnut chart
+  - the detail page was their only consumer. Revisit trigger: if a
+  per-client statistics view is ever wanted, resurrect the summary
+  endpoint from git/DECISIONS rather than bolting the chart onto the
+  edit form.
