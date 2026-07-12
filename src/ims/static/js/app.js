@@ -601,8 +601,12 @@ document.addEventListener("alpine:init", () => {
         return;
       }
       this.notice.name = p.name;
+      // absent/empty preset body falls through to the built-in wording
+      // (the preset editor's documented three-state contract) - the
+      // composer must SHOW what will print, not an empty field
       this.notice.body = reminderPresetBody(
-        p, this.inv.client ? this.inv.client.entity : 0);
+        p, this.inv.client ? this.inv.client.entity : 0)
+        || this._defaultNoticeText();
     },
 
     async createNotice() {
