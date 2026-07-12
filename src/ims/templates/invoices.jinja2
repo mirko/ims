@@ -25,9 +25,18 @@
                   :title="d.comment">note</span>
             <span x-text="draftSlug(d)"></span>
           </span>
-          <button type="button" class="btn btn-sm btn-outline-danger"
-                  x-show="!d.periodic_name"
-                  @click.prevent.stop="removeDraft(d)">delete</button>
+          {# disabled, not hidden, when a periodic owns the draft; the
+             tooltip lives on a wrapper (disabled buttons swallow pointer
+             events); a disabled button also fires no click at all, so
+             the row link does not navigate either #}
+          <span :title="d.periodic_name
+                  ? 'This draft is the template of periodic \u201c' + d.periodic_name
+                    + '\u201d - stop the periodic first.'
+                  : ''">
+            <button type="button" class="btn btn-sm btn-outline-danger"
+                    :disabled="!!d.periodic_name"
+                    @click.prevent.stop="removeDraft(d)">delete</button>
+          </span>
         </a>
       </template>
     </div>

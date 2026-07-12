@@ -356,6 +356,18 @@
                       :disabled="busy || periodicName" @click="save()"
                       x-text="cancelsId ? 'Issue cancellation' : 'Issue invoice'"></button>
             </span>
+            {# deleting the draft under edit; a periodic's template is
+               protected - disabled with the explaining tooltip, same
+               wrapper pattern as above #}
+            <span class="d-grid" x-show="draftId" :title="periodicName
+                    ? 'This draft is the template of periodic \u201c' + periodicName
+                      + '\u201d - stop the periodic first.'
+                    : ''">
+              <button type="button" class="btn btn-outline-danger"
+                      :disabled="busy || periodicName" @click="deleteDraft()">
+                Delete draft
+              </button>
+            </span>
           </div>
         </div>
       </div>

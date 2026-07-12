@@ -1383,6 +1383,20 @@ document.addEventListener("alpine:init", () => {
       return p;
     },
 
+    async deleteDraft() {
+      if (!confirm("Delete this draft? Unsaved edits are discarded with it.")) return;
+      this.busy = true;
+      this.alert = null;
+      try {
+        await api("/api/invoices/" + this.draftId, { method: "DELETE" });
+        window.location.href = "/invoices";
+      } catch (err) {
+        // e.g. 409: a periodic claimed the draft meanwhile
+        this.alert = parseError(err).message;
+        this.busy = false;
+      }
+    },
+
     async saveDraft() {
       // the template draft IS the periodic's content: edits apply to
       // every invoice it issues from now on (already-issued ones are
