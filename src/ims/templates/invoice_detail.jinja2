@@ -36,7 +36,11 @@
 
       <div class="row g-4">
         <div class="col-lg-4">
+          {# ONE idiom for the whole column: every section is a card with
+             a .card-header label band and mb-3 - no bare blocks, no
+             headerless boxes #}
           <div class="card mb-3">
+            <div class="card-header">Recipient</div>
             <div class="card-body">
               <h5 class="card-title" x-text="inv.client ? inv.client.name_full : ''"></h5>
               <p class="card-text" x-show="inv.client">
@@ -48,37 +52,43 @@
             </div>
           </div>
 
-          {# label column sizes to content, values take the rest (CSS grid
-             on .invoice-facts); conditional rows use display:contents
-             wrappers (d-contents) so their dt/dd join the SAME grid #}
-          <dl class="invoice-facts">
-            <dt>Issued</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
-            <template x-if="inv.date_due">
-              <div class="d-contents">
-                <dt>Due</dt>
-                <dd x-text="fmtDate(inv.date_due)"></dd>
-              </div>
-            </template>
-            <dt>Service period</dt>
-            {# no forced break: dates contain no break points, so a wrap
-               can only happen at the separator - between the dates #}
-            <dd><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
-            <dt>Net</dt><dd x-text="money(inv.amount)"></dd>
-            <template x-for="line in vatLines">
-              <div class="d-contents">
-                <dt>+ VAT <span x-text="line.perc"></span>%</dt>
-                <dd x-text="money(line.abs)"></dd>
-              </div>
-            </template>
-            <dt>Total</dt><dd class="fw-bold" x-text="money(inv.amount_gross)"></dd>
-            <template x-if="treatmentLabel">
-              <div class="d-contents">
-                <dt>VAT treatment</dt>
-                <dd x-text="treatmentLabel"></dd>
-              </div>
-            </template>
-            <dt>Template</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
-          </dl>
+          <div class="card mb-3">
+            <div class="card-header">Details</div>
+            <div class="card-body">
+              {# label column sizes to content, values take the rest (CSS
+                 grid on .invoice-facts); conditional rows use
+                 display:contents wrappers (d-contents) so their dt/dd
+                 join the SAME grid #}
+              <dl class="invoice-facts mb-0">
+                <dt>Issued</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
+                <template x-if="inv.date_due">
+                  <div class="d-contents">
+                    <dt>Due</dt>
+                    <dd x-text="fmtDate(inv.date_due)"></dd>
+                  </div>
+                </template>
+                <dt>Service period</dt>
+                {# no forced break: dates contain no break points, so a wrap
+                   can only happen at the separator - between the dates #}
+                <dd><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
+                <dt>Net</dt><dd x-text="money(inv.amount)"></dd>
+                <template x-for="line in vatLines">
+                  <div class="d-contents">
+                    <dt>+ VAT <span x-text="line.perc"></span>%</dt>
+                    <dd x-text="money(line.abs)"></dd>
+                  </div>
+                </template>
+                <dt>Total</dt><dd class="fw-bold" x-text="money(inv.amount_gross)"></dd>
+                <template x-if="treatmentLabel">
+                  <div class="d-contents">
+                    <dt>VAT treatment</dt>
+                    <dd x-text="treatmentLabel"></dd>
+                  </div>
+                </template>
+                <dt>Template</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
+              </dl>
+            </div>
+          </div>
 
           {# internal note - IMS-only, deliberately absent from the
              rendered document on the right #}
@@ -93,9 +103,10 @@
           {# cancellations track a REFUND instead of a payment; nothing can
              be refunded while the original invoice is unpaid - the whole
              box disables then, the tooltip explains #}
-          <div class="card" :title="refundBlocked
+          <div class="card mb-3" :title="refundBlocked
                   ? 'The original invoice ' + inv.cancels.number + ' is not marked as paid - there is nothing to refund yet.'
                   : ''">
+            <div class="card-header" x-text="inv.cancels ? 'Refund' : 'Payment'"></div>
             <div class="card-body">
               <template x-if="!inv.date_cleared">
                 <div>
