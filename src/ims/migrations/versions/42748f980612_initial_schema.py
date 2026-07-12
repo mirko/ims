@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: a686150b6ae9
+Revision ID: 42748f980612
 Revises: 
-Create Date: 2026-07-12 22:30:48.583703
+Create Date: 2026-07-12 23:39:55.502511
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'a686150b6ae9'
+revision = '42748f980612'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -142,7 +142,7 @@ def upgrade():
     sa.Column('date_service_end', sa.Date(), nullable=True),
     sa.Column('date_due', sa.Date(), nullable=True),
     sa.Column('remind_after', sa.Date(), nullable=True),
-    sa.Column('code', sa.UnicodeText(), nullable=True),
+    sa.Column('intermediate', sa.UnicodeText(), nullable=True),
     sa.Column('final', sa.LargeBinary(), nullable=True),
     sa.Column('draft', sa.Boolean(), nullable=False),
     sa.Column('cancels_id', sa.Integer(), nullable=True),

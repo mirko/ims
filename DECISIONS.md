@@ -278,3 +278,9 @@ Format: date - decision - why (and revisit trigger where one exists).
   follow-up users should get examples too, serve the same files via
   refdata and offer a "create examples" button on the empty preset
   pages.
+- **`invoices.code` renamed to `invoices.intermediate`**: the column
+  stores the intermediate representation the render step produced
+  (e.g. LaTeX source) before compiling the final document - "code" was
+  gen1 vocabulary and said nothing. Plugin contract unchanged
+  (`render(ctx) -> (source, final)`); the column is never dumped
+  through the API. Dev DB migrated via RENAME COLUMN (data kept).
