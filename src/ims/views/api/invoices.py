@@ -9,7 +9,7 @@ from ...models import Client, Invoice, InvoiceItem, Periodic
 from ...plugins import INVOICE_TEMPLATES, PluginError, is_available
 from ...schemas import InvoiceSchema
 from ...schemas.invoice import INVOICE_WRITABLE
-from ...services import issuing
+from ...services import issuing, reminders
 from . import json_error, naive_utc, validation_error
 
 
@@ -46,8 +46,8 @@ def _owned_client(request, client_id) -> Client | None:
     ).scalar_one_or_none()
 
 
-def _build_invoice(request, data) -> Invoice:
-    invoice = Invoice(user_id=request.identity.id)
+def _apply_payload(invoice: Invoice, data) -> None:
+    """Copy the validated payload onto an invoice row (fresh or reused)."""
     for field in INVOICE_WRITABLE:
         if field in data:
             setattr(invoice, field, data[field])
@@ -63,6 +63,11 @@ def _build_invoice(request, data) -> Invoice:
         )
         for pos, item in enumerate(data.get("items", []), start=1)
     ]
+
+
+def _build_invoice(request, data) -> Invoice:
+    invoice = Invoice(user_id=request.identity.id)
+    _apply_payload(invoice, data)
     return invoice
 
 
@@ -279,15 +284,90 @@ def create_invoice(request):
     return InvoiceSchema().dump(result)
 
 
+def _reissue_last(request, invoice: Invoice):
+    """Edit the LAST invoice: same eligibility as deletion (highest
+    claimed position of the current business year), executed as an
+    atomic release-and-reissue on the SAME row - the position is handed
+    back and immediately reclaimed, so the number stays and no gap can
+    form. Everything runs in one transaction: a failed render or
+    validation leaves the original invoice untouched. Like deletion,
+    this is for slips that never reached anyone - the UI warns that a
+    cancellation plus a new invoice is usually the correct instrument."""
+    if invoice.cancels_id:
+        return json_error(
+            request, 409,
+            error="cancellations cannot be edited - their content derives "
+                  "from the cancelled invoice",
+        )
+    when = invoice.date_issued.date() if invoice.date_issued else None
+    if when is None or request.identity.businessyear_start_for(when) != (
+        request.identity.date_current_businessyear_start
+    ):
+        return json_error(
+            request, 409,
+            error="invoices of previous business years cannot be edited",
+        )
+    last = request.identity.deletable_invoice
+    if last is None or last.id != invoice.id:
+        return json_error(request, 409, error="only the last invoice can be edited")
+    payload = dict(request.json_body)
+    payload.pop("draft", None)  # the routing flag, not a schema field
+    try:
+        data = InvoiceSchema().load(payload)
+    except ValidationError as err:
+        return validation_error(request, err)
+    client = _owned_client(request, data["client_id"])
+    if client is None:
+        return json_error(request, 422, errors={"client_id": ["unknown client"]})
+    template = INVOICE_TEMPLATES.get(data["template_id"])
+    if template is None or not is_available(template, request.identity):
+        return json_error(request, 422, errors={"template_id": ["unknown template"]})
+
+    muted = invoice.remind_after is None
+    # hand the position back FIRST (keyed on the OLD date_issued); the
+    # reissue below reclaims exactly it - rollback restores both together
+    issuing.release_last_seq(request.dbsession, request.identity, invoice)
+    invoice.number = None
+    invoice.seq_position = None
+    invoice.code = None
+    invoice.final = None
+    _apply_payload(invoice, data)
+    try:
+        issuing.issue(
+            request.dbsession,
+            request.identity,
+            client,
+            invoice,
+            with_due_date=data.get("with_due_date"),
+        )
+        # issue() re-initialized the reminder offer as for a fresh
+        # invoice; restore the user's bookkeeping: an explicit mute
+        # survives, an existing notice history rewinds the offer
+        if muted:
+            invoice.remind_after = None
+        elif invoice.payment_notices:
+            reminders.recompute_remind_after(invoice)
+        request.dbsession.flush()
+    except issuing.InvoiceValidationError as exc:
+        return json_error(request, 422, errors=exc.errors)
+    except PluginError as exc:
+        return json_error(request, 409, error=str(exc))
+    except IntegrityError:
+        return json_error(request, 409, error="numbering conflict, please retry")
+    return InvoiceSchema().dump(invoice)
+
+
 @view_config(route_name="api.invoice", renderer="json", request_method="PUT", permission="edit")
-def update_draft(request):
-    """Drafts are fully editable; issued invoices are immutable (except
-    date_cleared via PATCH)."""
+def update_invoice(request):
+    """Drafts are fully editable (partial payloads); an ISSUED invoice is
+    editable only while it is the last one - full payload, full pipeline,
+    number reclaimed (see _reissue_last). Everything else stays immutable
+    except date_cleared/remind_after via PATCH."""
     invoice = _owned_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
     if not invoice.draft:
-        return json_error(request, 409, error="issued invoices are immutable")
+        return _reissue_last(request, invoice)
     result = _apply_draft(request, invoice)
     if isinstance(result, dict):
         return result

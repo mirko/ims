@@ -763,10 +763,11 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ------------------------------------------------------- invoice form */
-  Alpine.data("invoiceFormPage", (fromId, draftId, cancelsId) => ({
+  Alpine.data("invoiceFormPage", (fromId, draftId, cancelsId, editId) => ({
     draftId, // editing an existing draft when set
     cancelsId, // cancellation mode: prose-only, everything else locked
-    original: null, // the invoice being cancelled
+    editId, // edit-last mode: re-issue an ISSUED invoice under its number
+    original: null, // the invoice being cancelled or re-issued
     periodicName: null, // set when the draft is a periodic's template
     user: IMSUser(),
     clients: [],
@@ -876,6 +877,44 @@ document.addEventListener("alpine:init", () => {
         } catch (err) {
           this.alert = parseError(err).message;
         }
+      } else if (this.editId) {
+        // edit-last: load the ISSUED invoice as-is (prose already
+        // substituted at issue - re-substitution is a no-op unless the
+        // user re-introduces placeholders)
+        try {
+          const src = await api("/api/invoices/" + this.editId);
+          this.original = src;
+          Object.assign(this.inv, {
+            client_id: src.client_id,
+            template_id: src.template_id,
+            salutation: src.salutation || "",
+            body: src.body || "",
+            footer: src.footer || "",
+            valediction: src.valediction || "",
+            payment_terms: src.payment_terms || "",
+            signature: src.signature || "",
+            comment: src.comment || "",
+            vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
+            amount: src.items.length ? "" : src.amount,
+            date_issued: isoDay(src.date_issued),
+            date_service_start: isoDay(src.date_service_start),
+            date_service_end: isoDay(src.date_service_end),
+            date_due: src.date_due ? isoDay(src.date_due) : "",
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
+          });
+          this.treatment = src.vat_treatment || "standard";
+          this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
+          this.itemHeaders = Object.assign(
+            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+          );
+          this.dueEnabled = !!src.date_due;
+          this.dueTouched = true; // keep the issued due date as loaded
+          for (const f of Object.keys(this.proseEnabled)) {
+            this.proseEnabled[f] = !!this.inv[f];
+          }
+        } catch (err) {
+          this.alert = parseError(err).message;
+        }
       } else if (this.draftId) {
         try {
           const src = await api("/api/invoices/" + this.draftId);
@@ -938,10 +977,13 @@ document.addEventListener("alpine:init", () => {
         }
       }
       // Zahlungsziel: prefill from the profile defaults, follow the issue
-      // date until the user edits the due date manually
-      this.dueEnabled = this.user.default_due_notice !== false;
-      if (this.dueEnabled) {
-        this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+      // date until the user edits the due date manually. Edit-last keeps
+      // the ISSUED due-date decision as loaded instead.
+      if (!this.editId) {
+        this.dueEnabled = this.user.default_due_notice !== false;
+        if (this.dueEnabled) {
+          this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
+        }
       }
       this.$watch("inv.date_issued", (value) => {
         if (this.dueEnabled && !this.dueTouched && value) {
@@ -1448,6 +1490,21 @@ document.addEventListener("alpine:init", () => {
     },
 
     save() {
+      if (this.editId) {
+        // the deletion warning's sibling: replacing an issued document
+        if (!confirm(
+          "Really RE-ISSUE this invoice under the same number?\n\n" +
+          "The stored document is replaced. If this invoice ever left " +
+          "the building (sent, handed over, booked), changing it " +
+          "violates retention duties (GoBD/§ 14b UStG: issued invoices " +
+          "must stay unchanged and retained) and the recipient keeps " +
+          "the old version under the same number.\n\n" +
+          "In most cases a cancellation (Stornorechnung) plus a new " +
+          "invoice is the correct way to fix an issued invoice - edit " +
+          "only slips that verifiably never reached anyone.\n\n" +
+          "Re-issue anyway?")) return;
+        return this._do_reissue();
+      }
       // cross-border invoices get the advisory dialog (factors IMS does
       // not model; the user confirms they verified the treatment) instead
       // of the plain confirm - the pipeline's hard rules apply either way
@@ -1465,6 +1522,24 @@ document.addEventListener("alpine:init", () => {
       }
       if (!confirm("Issue this invoice? It will get a final invoice number.")) return;
       return this.issueConfirmed();
+    },
+
+    async _do_reissue() {
+      this.busy = true;
+      this.alert = null;
+      this.errors = {};
+      try {
+        const res = await api("/api/invoices/" + this.editId, {
+          method: "PUT", body: this.payload(),
+        });
+        window.location.href = "/invoices/" + res.id;
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
     },
 
     issueConfirmed() {

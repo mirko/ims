@@ -251,3 +251,16 @@ Format: date - decision - why (and revisit trigger where one exists).
   per-client statistics view is ever wanted, resurrect the summary
   endpoint from git/DECISIONS rather than bolting the chart onto the
   edit form.
+- **Edit-last, the deletion rule's sibling.** The invoice holding the
+  highest claimed position of the current business year may be EDITED:
+  PUT on an issued invoice runs an atomic release-and-reissue on the
+  same row (position handed back, full pipeline re-run, same position
+  reclaimed - number kept, no gap possible; rollback on any failure
+  leaves the original intact). Same eligibility as deletion, same loud
+  GoBD/§ 14b warning (banner + confirm): a cancellation plus a new
+  invoice is usually the correct instrument; edit only slips that never
+  reached anyone. Cancellations are not editable (content derives from
+  the original). date_cleared stays PATCH's domain; an explicit
+  reminder mute survives, a notice history rewinds the offer. Preview
+  is hidden in edit mode (it would peek the NEXT number, not the one
+  being reclaimed).

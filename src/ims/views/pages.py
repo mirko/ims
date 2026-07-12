@@ -113,6 +113,8 @@ def invoice_new(request):
     ctx["from_invoice_id"] = request.params.get("from")
     ctx["draft_id"] = request.params.get("draft")
     ctx["cancels_id"] = request.params.get("cancels")
+    # edit-last: re-issue an already issued invoice under its number
+    ctx["edit_id"] = request.params.get("edit")
     return ctx
 
 

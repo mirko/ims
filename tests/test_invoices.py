@@ -336,10 +336,9 @@ def test_draft_lifecycle(testapp, client_payload):
     assert "::client_name::" not in issued["salutation"]
     assert issued["final"]
 
-    # the issued invoice is immutable and in the year view now
-    testapp.put_json(
-        f"/api/invoices/{issued['id']}", payload, headers=api_headers(token), status=409
-    )
+    # the issued invoice left the drafts and lives in the year view; a
+    # PUT now means edit-last, not draft editing (immutability of
+    # non-last invoices: test_edit_last_invoice_reissues_under_same_number)
     assert testapp.get("/api/invoices/drafts", status=200).json == []
     listing = testapp.get("/api/invoices", status=200).json
     assert [i["id"] for i in listing["invoices"]] == [issued["id"]]
@@ -510,3 +509,55 @@ def test_internal_comment(testapp, client_payload):
         status=200,
     ).json
     assert cancellation["comment"] is None
+
+
+def test_edit_last_invoice_reissues_under_same_number(testapp, client_payload):
+    """Edit-last mirrors delete-last: same eligibility (highest claimed
+    position of the current business year), atomic release-and-reissue
+    on the same row - number kept, counter intact, failures leave the
+    original untouched."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    first = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201).json
+    last = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, amount="50.00"),
+        headers=api_headers(token), status=201).json
+
+    # only the invoice holding the top position may be edited
+    testapp.put_json(
+        f"/api/invoices/{first['id']}", invoice_payload(client_id, amount="1.00"),
+        headers=api_headers(token), status=409)
+
+    # a failing edit (rate under a no-VAT treatment) rolls back completely
+    bad = invoice_payload(client_id, amount="75.00",
+                          vat_treatment="reverse_charge")
+    testapp.put_json(
+        f"/api/invoices/{last['id']}", bad, headers=api_headers(token), status=422)
+    untouched = testapp.get(f"/api/invoices/{last['id']}", status=200).json
+    assert untouched["number"] == last["number"]
+    assert untouched["amount"] == "50.00"
+
+    # the real edit: new amount, same number, same row, fresh document
+    edited = testapp.put_json(
+        f"/api/invoices/{last['id']}", invoice_payload(client_id, amount="75.00"),
+        headers=api_headers(token), status=200).json
+    assert edited["id"] == last["id"]
+    assert edited["number"] == last["number"]
+    assert edited["amount"] == "75.00"
+    assert "75,00" in b64decode(edited["final"]).decode("utf-8")
+
+    # the counter never moved: the next invoice continues the sequence
+    third = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id, amount="10.00"),
+        headers=api_headers(token), status=201).json
+    assert third["number"] > edited["number"]
+
+    # cancellations derive from their original and cannot be edited
+    cancellation = testapp.post(
+        f"/api/invoices/{third['id']}/cancel",
+        headers=api_headers(token), status=200).json
+    testapp.put_json(
+        f"/api/invoices/{cancellation['id']}", invoice_payload(client_id),
+        headers=api_headers(token), status=409)
