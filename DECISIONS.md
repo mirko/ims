@@ -264,3 +264,17 @@ Format: date - decision - why (and revisit trigger where one exists).
   reminder mute survives, a notice history rewinds the offer. Preview
   is hidden in edit mode (it would peek the NEXT number, not the one
   being reclaimed).
+- **Example presets seed the first user** (`data/starter/{de,en}.json`,
+  `ims-initialize-db`, opt-out via --no-examples): the shipped starter
+  catalog demonstrates what the built-in defaults cannot - reminder
+  presets with printed subjects, item presets with column captions and
+  quantities - every entry carrying an internal note ("example - adapt
+  or delete freely"). Both languages are seeded (the invoice form
+  filters by invoice language; the locale is unknown at init time).
+  Entries are validated through the SAME marshmallow schemas the API
+  uses, so the files cannot drift from the contract (pinned by test).
+  Content derives from the author's own working presets, translated
+  for the English set. Deliberately first-user-only for now; if
+  follow-up users should get examples too, serve the same files via
+  refdata and offer a "create examples" button on the empty preset
+  pages.

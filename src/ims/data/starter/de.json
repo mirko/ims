@@ -1,0 +1,54 @@
+{
+  "text_presets": [
+    {
+      "name": "Zahlungserinnerung (generisch)",
+      "language": "de",
+      "reminder": true,
+      "strings": {
+        "subject": "Zahlungserinnerung"
+      },
+      "comment": "Beispiel - generische freundliche Zahlungserinnerung, zum größten Teil basierend auf den statischen Standards. Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Mahnung (generisch)",
+      "language": "de",
+      "reminder": true,
+      "strings": {
+        "subject": "Mahnung",
+        "body": [
+          "da weder auf die ursprünglich am ::invoice_date:: gestellte Rechnung ::invoice_number:: über ::amount_due::, noch die darauf folgende(n) Zahlungserinnerung(en) reagiert wurde, wird die Zahlung dieser hiermit angemahnt.\n\nSofern der Rechnungsbetrag nicht innerhalb von 5 Werktagen nach Eingang beglichen wird, werden weitere Schritte eingeleitet.\n\nBitte haben Sie Verständnis dafür, dass dieser Mahnung keine weiteren folgen werden."
+        ]
+      },
+      "comment": "Beispiel - generische Mahnung. Frei anpassbar oder löschbar."
+    }
+  ],
+  "item_presets": [
+    {
+      "name": "100 / Std.",
+      "language": "de",
+      "amount": "100.00",
+      "gross": false,
+      "quantities": true,
+      "headers": {"quantity": "Std.", "desc": "Beschreibung", "amount": "Summe"},
+      "comment": "Beispiel - Stundensatz (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "800 / Tag",
+      "language": "de",
+      "amount": "800.00",
+      "gross": false,
+      "quantities": true,
+      "headers": {"quantity": "Tage", "desc": "Beschreibung", "amount": "Summe"},
+      "comment": "Beispiel - Tagessatz (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Sonstiger Artikel",
+      "language": "de",
+      "gross": true,
+      "vat_perc": "19.00",
+      "quantities": true,
+      "headers": {"quantity": "Anz.", "desc": "Ding / Sache", "amount": "Preis"},
+      "comment": "Beispiel - brutto, 19% USt. Frei anpassbar oder löschbar."
+    }
+  ]
+}
