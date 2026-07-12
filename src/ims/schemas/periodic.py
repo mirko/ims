@@ -18,6 +18,8 @@ class PeriodicSchema(Schema):
     date_first = fields.Date(required=True)
     # False = invoice BEFORE the service period, True = after it
     pre_post = fields.Boolean(load_default=False)
+    # internal note: IMS-only, never rendered (same idiom everywhere)
+    comment = fields.String(allow_none=True)
 
     date_issue = fields.Date(dump_only=True)
     date_last = fields.Date(dump_only=True)
@@ -27,8 +29,8 @@ class PeriodicSchema(Schema):
     template = fields.Nested(InvoiceSchema(exclude=("final",)), dump_only=True)
 
 
-# name is always editable; the schedule (and the template reference)
-# freezes once invoices were issued - service periods derive from the
-# anchor, editing it would silently shift already-billed periods
-PERIODIC_WRITABLE = ("name", "template_id", "interval", "date_first", "pre_post")
+# name and comment are always editable; the schedule (and the template
+# reference) freezes once invoices were issued - service periods derive
+# from the anchor, editing it would silently shift already-billed periods
+PERIODIC_WRITABLE = ("name", "template_id", "interval", "date_first", "pre_post", "comment")
 PERIODIC_FROZEN_AFTER_ISSUE = ("template_id", "interval", "date_first", "pre_post")

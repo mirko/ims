@@ -1,7 +1,7 @@
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, SmallInteger, Unicode
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, SmallInteger, Unicode, UnicodeText
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -24,6 +24,9 @@ class Periodic(Base):
     times_issued: Mapped[int] = mapped_column(Integer, default=0)
     # False = invoice before the service period, True = after it
     pre_post: Mapped[bool] = mapped_column(Boolean, default=False)
+    # internal note: IMS-only, never on documents (one idiom across the
+    # schema - invoices/clients/presets carry the same column)
+    comment: Mapped[str | None] = mapped_column(UnicodeText)
 
     # The template invoice must never be written through this relation.
     template = relationship("Invoice", viewonly=True)

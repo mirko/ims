@@ -1700,7 +1700,7 @@ document.addEventListener("alpine:init", () => {
       this.editing = {
         id: null, name: "", template_id: "", interval: 1,
         date_first: new Date().toISOString().slice(0, 10),
-        pre_post: "false", times_issued: 0,
+        pre_post: "false", times_issued: 0, comment: "",
       };
     },
 
@@ -1710,6 +1710,7 @@ document.addEventListener("alpine:init", () => {
         id: p.id, name: p.name, template_id: p.template.id,
         interval: p.interval, date_first: isoDay(p.date_first),
         pre_post: String(p.pre_post), times_issued: p.times_issued,
+        comment: p.comment || "",
       };
     },
 
@@ -1728,6 +1729,7 @@ document.addEventListener("alpine:init", () => {
         interval: this.editing.interval,
         date_first: this.editing.date_first,
         pre_post: this.editing.pre_post === "true",
+        comment: (this.editing.comment || "").trim() || null,
       };
       try {
         if (this.editing.id) {
