@@ -12,11 +12,13 @@
 - DECISIONS.md is the dated decision log: every design decision or
   reversal gets an entry in the same commit - it must survive even if
   the git history is squashed before release.
-- Pre-release migration convention: no installations exist in the field,
-  so schema changes are folded into the single initial Alembic revision
-  (regenerate via `alembic revision --autogenerate` against an empty
-  database). From the first release on, every change gets its own
-  revision.
+- Migration convention (since 0.0.1a): installations exist and user
+  data must survive. Every schema change ships its OWN Alembic revision
+  with a data-preserving upgrade path, in the same commit. The
+  pre-release fold-into-initial convention is retired; revision
+  42748f980612 ("initial schema") is the frozen 0.0.1a baseline - never
+  regenerate it. The "purge freely, greenfield" allowance for stored
+  data is retired with it.
 - Development history stays in git as meaningful commits during
   development; the history MAY be squashed (partially or fully) before
   release - which is why decisions must live in DECISIONS.md, not only
