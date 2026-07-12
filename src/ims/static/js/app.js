@@ -1593,7 +1593,7 @@ document.addEventListener("alpine:init", () => {
       phone: "",
       email: "",
       vat_id: "",
-      notes: "",
+      comment: "",
     },
     errors: {},
     alert: null,

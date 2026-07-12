@@ -1,15 +1,15 @@
 """initial schema
 
-Revision ID: 63dd321a38e1
+Revision ID: d42b944e7d1d
 Revises: 
-Create Date: 2026-07-12 22:09:52.388906
+Create Date: 2026-07-12 22:17:17.546715
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '63dd321a38e1'
+revision = 'd42b944e7d1d'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -68,7 +68,7 @@ def upgrade():
     sa.Column('mobile', sa.Unicode(length=64), nullable=True),
     sa.Column('email', sa.Unicode(length=64), nullable=True),
     sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
-    sa.Column('notes', sa.UnicodeText(), nullable=True),
+    sa.Column('comment', sa.UnicodeText(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_clients_user_id_users')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_clients'))

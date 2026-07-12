@@ -226,3 +226,13 @@ Format: date - decision - why (and revisit trigger where one exists).
   authoring (notes are per-preset; add via edit) - and the bulk list
   got its own four-column grid (item-preset-rows), fixing the
   pre-existing 2x2 cell wrap under the two-column client-rows class.
+- **One internal-note idiom everywhere** (follow-up): `clients.notes`
+  renamed to `clients.comment` (SQLite `RENAME COLUMN`, data kept) so
+  every note-bearing record - invoices, clients, text presets, item
+  presets - carries the same column name, API field, "Internal note"
+  label, two-row textarea and the identical hint ("Stays in IMS - never
+  printed on any document. Placeholders are not substituted here.").
+  Lists show the note as a muted description line under the name
+  (clients now too); the invoice list keeps its badge+tooltip because
+  its rows already carry state badges and an extra line would fight
+  them. Breaking API rename - fine pre-release (greenfield rule).
