@@ -57,6 +57,10 @@
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
 
+        {# metadata (name, language) ends here - below is what the preset
+           PUTS INTO invoices #}
+        <div class="col-12"><hr class="mt-1 mb-0"></div>
+
         <template x-if="!editing.id">
           <div class="col-12">
             {# the net/gross meaning sits in the grid column of the Amount

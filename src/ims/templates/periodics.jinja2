@@ -40,7 +40,12 @@
           <input class="form-control" type="text" x-model="editing.name" required>
           <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
         </div>
-        <div class="col-md-6">
+
+        {# metadata (the schedule's name) ends here - below is what gets
+           billed and when #}
+        <div class="col-12"><hr class="mt-1 mb-0"></div>
+
+        <div class="col-12">
           <label class="form-label">Template draft</label>
           <div class="input-group">
             <select class="form-select" x-model.number="editing.template_id"
