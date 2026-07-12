@@ -26,7 +26,10 @@ class Client(Base):
     email: Mapped[str | None] = mapped_column(Unicode(64))
     # VAT identification number; required for reverse-charge invoices
     vat_id: Mapped[str | None] = mapped_column(Unicode(32))
-    notes: Mapped[str | None] = mapped_column(UnicodeText)
+    # internal note: IMS-only, never on documents - one idiom across the
+    # schema (invoices/text_presets/item_presets carry the same column;
+    # renamed from gen1's "notes" for exactly that consistency)
+    comment: Mapped[str | None] = mapped_column(UnicodeText)
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow
     )

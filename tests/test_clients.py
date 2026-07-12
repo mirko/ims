@@ -54,3 +54,23 @@ def test_client_validation(testapp):
     assert "name" in res["errors"]
     assert "country_id" in res["errors"]
     assert "street" in res["errors"]
+
+
+def test_client_internal_comment(testapp, client_payload):
+    """clients.comment (renamed from gen1's "notes"): the same IMS-only
+    internal note invoices and presets carry - stored, dumped, never
+    anywhere near a document."""
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/clients",
+        dict(client_payload, comment="zahlt gern zu spaet - vorher anrufen"),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["comment"] == "zahlt gern zu spaet - vorher anrufen"
+
+    # the old field name is gone from the API surface
+    assert "notes" not in created
+    testapp.post_json(
+        "/api/clients", dict(client_payload, name="Other", notes="nope"),
+        headers=api_headers(token), status=422,
+    )

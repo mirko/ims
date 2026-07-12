@@ -13,7 +13,13 @@
   <div class="list-group record-rows client-rows">
     <template x-for="c in clients" :key="c.id">
       <a class="list-group-item list-group-item-action" :href="'/clients/' + c.id">
-        <span class="record-name text-truncate" x-text="c.name_full"></span>
+        {# the internal note reads as the entry's description line (same
+           idiom as the preset catalogs) #}
+        <span class="record-name text-truncate">
+          <span class="d-block text-truncate" x-text="c.name_full"></span>
+          <small class="d-block text-truncate text-body-secondary"
+                 x-show="c.comment" x-text="c.comment"></small>
+        </span>
         <span class="text-body-secondary text-nowrap" x-text="(c.zip_code || '') + ' ' + (c.city || '')"></span>
       </a>
     </template>

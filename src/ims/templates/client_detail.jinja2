@@ -28,7 +28,7 @@
             </dd>
             <dt class="col-4">Phone</dt><dd class="col-8" x-text="client.phone || '-'"></dd>
             <dt class="col-4">E-mail</dt><dd class="col-8" x-text="client.email || '-'"></dd>
-            <dt class="col-4">Notes</dt><dd class="col-8 invoice-text" x-text="client.notes || '-'"></dd>
+            <dt class="col-4">Internal note</dt><dd class="col-8 invoice-text" x-text="client.comment || '-'"></dd>
             <dt class="col-4">Created</dt><dd class="col-8" x-text="fmtDate(client.date_created)"></dd>
           </dl>
           <template x-if="summary">
