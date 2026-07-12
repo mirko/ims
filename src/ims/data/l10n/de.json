@@ -31,7 +31,7 @@
   "prose_default.payment_terms_no_due": "Bitte überweisen Sie den Gesamtbetrag auf die genannte Kontoverbindung.",
   "doc_label.invoice_number": "Rechnungsnummer",
   "doc_label.invoice_number_short": "R-Nr.",
-  "doc_label.reminder": "Mahnung",
+  "doc_label.reminder": "Zahlungserinnerung",
   "doc_label.reminder_re": "zu Rechnung {number} vom {date}",
   "prose_default.reminder_body": "hiermit wird freundlich an die am ::invoice_date:: gestellte Rechnung ::invoice_number:: über ::amount_due:: erinnert, dessen Zahlung bisher nicht festgestellt werden konnte. Es wird um zügigen Ausgleich gebeten."
 }
