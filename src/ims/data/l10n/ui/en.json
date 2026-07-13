@@ -328,6 +328,8 @@
   "vatcheck.letter.B": "does NOT match",
   "vatcheck.letter.C": "not checked",
   "vatcheck.letter.D": "not disclosed",
+  "vatcheck.own_id_missing": "verifying requires your own VAT ID - add it in the settings",
+  "vatcheck.unreachable": "BZSt not reachable - the check runs from your browser and needs internet access",
   "vatcheck.unverified": "mismatch {date}",
   "vatcheck.verified": "verified {date}",
   "xborder.b2b_b2c": "<strong>Business or consumer?</strong> B2B services within the EU usually shift the tax to the recipient (reverse charge, <a href=\"https://www.gesetze-im-internet.de/ustg_1980/__13b.html\" target=\"_blank\" rel=\"noopener\">§ 13b UStG</a>); B2C services often remain taxable at your place - with sector exceptions (e.g. digital services).",

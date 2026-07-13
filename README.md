@@ -56,13 +56,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   (§ 18e UStG) of a foreign EU USt-IdNr against the official register
   - the authority compares name and address, IMS shows and archives
   the verdict (verified / unverified / verification failed), and any
-  edit of the attested data voids it. Never automatic.
-- **Fully offline-capable**: IMS needs no internet access at runtime.
-  No CDN assets, no external fonts, no telemetry; PDF generation runs
-  through a local LaTeX toolchain. It works the same on an air-gapped
-  host. The single exception is the explicitly user-triggered VAT-ID
-  verification above - the only network call IMS can ever make, and
-  only when its button is pressed.
+  edit of the attested data voids it. Never automatic - and the call
+  is made by **your browser**, not by the server.
+- **Fully offline-capable**: the IMS server needs no internet access
+  at runtime - ever. No CDN assets, no external fonts, no telemetry,
+  no API calls leave the machine; PDF generation runs through a local
+  LaTeX toolchain. It works the same on an air-gapped host. Even the
+  user-triggered VAT-ID verification above keeps it that way: that
+  one call originates in the user's browser, which hands the
+  authority's response to IMS for archival.
 - **Self-contained**: SQLite by default, vendored frontend libraries
   verified against registry integrity hashes, reference data (country,
   currency, VAT-rate and unit-code lists) mirrored as replaceable

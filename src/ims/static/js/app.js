@@ -194,6 +194,39 @@ function vatCheckTooltipFor(state) {
     .join(", ");
 }
 
+/* The ONE outbound network call around IMS - and it happens HERE, in
+ * the browser, never on the server (which stays fully offline): on
+ * button press the browser queries the BZSt directly (the API is
+ * CORS-open: Access-Control-Allow-Origin *, verified 2026-07-13) and
+ * hands the raw response to the IMS API, which validates its shape,
+ * derives the verdict and archives it. HTTP error bodies (400/403)
+ * carry an evatr-* status and count as responses; transport failures
+ * throw - an unreachable BZSt is not a verdict. */
+const EVATR_URL = "https://api.evatr.vies.bzst.de/app/v1/abfrage";
+
+async function evatrQuery(userVatId, client) {
+  const payload = {
+    anfragendeUstid: (userVatId || "").replace(/ /g, ""),
+    angefragteUstid: (client.vat_id || "").replace(/ /g, ""),
+    firmenname: client.name_full || "",
+    strasse: ((client.street || "") + " " + (client.house_nr || "")).trim(),
+    plz: client.zip_code || "",
+    ort: client.city || "",
+  };
+  try {
+    const res = await fetch(EVATR_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return await res.json();
+  } catch (err) {
+    const failure = new Error(t("vatcheck.unreachable"));
+    failure.evatr = true; // carries a user-facing message of its own
+    throw failure;
+  }
+}
+
 /* Badge derivation - shared by list and detail. Returns ORDERED badges;
  * the first is the primary state. Mutually exclusive: paid/overdue/
  * outstanding; a cancelled invoice shows no collection state (nothing to
@@ -1544,16 +1577,21 @@ document.addEventListener("alpine:init", () => {
 
     async verifyClientVat() {
       if (!this.client) return;
+      if (!(this.user && this.user.vat_id)) {
+        this.alert = t("vatcheck.own_id_missing");
+        return;
+      }
       this.busy = true;
       this.alert = null;
       try {
+        const response = await evatrQuery(this.user.vat_id, this.client);
         const res = await api("/api/clients/" + this.client.id + "/vat-check", {
-          method: "POST", body: {},
+          method: "POST", body: response,
         });
         const idx = this.clients.findIndex((c) => c.id === res.id);
         if (idx >= 0) this.clients.splice(idx, 1, res);
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.alert = err.evatr ? err.message : parseError(err).message;
       } finally {
         this.busy = false;
       }
@@ -1759,6 +1797,10 @@ document.addEventListener("alpine:init", () => {
     vatCheckTooltip() { return vatCheckTooltipFor(this.vatCheck); },
 
     async verifyVat() {
+      if (!(this.user && this.user.vat_id)) {
+        this.alert = t("vatcheck.own_id_missing");
+        return;
+      }
       // save first: the confirmation attests what is STORED (a save of
       // changed attested fields also resets any stale verification)
       this.busy = true;
@@ -1770,17 +1812,23 @@ document.addEventListener("alpine:init", () => {
       if (!body.email) body.email = null;
       if (!body.buyer_reference) body.buyer_reference = null;
       try {
-        await api("/api/clients/" + this.clientId, { method: "PUT", body });
+        const saved = await api("/api/clients/" + this.clientId,
+                                { method: "PUT", body });
+        const response = await evatrQuery(this.user.vat_id, saved);
         const res = await api("/api/clients/" + this.clientId + "/vat-check", {
-          method: "POST", body: {},
+          method: "POST", body: response,
         });
         this.vatCheck = { status: res.vat_check_status,
                           at: res.vat_check_at,
                           result: res.vat_check_result };
       } catch (err) {
-        const parsed = parseError(err);
-        this.errors = parsed.fields;
-        this.alert = parsed.message;
+        if (err.evatr) {
+          this.alert = err.message;
+        } else {
+          const parsed = parseError(err);
+          this.errors = parsed.fields;
+          this.alert = parsed.message;
+        }
       } finally {
         this.busy = false;
       }

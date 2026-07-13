@@ -98,9 +98,11 @@ def update_client(request):
 
 @view_config(route_name="api.client_vat_check", renderer="json", request_method="POST", permission="edit")
 def vat_check(request):
-    """USER-TRIGGERED BZSt eVatR qualified confirmation - the one
-    outbound call IMS makes, and only on this button. Result and full
-    response are archived on the client (§ 18e documentation)."""
+    """Store the outcome of a USER-TRIGGERED BZSt eVatR qualified
+    confirmation. The BROWSER makes the outbound call (the IMS server
+    stays fully offline) and submits the raw BZSt response as the
+    request body; this endpoint validates its shape, derives the
+    verdict and archives both on the client (§ 18e documentation)."""
     client = _owned_client(request)
     if client is None:
         return json_error(request, 404, error="unknown client")
@@ -124,10 +126,12 @@ def vat_check(request):
             ]},
         )
     try:
-        outcome = vatcheck.check(request.identity, client)
-    except vatcheck.VatCheckError as exc:
-        # transport failure: no verdict, nothing stored
-        return json_error(request, 502, error=str(exc))
+        response = vatcheck.validate_response(request.json_body)
+    except ValueError as exc:
+        # covers unparsable JSON bodies and InvalidResponse alike:
+        # nothing implausible gets archived as documentation
+        return json_error(request, 422, error=f"not an eVatR response: {exc}")
+    outcome = vatcheck.evaluate(response)
     client.vat_check_status = outcome["status"]
     client.vat_check_at = outcome["checked_at"]
     client.vat_check_result = outcome["result"]

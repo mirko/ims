@@ -461,19 +461,32 @@ def test_client_form_saves_without_email(server, browser, testapp):
     assert created["email"] is None
 
 
-def test_vat_check_button_and_badge(server, browser, testapp, monkeypatch):
-    """The eVatR verify button (client editor) saves, runs the check and
-    renders the verdict badge; the invoice form shows the persisted badge
-    for the selected client. The outbound call is stubbed - the suite
-    stays strictly offline."""
-    from ims.services import vatcheck as vatcheck_service
+# the outbound eVatR call originates IN THE BROWSER (the server stays
+# offline); stubbing window.fetch for exactly that URL keeps the suite
+# offline while everything else (the app's own api() calls) passes
+# through untouched
+EVATR_FETCH_STUB = """
+  const canned = arguments[0];
+  const orig = window.fetch;
+  window.fetch = (url, opts) => {
+    if (String(url).startsWith("https://api.evatr")) {
+      window.__evatrPayload = JSON.parse(opts.body);
+      return Promise.resolve(new Response(JSON.stringify(canned)));
+    }
+    return orig(url, opts);
+  };
+"""
 
-    def fake(payload):
-        return 200, {"id": "ev-b1", "anfrageZeitpunkt": "2026-07-13T12:00:00",
-                     "status": "evatr-0000", "ergFirmenname": "A",
-                     "ergStrasse": "B", "ergPlz": "A", "ergOrt": "A"}
 
-    monkeypatch.setattr(vatcheck_service, "evatr_request", fake)
+def test_vat_check_button_and_badge(server, browser, testapp):
+    """The eVatR verify button (client editor) saves, queries the BZSt
+    from the browser, submits the response and renders the verdict
+    badge; the invoice form shows the persisted badge for the selected
+    client. The browser's outbound call is stubbed - the suite stays
+    strictly offline."""
+    canned = {"id": "ev-b1", "anfrageZeitpunkt": "2026-07-13T12:00:00",
+              "status": "evatr-0000", "ergFirmenname": "A",
+              "ergStrasse": "B", "ergPlz": "A", "ergOrt": "A"}
     token = login(testapp)
     client = testapp.post_json("/api/clients", {
         "entity": 0, "name": "Fromage SARL", "street": "Rue", "house_nr": "9",
@@ -483,6 +496,7 @@ def test_vat_check_button_and_badge(server, browser, testapp, monkeypatch):
 
     browser_login(browser, server)
     browser.get(f"{server}/clients/{client['id']}/edit")
+    browser.execute_script(EVATR_FETCH_STUB, canned)
     find_button = (
         "return [...document.querySelectorAll('button')]"
         ".find(b => b.textContent.trim() === arguments[0]) || null")
@@ -499,6 +513,13 @@ def test_vat_check_button_and_badge(server, browser, testapp, monkeypatch):
     title = badge.get_attribute("title")
     assert U("vatcheck.field.street") in title
     assert U("vatcheck.letter.B") in title
+    # the browser built the qualified query from the STORED client data
+    payload = browser.execute_script("return window.__evatrPayload")
+    assert payload["angefragteUstid"] == "FR12345678901"
+    assert payload["anfragendeUstid"]  # alice's own USt-IdNr.
+    assert payload["firmenname"] == "Fromage SARL"
+    assert payload["strasse"] == "Rue 9"
+    assert payload["ort"] == "Paris"
     assert not severe_console(browser)
     assert not visible_errors(browser)
 

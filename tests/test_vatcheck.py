@@ -1,8 +1,8 @@
 """USt-IdNr. verification (BZSt eVatR qualified confirmation, § 18e
-UStG). Strictly offline: the single outbound call is monkeypatched -
-the suite must never talk to the BZSt."""
-
-from ims.services import vatcheck
+UStG). The BROWSER makes the outbound call and submits the raw BZSt
+response; the endpoint under test only validates, evaluates and
+archives - the suite never talks to the BZSt (and neither does the
+server, ever)."""
 
 from .conftest import api_headers, login
 
@@ -13,18 +13,11 @@ CLIENT = {
 }
 
 
-def _mock(monkeypatch, status="evatr-0000", **erg):
-    calls = []
-
-    def fake(payload):
-        calls.append(payload)
-        data = {"id": "ev-123", "anfrageZeitpunkt": "2026-07-13T12:00:00",
-                "status": status}
-        data.update(erg)
-        return 200, data
-
-    monkeypatch.setattr(vatcheck, "evatr_request", fake)
-    return calls
+def _response(status="evatr-0000", **erg):
+    data = {"id": "ev-123", "anfrageZeitpunkt": "2026-07-13T12:00:00",
+            "status": status}
+    data.update(erg)
+    return data
 
 
 def _client(testapp, token, **overrides):
@@ -34,71 +27,69 @@ def _client(testapp, token, **overrides):
     ).json
 
 
-def test_verified_and_archived(testapp, monkeypatch):
+def test_verified_and_archived(testapp):
     token = login(testapp)
     client = _client(testapp, token)
-    calls = _mock(monkeypatch, ergFirmenname="A", ergStrasse="A",
-                  ergPlz="A", ergOrt="A")
     res = testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", {},
+        f"/api/clients/{client['id']}/vat-check",
+        _response(ergFirmenname="A", ergStrasse="A", ergPlz="A", ergOrt="A"),
         headers=api_headers(token), status=200,
     ).json
     assert res["vat_check_status"] == "verified"
     assert res["vat_check_at"]
     assert res["vat_check_result"]["id"] == "ev-123"
-    # the qualified query carried the stored client data + requester id
-    assert calls[0]["angefragteUstid"] == "FR12345678901"
-    assert calls[0]["anfragendeUstid"] == "DE123456789"
-    assert calls[0]["firmenname"] == "Café Liégeois SARL"
-    assert calls[0]["ort"] == "Paris"
 
 
-def test_mismatch_is_unverified(testapp, monkeypatch):
+def test_mismatch_is_unverified(testapp):
     token = login(testapp)
     client = _client(testapp, token)
-    _mock(monkeypatch, ergFirmenname="A", ergStrasse="B", ergPlz="A",
-          ergOrt="A")
     res = testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", {},
+        f"/api/clients/{client['id']}/vat-check",
+        _response(ergFirmenname="A", ergStrasse="B", ergPlz="A", ergOrt="A"),
         headers=api_headers(token), status=200,
     ).json
     assert res["vat_check_status"] == "unverified"
     assert res["vat_check_result"]["ergStrasse"] == "B"
 
 
-def test_invalid_id_is_failed(testapp, monkeypatch):
+def test_invalid_id_is_failed(testapp):
     token = login(testapp)
     client = _client(testapp, token)
-    _mock(monkeypatch, status="evatr-0005")
     res = testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", {},
+        f"/api/clients/{client['id']}/vat-check", _response(status="evatr-0005"),
         headers=api_headers(token), status=200,
     ).json
     assert res["vat_check_status"] == "failed"
 
 
-def test_transport_failure_stores_no_verdict(testapp, monkeypatch):
+def test_implausible_payloads_are_rejected(testapp):
+    """Nothing implausible gets archived as § 18e documentation: the
+    endpoint accepts only flat scalar objects with an evatr-* status
+    and A-D match letters, within a size bound."""
     token = login(testapp)
     client = _client(testapp, token)
-
-    def down(payload):
-        raise vatcheck.VatCheckError("BZSt not reachable: timeout")
-
-    monkeypatch.setattr(vatcheck, "evatr_request", down)
-    testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", {},
-        headers=api_headers(token), status=502,
-    )
+    url = f"/api/clients/{client['id']}/vat-check"
+    headers = api_headers(token)
+    for bad in (
+        [],                                        # not an object
+        {},                                        # no status
+        {"status": "definitely-not-evatr"},        # wrong status shape
+        _response(ergOrt="Z"),                     # letter outside A-D
+        _response(nested={"a": 1}),                # non-scalar value
+        _response(blob="x" * 9000),                # over the size cap
+    ):
+        testapp.post_json(url, bad, headers=headers, status=422)
     fetched = testapp.get(f"/api/clients/{client['id']}", status=200).json
     assert fetched["vat_check_status"] is None
+    assert fetched["vat_check_result"] is None
 
 
-def test_guards(testapp, monkeypatch):
+def test_guards(testapp):
     token = login(testapp)
     # no VAT id on the client
     bare = _client(testapp, token, name="Ohne", vat_id=None)
     res = testapp.post_json(
-        f"/api/clients/{bare['id']}/vat-check", {},
+        f"/api/clients/{bare['id']}/vat-check", _response(),
         headers=api_headers(token), status=422,
     ).json
     assert "vat_id" in res["errors"]
@@ -106,19 +97,18 @@ def test_guards(testapp, monkeypatch):
     de = _client(testapp, token, name="Inland", country_id="DE",
                  vat_id="DE812345678")
     res = testapp.post_json(
-        f"/api/clients/{de['id']}/vat-check", {},
+        f"/api/clients/{de['id']}/vat-check", _response(),
         headers=api_headers(token), status=422,
     ).json
     assert "foreign" in res["errors"]["vat_id"][0]
 
 
-def test_edits_reset_the_verification(testapp, monkeypatch):
+def test_edits_reset_the_verification(testapp):
     token = login(testapp)
     client = _client(testapp, token)
-    _mock(monkeypatch, ergFirmenname="A", ergStrasse="A", ergPlz="A",
-          ergOrt="A")
     testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", {},
+        f"/api/clients/{client['id']}/vat-check",
+        _response(ergFirmenname="A", ergStrasse="A", ergPlz="A", ergOrt="A"),
         headers=api_headers(token), status=200,
     )
     # an unrelated edit keeps the proof
