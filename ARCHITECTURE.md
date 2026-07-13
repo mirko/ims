@@ -255,16 +255,24 @@ database. Backend consumers use it natively; the browser's Intl API is
 the only consumer needing BCP 47, served by exactly one conversion
 (`uiLocale()` in app.js, `_` -> `-`).
 
-## UI language: deliberately English-only
+## UI language: localized wholesale (en, de)
 
-All UI text is English, hardcoded in page templates and app.js - a
-whole-or-nothing decision (localized islands would be worse).
-`users.locale_interface` affects only number/date formatting. **Not to
-be confused with document localization, which IS implemented** (l10n
-catalogs by invoice locale - legal wording on documents cannot be
-English-only; see TEMPLATES.md). If UI translation is ever tackled, do
-it wholesale and budget for the strings in app.js and the page
-templates at once.
+UI strings live in flat catalogs under `data/l10n/ui/{en,de}.json` -
+SEPARATE from the document catalogs (product wording vs document
+wording; the wholesale translation happened 2026-07-13, reversing the
+earlier English-only decision through its own revisit trigger). The
+language part of `users.locale_interface` selects the catalog (the
+full locale still drives number/date formatting); anonymous pages use
+Accept-Language. Delivery: `l10n.ui_catalog(lang)` merges English as
+the base with the language overlay (per-key fallback), the page
+context exposes it as `ui[...]` for Jinja and `bootstrap.i18n` for
+`t(key, vars)` in app.js/Alpine expressions. Adding a language = one
+JSON file. CAVEATS: server-generated API error messages and
+marshmallow validation messages remain English (an error-code redesign
+- revisit trigger); Alpine `x-for` loop variables must never be named
+`t` (they would shadow the lookup helper). Tests assert wording-free
+via `l10n.ui_string(key, lang)`. Document localization is unchanged
+and separate (see TEMPLATES.md).
 
 ## API surface
 

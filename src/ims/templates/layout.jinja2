@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,16 +18,16 @@
     </button>
     <div class="collapse navbar-collapse" id="navmain">
       <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('dashboard') }}">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('dashboard') }}">{{ ui["nav.dashboard"] }}</a></li>
         <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoices') }}">Invoices</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('periodics') }}">Periodics</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('clients') }}">Clients</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('invoices') }}">{{ ui["nav.invoices"] }}</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('periodics') }}">{{ ui["nav.periodics"] }}</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('clients') }}">{{ ui["nav.clients"] }}</a></li>
         {# the presets group: configuration-ish, set off from the records;
            the rule only makes sense in the horizontal (expanded) navbar #}
         <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('text_presets') }}">Text presets</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('item_presets') }}">Item presets</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('text_presets') }}">{{ ui["nav.text_presets"] }}</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ request.route_url('item_presets') }}">{{ ui["nav.item_presets"] }}</a></li>
       </ul>
       <ul class="navbar-nav">
         <li class="nav-item">
@@ -36,7 +36,7 @@
         <li class="nav-item">
           <form method="post" action="{{ request.route_url('logout') }}" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ request.session.get_csrf_token() }}">
-            <button type="submit" class="btn btn-link nav-link">Logout</button>
+            <button type="submit" class="btn btn-link nav-link">{{ ui["nav.logout"] }}</button>
           </form>
         </li>
       </ul>

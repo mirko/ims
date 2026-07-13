@@ -1,5 +1,5 @@
 {% extends "layout.jinja2" %}
-{% block title %}Invoice - IMS{% endblock %}
+{% block title %}{{ ui["invoice.title"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="invoiceDetailPage({{ invoice_id }})" x-cloak>
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
@@ -8,19 +8,19 @@
     <div>
       <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-          <span x-text="inv.cancels ? 'Cancellation' : 'Invoice'"></span>
+          <span x-text="inv.cancels ? t('invoice.cancellation') : t('invoice.title')"></span>
           <span class="font-monospace" x-text="inv.number"></span>
         </h1>
         <div class="btn-group">
-          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">Download</button>
-          <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">Edit as new</a>
+          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">{{ ui["common.download"] }}</button>
+          <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
           {# edit-last: same eligibility as Delete (and not a
              cancellation - its content derives from the original) #}
           <a class="btn btn-outline-danger" :href="'/invoices/new?edit=' + inv.id"
              x-show="isLast && !inv.cancels"
-             title="re-issues this invoice under the same number - only possible while it is the last one">Edit</a>
-          <button class="btn btn-outline-danger" x-show="!inv.cancels && !inv.cancelled" :disabled="busy" @click="cancel()">Cancel invoice</button>
-          <button class="btn btn-outline-danger" x-show="isLast" :disabled="busy" @click="remove()">Delete</button>
+             :title="t('detail.edit_hint')">{{ ui["common.edit"] }}</a>
+          <button class="btn btn-outline-danger" x-show="!inv.cancels && !inv.cancelled" :disabled="busy" @click="cancel()">{{ ui["invoice.cancel_mode"] }}</button>
+          <button class="btn btn-outline-danger" x-show="isLast" :disabled="busy" @click="remove()">{{ ui["common.delete"] }}</button>
         </div>
       </div>
 
@@ -31,11 +31,11 @@
       </div>
 
       <div class="alert alert-warning" x-show="inv.cancelled">
-        This invoice was cancelled by
+        {{ ui["detail.cancelled_by"] }}
         <a :href="'/invoices/' + (inv.cancelled ? inv.cancelled.id : '')" x-text="inv.cancelled ? inv.cancelled.number : ''"></a>.
       </div>
       <div class="alert alert-warning" x-show="inv.cancels">
-        This is a cancellation of invoice
+        {{ ui["detail.cancellation_of"] }}
         <a :href="'/invoices/' + (inv.cancels ? inv.cancels.id : '')" x-text="inv.cancels ? inv.cancels.number : ''"></a>.
       </div>
 
@@ -45,7 +45,7 @@
              a .card-header label band and mb-3 - no bare blocks, no
              headerless boxes #}
           <div class="card mb-3">
-            <div class="card-header">Recipient</div>
+            <div class="card-header">{{ ui["detail.recipient"] }}</div>
             <div class="card-body">
               <h5 class="card-title" x-text="inv.client ? inv.client.name_full : ''"></h5>
               <p class="card-text" x-show="inv.client">
@@ -53,44 +53,44 @@
                 <span x-text="inv.client.zip_code + ' ' + inv.client.city"></span><br>
                 <span x-text="inv.client.country ? inv.client.country.name : ''"></span>
               </p>
-              <a class="btn btn-sm btn-outline-secondary" :href="'/clients/' + inv.client_id + '/edit'">Edit client</a>
+              <a class="btn btn-sm btn-outline-secondary" :href="'/clients/' + inv.client_id + '/edit'">{{ ui["client.edit"] }}</a>
             </div>
           </div>
 
           <div class="card mb-3">
-            <div class="card-header">Details</div>
+            <div class="card-header">{{ ui["detail.details"] }}</div>
             <div class="card-body">
               {# label column sizes to content, values take the rest (CSS
                  grid on .invoice-facts); conditional rows use
                  display:contents wrappers (d-contents) so their dt/dd
                  join the SAME grid #}
               <dl class="invoice-facts mb-0">
-                <dt>Issued</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
+                <dt>{{ ui["detail.issued"] }}</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
                 <template x-if="inv.date_due">
                   <div class="d-contents">
-                    <dt>Due</dt>
+                    <dt>{{ ui["invoice.due"] }}</dt>
                     <dd x-text="fmtDate(inv.date_due)"></dd>
                   </div>
                 </template>
-                <dt>Service period</dt>
+                <dt>{{ ui["detail.service_period"] }}</dt>
                 {# no forced break: dates contain no break points, so a wrap
                    can only happen at the separator - between the dates #}
                 <dd><span x-text="fmtDate(inv.date_service_start)"></span> - <span x-text="fmtDate(inv.date_service_end)"></span></dd>
-                <dt>Net</dt><dd x-text="money(inv.amount)"></dd>
+                <dt>{{ ui["amount.net"] }}</dt><dd x-text="money(inv.amount)"></dd>
                 <template x-for="line in vatLines">
                   <div class="d-contents">
-                    <dt>+ VAT <span x-text="line.perc"></span>%</dt>
+                    <dt>+ {{ ui["amount.vat"] }} <span x-text="line.perc"></span>%</dt>
                     <dd x-text="money(line.abs)"></dd>
                   </div>
                 </template>
-                <dt>Total</dt><dd class="fw-bold" x-text="money(inv.amount_gross)"></dd>
+                <dt>{{ ui["item.total"] }}</dt><dd class="fw-bold" x-text="money(inv.amount_gross)"></dd>
                 <template x-if="treatmentLabel">
                   <div class="d-contents">
-                    <dt>VAT treatment</dt>
+                    <dt>{{ ui["invoice.vat_treatment"] }}</dt>
                     <dd x-text="treatmentLabel"></dd>
                   </div>
                 </template>
-                <dt>Template</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
+                <dt>{{ ui["invoice.template"] }}</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
               </dl>
             </div>
           </div>
@@ -98,10 +98,10 @@
           {# internal note - IMS-only, deliberately absent from the
              rendered document on the right #}
           <div class="card mb-3" x-show="inv.comment">
-            <div class="card-header">Internal note</div>
+            <div class="card-header">{{ ui["common.internal_note"] }}</div>
             <div class="card-body">
               <p class="card-text" style="white-space: pre-wrap" x-text="inv.comment"></p>
-              <small class="form-text">Not part of the document - visible only here.</small>
+              <small class="form-text">{{ ui["detail.note_hint"] }}</small>
             </div>
           </div>
 
@@ -109,19 +109,19 @@
              be refunded while the original invoice is unpaid - the whole
              box disables then, the tooltip explains #}
           <div class="card mb-3" :title="refundBlocked
-                  ? 'The original invoice ' + inv.cancels.number + ' is not marked as paid - there is nothing to refund yet.'
+                  ? t('detail.refund_blocked', {number: inv.cancels.number})
                   : ''">
-            <div class="card-header" x-text="inv.cancels ? 'Refund' : 'Payment'"></div>
+            <div class="card-header" x-text="inv.cancels ? t('detail.refund') : t('detail.payment')"></div>
             <div class="card-body">
               <template x-if="!inv.date_cleared">
                 <div>
                   <label class="form-label" for="clear_date"
-                         x-text="inv.cancels ? 'Mark as refunded on' : 'Mark as paid on'"></label>
+                         x-text="inv.cancels ? t('detail.mark_refunded_on') : t('detail.mark_paid_on')"></label>
                   <div class="input-group">
                     <input class="form-control" type="date" id="clear_date" x-model="clearDate"
                            :min="isoDay(inv.date_issued)" :disabled="refundBlocked">
                     <button class="btn btn-success" :disabled="busy || refundBlocked"
-                            @click="markPaid()" x-text="inv.cancels ? 'Refunded' : 'Paid'"></button>
+                            @click="markPaid()" x-text="inv.cancels ? t('detail.refunded_btn') : t('detail.paid_btn')"></button>
                   </div>
                   <div class="field-error" x-text="(errors.date_cleared || []).join(', ')"></div>
                 </div>
@@ -129,10 +129,10 @@
               <template x-if="inv.date_cleared">
                 <div class="d-flex justify-content-between align-items-center">
                   <span class="text-success">
-                    <span x-text="inv.cancels ? 'Refunded on' : 'Paid on'"></span>
+                    <span x-text="inv.cancels ? t('detail.refunded_on') : t('detail.paid_on')"></span>
                     <span x-text="fmtDate(inv.date_cleared)"></span>
                   </span>
-                  <button class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="unmarkPaid()">Undo</button>
+                  <button class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="unmarkPaid()">{{ ui["detail.undo"] }}</button>
                 </div>
               </template>
             </div>
@@ -143,12 +143,10 @@
              reminders remain the audit trail after payment/cancellation #}
           <div class="card mb-3"
                x-show="reminderPossible || (inv.payment_notices && inv.payment_notices.length)">
-            <div class="card-header">Payment reminders</div>
+            <div class="card-header">{{ ui["reminder.heading"] }}</div>
             <div class="card-body">
               <div class="alert alert-danger py-2" x-show="reminderDue">
-                Payment is outstanding - consider a reminder
-                (Zahlungserinnerung/Mahnung). A reminder puts the debtor
-                in default by itself (§ 286 BGB).
+                {{ ui["reminder.due_hint"] }}
               </div>
               {# name and actions on separate lines: four buttons next to
                  the name do not fit the narrow sidebar column #}
@@ -161,13 +159,13 @@
                       <small class="form-text" x-text="' - ' + fmtDate(n.date_created)"></small>
                     </div>
                     <div class="btn-group btn-group-sm mt-1">
-                      <button class="btn btn-outline-secondary" @click="viewNotice(n)">View</button>
-                      <button class="btn btn-outline-secondary" @click="downloadNotice(n)">Download</button>
-                      <button class="btn btn-outline-secondary" @click="editNotice(n)">Edit</button>
+                      <button class="btn btn-outline-secondary" @click="viewNotice(n)">{{ ui["common.view"] }}</button>
+                      <button class="btn btn-outline-secondary" @click="downloadNotice(n)">{{ ui["common.download"] }}</button>
+                      <button class="btn btn-outline-secondary" @click="editNotice(n)">{{ ui["common.edit"] }}</button>
                       <button class="btn btn-outline-danger"
                               :disabled="busy || !noticeDeletable(n)"
-                              :title="noticeDeletable(n) ? '' : 'Later reminders reference this one - delete those first.'"
-                              @click="deleteNotice(n)">Delete</button>
+                              :title="noticeDeletable(n) ? '' : t('reminder.not_deletable')"
+                              @click="deleteNotice(n)">{{ ui["common.delete"] }}</button>
                     </div>
                   </li>
                 </template>
@@ -176,13 +174,13 @@
                  beats the inline display:none - bind the class instead #}
               <div class="flex-wrap gap-2" :class="reminderPossible ? 'd-flex' : 'd-none'">
                 <button class="btn btn-sm btn-primary" x-show="!composing"
-                        @click="openReminderForm()">Create reminder...</button>
+                        @click="openReminderForm()">{{ ui["reminder.create_ellipsis"] }}</button>
                 <button class="btn btn-sm btn-outline-secondary" x-show="reminderDue"
-                        @click="snoozeReminder(7)">Not now - ask again in 7 days</button>
+                        @click="snoozeReminder(7)">{{ ui["reminder.snooze7"] }}</button>
                 <button class="btn btn-sm btn-outline-secondary" x-show="inv.remind_after !== null"
-                        @click="snoozeReminder(null)">Don't remind me for this invoice</button>
+                        @click="snoozeReminder(null)">{{ ui["reminder.mute"] }}</button>
                 <button class="btn btn-sm btn-outline-secondary" x-show="inv.remind_after === null"
-                        @click="snoozeReminder(0)">Re-enable reminders</button>
+                        @click="snoozeReminder(0)">{{ ui["reminder.unmute"] }}</button>
               </div>
 
               {# inline composer (no popup): the elaborated version of the
@@ -191,47 +189,35 @@
                  prose transient (only the PDF is stored). #}
               <div class="border rounded p-3 mt-3" x-show="composing" x-cloak>
                 <div class="mb-2" x-show="reminderPresets.length">
-                  <label class="form-label">Preset</label>
+                  <label class="form-label">{{ ui["reminder.preset"] }}</label>
                   <select class="form-select form-select-sm" x-model="notice.presetId" @change="applyReminderPreset()">
-                    <option value="">none (built-in wording)</option>
+                    <option value="">{{ ui["reminder.preset_none_short"] }}</option>
                     <template x-for="p in reminderPresets" :key="p.id">
                       <option :value="p.id" x-text="p.name"></option>
                     </template>
                   </select>
                 </div>
                 <div class="mb-2">
-                  <label class="form-label">Name / level</label>
+                  <label class="form-label">{{ ui["reminder.name_level"] }}</label>
                   <input class="form-control form-control-sm" type="text" x-model="notice.name"
-                         placeholder="Zahlungserinnerung / 1. Mahnung">
-                  <small class="form-text">Printed as the letter's subject.</small>
+                         :placeholder="t('reminder.name_placeholder')">
+                  <small class="form-text">{{ ui["reminder.name_hint"] }}</small>
                   <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
                 </div>
                 <div class="mb-2">
-                  <label class="form-label">Text</label>
+                  <label class="form-label">{{ ui["prose.body_short"] }}</label>
                   <textarea class="form-control form-control-sm" rows="4" x-model="notice.body"></textarea>
-                  <small class="form-text">
-                    Placeholders (any text field): ::invoice_number::,
-                    ::invoice_date::, ::amount_due::, ::amount_net::,
-                    ::amount_gross::,
-                    ::date_due::, ::reminder_count:: (notices already
-                    sent for this invoice), ::reminder_ordinal:: (this
-                    one's number), plus the name placeholders
-                    (::client_name::, ::client_name-first/-full::,
-                    ::user_name::, ...).
-                  </small>
+                  <small class="form-text">{{ ui["reminder.placeholders_hint"] }}</small>
                 </div>
                 <div class="alert alert-warning py-1 px-2" x-show="notice.editingId">
-                  <small>Re-authoring "<span x-text="notice.name"></span>": the
-                  previous text cannot be recovered (notices store only the
-                  finished document) - it starts from the defaults/preset.
-                  The letter keeps its original date and history position.</small>
+                  <small>{{ ui["reminder.reauthor_1"] }} "<span x-text="notice.name"></span>": {{ ui["reminder.reauthor_2"] }}</small>
                 </div>
                 <div class="d-flex gap-2">
                   <button class="btn btn-sm btn-primary" :disabled="busy || !notice.name"
                           @click="createNotice()"
-                          x-text="notice.editingId ? 'Save reminder' : 'Create reminder'"></button>
+                          x-text="notice.editingId ? t('reminder.save') : t('reminder.create')"></button>
                   <button class="btn btn-sm btn-outline-secondary" :disabled="busy"
-                          @click="composing = false">Cancel</button>
+                          @click="composing = false">{{ ui["common.cancel"] }}</button>
                 </div>
               </div>
             </div>

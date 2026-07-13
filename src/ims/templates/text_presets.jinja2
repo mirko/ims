@@ -1,17 +1,15 @@
 {% extends "layout.jinja2" %}
-{% block title %}Text presets - IMS{% endblock %}
+{% block title %}{{ ui["nav.text_presets"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="textPresetsPage" x-cloak>
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Text presets</h1>
-    <button class="btn btn-primary" @click="startNew()" x-show="!editing">New preset</button>
+    <h1 class="h3 mb-0">{{ ui["nav.text_presets"] }}</h1>
+    <button class="btn btn-primary" @click="startNew()" x-show="!editing">{{ ui["tpreset.new"] }}</button>
   </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
   <p class="text-body-secondary" x-show="loaded && !presets.length && !editing">
-    No presets yet. A preset is a named set of prose texts (salutation, body,
-    footer, valediction, signature) you can assign while drafting an invoice;
-    without one, the built-in defaults for your invoice language apply.
+    {{ ui["tpreset.empty"] }}
   </p>
 
   <div class="list-group record-rows client-rows mb-4" x-show="!editing">
@@ -32,31 +30,24 @@
     <form @submit.prevent="save()">
       <div class="row g-3 mb-3">
         <div class="col-md-6">
-          <label class="form-label">Name</label>
+          <label class="form-label">{{ ui["common.name"] }}</label>
           <input class="form-control" type="text" x-model="editing.name" required>
           <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Language</label>
+          <label class="form-label">{{ ui["common.language"] }}</label>
           <input class="form-control" type="text" x-model="editing.language"
                  list="preset_languages" placeholder="de / en / de_AT ..." required>
           <datalist id="preset_languages">
             <option value="de"></option>
             <option value="en"></option>
           </datalist>
-          <small class="form-text">
-            The invoice form only offers presets matching the invoice language.
-          </small>
+          <small class="form-text">{{ ui["preset.language_hint"] }}</small>
           <label class="form-label mb-0 mt-2 d-block">
             <input class="form-check-input me-1" type="checkbox" x-model="editing.reminder">
-            Payment-reminder preset
+            {{ ui["tpreset.reminder_flag"] }}
           </label>
-          <small class="form-text">
-            Offered when creating a Zahlungserinnerung/Mahnung instead of
-            on invoices; the subject below is printed as the letter's
-            subject and serves as the escalation label - the name only
-            labels this preset in the catalog.
-          </small>
+          <small class="form-text">{{ ui["tpreset.reminder_hint"] }}</small>
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
 
@@ -67,36 +58,18 @@
         <div class="col-12">
           {# the available set follows the preset kind: reminder presets
              fill LETTERS and know the chased invoice #}
-          <small class="form-text" x-show="!editing.reminder">
-            Placeholders work in every text field below (there is no
-            per-field restriction): ::client_name::, ::client_name-first::,
-            ::client_name-full::, ::user_name::, ::user_name-first::,
-            ::user_name-full::, ::date_due::.
-            Empty fields fall back to the built-in defaults.
-          </small>
-          <small class="form-text" x-show="editing.reminder">
-            Placeholders work in every text field below (there is no
-            per-field restriction): ::invoice_number::, ::invoice_date::,
-            ::amount_due::, ::amount_net::, ::amount_gross::, ::date_due::,
-            ::reminder_count:: (reminders already sent), ::reminder_ordinal::
-            (this one's number), ::client_name::, ::client_name-first::,
-            ::client_name-full::, ::user_name::, ::user_name-first::,
-            ::user_name-full::.
-            Empty fields fall back to the built-in defaults.
-          </small>
+          <small class="form-text" x-show="!editing.reminder">{{ ui["tpreset.placeholders_invoice"] }}</small>
+          <small class="form-text" x-show="editing.reminder">{{ ui["tpreset.placeholders_reminder"] }}</small>
         </div>
 
         {# reminder letters print a subject (their escalation label); no
            deselect checkbox - a letter without a subject is not a
            supported outcome, so empty simply falls back to the default #}
         <div class="col-12" x-show="editing.reminder">
-          <label class="form-label">Subject</label>
+          <label class="form-label">{{ ui["tpreset.subject"] }}</label>
           <input class="form-control" type="text" x-model="editing.strings.subject"
                  :placeholder="baseline('subject', 0)">
-          <small class="form-text">
-            Printed as the letter's subject; prefills the reminder form
-            (editable there). Empty falls back to the built-in default.
-          </small>
+          <small class="form-text">{{ ui["tpreset.subject_hint"] }}</small>
         </div>
 
         {# the data structure genders ALL prose fields ([org, Mr., Mrs.]);
@@ -109,13 +82,13 @@
               <label class="form-label mb-0">
                 <input class="form-check-input me-1" type="checkbox"
                        :checked="enabled.salutation" @change="toggleField('salutation')">
-                Salutation <small class="form-text">(unchecked: invoices using this preset render WITHOUT one)</small>
+                {{ ui["prose.salutation"] }} <small class="form-text">{{ ui["tpreset.salutation_hint"] }}</small>
               </label>
             </div>
             <template x-for="entity in [0, 1, 2]" :key="entity">
               <div class="col-md-4">
                 <label class="form-label">
-                  (<span x-text="['organisation', 'Mr.', 'Mrs.'][entity]"></span>)
+                  (<span x-text="[t('entity.org'), t('entity.mr'), t('entity.mrs')][entity]"></span>)
                 </label>
                 <input class="form-control" type="text" x-model="editing.strings.salutation[entity]"
                        :placeholder="baseline('salutation', entity)" :disabled="!enabled.salutation">
@@ -127,7 +100,7 @@
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.body" @change="toggleField('body')">
-            Body
+            {{ ui["prose.body"] }}
           </label>
           <textarea class="form-control" rows="3" x-model="editing.strings.body[0]" :disabled="!enabled.body"
                     :placeholder="baseline('body', 0)"></textarea>
@@ -138,27 +111,27 @@
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.payment_terms" @change="toggleField('payment_terms')">
-            Payment terms
+            {{ ui["prose.payment_terms"] }}
           </label>
           <input class="form-control" type="text" x-model="editing.strings.payment_terms" :disabled="!enabled.payment_terms"
                  :placeholder="baseline('payment_terms', 0)">
-          <small class="form-text">Typically carries ::date_due:: (usable in any field).</small>
+          <small class="form-text">{{ ui["tpreset.terms_hint"] }}</small>
         </div>
         <div class="col-md-6" x-show="!editing.reminder">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.payment_terms_no_due" @change="toggleField('payment_terms_no_due')">
-            Payment terms (no due date)
+            {{ ui["prose.payment_terms_no_due"] }}
           </label>
           <input class="form-control" type="text" x-model="editing.strings.payment_terms_no_due" :disabled="!enabled.payment_terms_no_due"
                  :placeholder="baseline('payment_terms_no_due', 0)">
-          <small class="form-text">Used when the invoice states no due date.</small>
+          <small class="form-text">{{ ui["tpreset.terms_no_due_hint"] }}</small>
         </div>
         <div class="col-12" x-show="!editing.reminder">
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.footer" @change="toggleField('footer')">
-            Footer
+            {{ ui["prose.footer"] }}
           </label>
           <input class="form-control" type="text" x-model="editing.strings.footer" :disabled="!enabled.footer"
                  :placeholder="baseline('footer', 0)">
@@ -167,7 +140,7 @@
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.valediction" @change="toggleField('valediction')">
-            Valediction
+            {{ ui["prose.valediction"] }}
           </label>
           <input class="form-control" type="text" x-model="editing.strings.valediction[0]" :disabled="!enabled.valediction"
                  :placeholder="baseline('valediction', 0)">
@@ -176,7 +149,7 @@
           <label class="form-label">
             <input class="form-check-input me-1" type="checkbox"
                    :checked="enabled.signature" @change="toggleField('signature')">
-            Signature
+            {{ ui["prose.signature"] }}
           </label>
           <input class="form-control" type="text" x-model="editing.strings.signature" :disabled="!enabled.signature"
                  :placeholder="baseline('signature', 0)">
@@ -188,25 +161,22 @@
            draws that line visually #}
         <div class="col-12">
           <hr class="mt-1 mb-3">
-          <label class="form-label" for="preset_comment">Internal note</label>
+          <label class="form-label" for="preset_comment">{{ ui["common.internal_note"] }}</label>
           <textarea class="form-control" id="preset_comment" rows="2" x-model="editing.comment"></textarea>
-          <small class="form-text">
-            Stays in IMS - never printed on any document. Placeholders
-            are not substituted here.
-          </small>
+          <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
         </div>
       </div>
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"
-                x-text="editing.id ? 'Save preset' : 'Create preset'"></button>
+                x-text="editing.id ? t('preset.save') : t('preset.create')"></button>
         {# a copy of the working state INCLUDING unsaved edits; the name
            must differ (unique per user) - a 422 on the name field guides #}
         <button type="button" class="btn btn-outline-primary" x-show="editing.id"
-                :disabled="busy" @click="save(true)">Save as new</button>
-        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelEdit()">Cancel</button>
+                :disabled="busy" @click="save(true)">{{ ui["preset.save_as_new"] }}</button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelEdit()">{{ ui["common.cancel"] }}</button>
         <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
-                :disabled="busy" @click="remove()">Delete</button>
+                :disabled="busy" @click="remove()">{{ ui["common.delete"] }}</button>
       </div>
     </form>
   </template>

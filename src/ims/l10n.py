@@ -45,6 +45,46 @@ def document_string(key: str, locale, default: str = "") -> str:
     return default
 
 
+@lru_cache(maxsize=None)
+def _ui_catalog_file(language: str) -> dict | None:
+    resource = files("ims.data").joinpath("l10n").joinpath("ui").joinpath(
+        f"{language}.json"
+    )
+    try:
+        return json.loads(resource.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError):
+        return None
+
+
+def ui_languages() -> list[str]:
+    """Languages the INTERFACE is translated into (ui/*.json)."""
+    folder = files("ims.data").joinpath("l10n").joinpath("ui")
+    return sorted(
+        entry.name.removesuffix(".json")
+        for entry in folder.iterdir()
+        if entry.name.endswith(".json")
+    )
+
+
+@lru_cache(maxsize=None)
+def ui_catalog(locale) -> dict:
+    """The complete UI string catalog for `locale`: English as the base,
+    overlaid with the locale's language catalog (missing keys therefore
+    fall back to English per key, like document_string's chain). UI
+    strings are deliberately SEPARATE from the document catalogs - they
+    are product wording, not document wording."""
+    language = str(locale).replace("-", "_").split("_")[0]
+    merged = dict(_ui_catalog_file(DEFAULT_LANGUAGE) or {})
+    if language != DEFAULT_LANGUAGE:
+        merged.update(_ui_catalog_file(language) or {})
+    return merged
+
+
+def ui_string(key: str, locale) -> str:
+    """One UI string (tests use this to stay wording-free)."""
+    return ui_catalog(locale).get(key, key)
+
+
 def prose_defaults(locale) -> dict:
     """The shipped baseline prose defaults for `locale`: the weakest layer
     of the prefill chain (text preset > these). Gendered fields hold

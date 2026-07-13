@@ -1,30 +1,22 @@
 {% extends "layout.jinja2" %}
-{% block title %}New invoice - IMS{% endblock %}
+{% block title %}{{ ui["invoice.new"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }}, {{ cancels_id or 'null' }}, {{ edit_id or 'null' }})" x-cloak
      @client-created="onClientCreated($event.detail)">
-  <h1 class="h3 mb-4" x-text="cancelsId ? 'Cancel invoice' : (editId ? 'Edit invoice ' + (original ? original.number : '') : 'New invoice')">New invoice</h1>
+  <h1 class="h3 mb-4" x-text="cancelsId ? t('invoice.cancel_mode') : (editId ? t('invoice.edit_mode') + ' ' + (original ? original.number : '') : t('invoice.new'))">{{ ui["invoice.new"] }}</h1>
 
   <div class="alert alert-warning" x-show="cancelsId">
-    This creates the cancellation of invoice
-    <strong x-text="original ? original.number : ''"></strong>. Recipient,
-    amounts (negated automatically), items, dates and VAT treatment are
-    fixed by the original - only the texts below are yours to add; by
-    default the cancellation is issued without any.
+    {{ ui["invoice.cancel_banner_1"] }}
+    <strong x-text="original ? original.number : ''"></strong>.
+    {{ ui["invoice.cancel_banner_2"] }}
   </div>
 
   {# edit-last: the same loud honesty as deletion - re-issuing replaces
      a document that may already be in someone's books #}
   <div class="alert alert-danger" x-show="editId">
-    You are editing an ALREADY ISSUED invoice. Saving replaces the
-    document and re-issues it under the same number
+    {{ ui["invoice.edit_banner_1"] }}
     (<strong x-text="original ? original.number : ''"></strong>).
-    If this invoice ever left the building (sent, handed over, booked),
-    changing it violates retention duties (GoBD/&sect; 14b UStG) and the
-    recipient keeps the old version. In most cases a
-    <strong>cancellation (Stornorechnung) plus a new invoice</strong> is
-    the correct way - edit only slips that verifiably never reached
-    anyone. Payment state and any reminder history stay as they are.
+    {{ ui["invoice.edit_banner_2"] | safe }}
   </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
@@ -33,15 +25,15 @@
     <div class="col-lg-8">
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">Client</label>
+          <label class="form-label">{{ ui["invoice.client"] }}</label>
           <div class="input-group">
             <select class="form-select" x-model.number="inv.client_id" :disabled="locked" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id || '')">
-              <option value="">choose...</option>
+              <option value="">{{ ui["common.choose"] }}</option>
               <template x-for="c in clients" :key="c.id">
                 <option :value="c.id" x-text="c.name_full"></option>
               </template>
             </select>
-            <button type="button" class="btn btn-outline-secondary" @click="showNewClient = !showNewClient">New</button>
+            <button type="button" class="btn btn-outline-secondary" @click="showNewClient = !showNewClient">{{ ui["invoice.client_new_btn"] }}</button>
           </div>
           <div class="field-error" x-text="(errors.client_id || []).join(', ')"></div>
           <template x-if="client">
@@ -51,18 +43,14 @@
             </small>
           </template>
           <div class="alert alert-warning mt-2 py-2" x-show="isCrossBorder" x-cloak>
-            <small class="form-text">
-              This client is in another country - cross-border VAT rules
-              may apply. You will be reminded of the details before the
-              invoice is issued.
-            </small>
+            <small class="form-text">{{ ui["invoice.crossborder_note"] }}</small>
           </div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Template</label>
+          <label class="form-label">{{ ui["invoice.template"] }}</label>
           {# only templates declaring support for the chosen VAT treatment #}
           <select class="form-select" x-model="inv.template_id" :disabled="locked" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
-            <option value="">choose...</option>
+            <option value="">{{ ui["common.choose"] }}</option>
             <template x-for="t in templatesForTreatment" :key="t.id">
               <option :value="t.id" x-text="t.name"></option>
             </template>
@@ -70,12 +58,12 @@
           <div class="field-error" x-text="(errors.template_id || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Text preset</label>
+          <label class="form-label">{{ ui["invoice.text_preset"] }}</label>
           {# prose prefill source; "none" falls back to the built-in
              defaults. Only presets matching the invoice language show. #}
           <select class="form-select" x-model.number="presetId"
                   x-effect="textPresets; presetId; $nextTick(() => $el.value = presetId || '')">
-            <option value="">none (built-in defaults)</option>
+            <option value="">{{ ui["invoice.preset_none"] }}</option>
             <template x-for="p in textPresets" :key="p.id">
               <option :value="p.id" x-text="p.name"></option>
             </template>
@@ -85,7 +73,7 @@
         {# inline "new client" (gen1 used a modal; same idea, invoice draft survives) #}
         <div class="col-12" x-show="showNewClient" x-transition>
           <div class="card">
-            <div class="card-header">New client</div>
+            <div class="card-header">{{ ui["client.new"] }}</div>
             <div class="card-body" x-data="clientForm(null, null)">
               {% include "_client_fields.jinja2" %}
             </div>
@@ -93,7 +81,7 @@
         </div>
 
         <div class="col-md-3">
-          <label class="form-label">Date of invoice</label>
+          <label class="form-label">{{ ui["invoice.date"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_issued"
                  :min="minIssueDate" :max="maxIssueDate">
           <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
@@ -101,38 +89,34 @@
         <div class="col-md-3" x-show="!cancelsId">
           {# checkbox lives in the label: unchecked = no due date at all #}
           <label class="form-label" for="due_enabled"
-                 :title="'state a due date (default: + ' + paymentDays + ' days)'">
+                 :title="t('invoice.due_hint', {days: paymentDays})">
             <input class="form-check-input me-1" type="checkbox" id="due_enabled" x-model="dueEnabled">
-            Due date
+            {{ ui["invoice.due"] }}
           </label>
           <input class="form-control" type="date" x-model="inv.date_due"
                  :min="inv.date_issued" :disabled="!dueEnabled" @change="dueTouched = true">
           <div class="field-error" x-text="(errors.date_due || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Service from</label>
+          <label class="form-label">{{ ui["invoice.service_from"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_start || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Service until</label>
+          <label class="form-label">{{ ui["invoice.service_until"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_end" :min="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
         </div>
 
         <div class="col-12">
-          <small class="form-text">
-            Placeholders work in every text field on this form:
-            ::client_name::, ::client_name-first::, ::client_name-full::,
-            ::user_name::, ::user_name-first::, ::user_name-full::, ::date_due::
-          </small>
+          <small class="form-text">{{ ui["invoice.placeholders_hint"] }}</small>
         </div>
 
         <div class="col-12">
           <label class="form-label" for="prose_salutation">
             <input class="form-check-input me-1" type="checkbox" id="prose_salutation"
                    :checked="proseEnabled.salutation" @change="toggleProse('salutation')">
-            Salutation
+            {{ ui["prose.salutation"] }}
           </label>
           <input class="form-control" type="text" x-model="inv.salutation" :disabled="!proseEnabled.salutation">
         </div>
@@ -140,35 +124,35 @@
           <label class="form-label" for="prose_body">
             <input class="form-check-input me-1" type="checkbox" id="prose_body"
                    :checked="proseEnabled.body" @change="toggleProse('body')">
-            Text
+            {{ ui["prose.body_short"] }}
           </label>
           <textarea class="form-control" rows="4" x-model="inv.body" :disabled="!proseEnabled.body"></textarea>
         </div>
 
         <div class="col-12">
           <div class="d-flex align-items-center gap-3">
-            <label class="form-label mb-0">Items</label>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">+ add item</button>
+            <label class="form-label mb-0">{{ ui["invoice.items"] }}</label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">{{ ui["invoice.add_item"] }}</button>
             {# picker, not a value holder: inserts the chosen preset's item
                and resets itself. Presets of a DIFFERENT item type (the
                same-type rule) stay visible but disabled - silently
                disappearing entries confuse more than greyed-out ones #}
             <select class="form-select form-select-sm w-auto" x-show="!locked && itemPresets.length"
                     @change="addItemFromPreset($event)">
-              <option value="">+ add from preset...</option>
+              <option value="">{{ ui["invoice.add_from_preset"] }}</option>
               <template x-for="p in itemPresets" :key="p.id">
                 <option :value="p.id" :disabled="!presetMatchesType(p)"
-                        x-text="p.name + (p.amount ? ' (' + money(p.amount) + (p.gross ? ' gross)' : ' net)') : '')
-                          + (presetMatchesType(p) ? '' : ' - other item type')"></option>
+                        x-text="p.name + (p.amount ? ' (' + money(p.amount) + ' ' + (p.gross ? t('amount.gross_lc') : t('amount.net_lc')) + ')' : '')
+                          + (presetMatchesType(p) ? '' : ' - ' + t('invoice.other_item_type'))"></option>
               </template>
             </select>
             <label class="form-label mb-0" x-show="inv.items.length"
-                   title="amounts become unit prices; each line sums up as quantity times amount">
+                   :title="t('invoice.quantities_hint')">
               <input class="form-check-input me-1" type="checkbox"
                      :checked="quantitiesEnabled" @change="toggleQuantities()" :disabled="locked">
-              Quantities
+              {{ ui["invoice.quantities"] }}
             </label>
-            <span class="form-text mt-0" x-show="!inv.items.length">none - the amount is entered as one sum</span>
+            <span class="form-text mt-0" x-show="!inv.items.length">{{ ui["invoice.no_items"] }}</span>
           </div>
           <template x-if="inv.items.length">
             <table class="table align-middle mt-2">
@@ -179,23 +163,23 @@
                 <tr>
                   <th>#</th>
                   <th x-show="quantitiesEnabled">
-                    <input class="form-control form-control-sm" type="text" placeholder="Qty"
+                    <input class="form-control form-control-sm" type="text" :placeholder="t('ipreset.caption_qty_short')"
                            x-model="itemHeaders.quantity" :disabled="locked">
                   </th>
                   {# UN/ECE Rec 20 unit (e-invoice BT-130); not printed
                      on paper documents unless a template opts in #}
-                  <th x-show="quantitiesEnabled" title="unit of measure (e-invoices)">Unit</th>
+                  <th x-show="quantitiesEnabled" :title="t('item.unit_hint')">{{ ui["item.unit"] }}</th>
                   <th>
-                    <input class="form-control form-control-sm" type="text" placeholder="Description"
+                    <input class="form-control form-control-sm" type="text" :placeholder="t('item.desc')"
                            x-model="itemHeaders.desc" :disabled="locked">
                   </th>
                   <th class="text-end">
                     <input class="form-control form-control-sm text-end" type="text"
-                           :placeholder="(quantitiesEnabled ? 'Each (' : 'Amount (') + (vatIncl ? 'gross' : 'net') + ')'"
+                           :placeholder="(quantitiesEnabled ? t('item.each') : t('item.amount')) + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"
                            x-model="itemHeaders.amount" :disabled="locked">
                   </th>
-                  <th class="text-end" x-show="quantitiesEnabled">Total</th>
-                  <th x-show="withVat">VAT %</th>
+                  <th class="text-end" x-show="quantitiesEnabled">{{ ui["item.total"] }}</th>
+                  <th x-show="withVat">{{ ui["item.vat_perc"] }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -234,11 +218,11 @@
                     </td>
                     <td class="text-nowrap">
                       <div class="btn-group" x-show="!locked">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" title="move up"
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :title="t('invoice.move_up')"
                                 :disabled="idx === 0" @click="moveItem(idx, -1)">&uarr;</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" title="move down"
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :title="t('invoice.move_down')"
                                 :disabled="idx === inv.items.length - 1" @click="moveItem(idx, 1)">&darr;</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" title="remove"
+                        <button type="button" class="btn btn-sm btn-outline-danger" :title="t('common.remove')"
                                 @click="removeItem(idx)">&minus;</button>
                       </div>
                     </td>
@@ -256,13 +240,10 @@
           <label class="form-label" for="prose_payment_terms">
             <input class="form-check-input me-1" type="checkbox" id="prose_payment_terms"
                    :checked="proseEnabled.payment_terms" @change="toggleProse('payment_terms')">
-            Payment terms
+            {{ ui["prose.payment_terms"] }}
           </label>
           <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!proseEnabled.payment_terms">
-          <small class="form-text">
-            Printed on the invoice; ::date_due:: resolves to the due date.
-            The prefill follows the due-date checkbox.
-          </small>
+          <small class="form-text">{{ ui["invoice.terms_hint"] }}</small>
           <div class="field-error" x-text="(errors.payment_terms || []).join(', ')"></div>
         </div>
 
@@ -270,7 +251,7 @@
           <label class="form-label" for="prose_footer">
             <input class="form-check-input me-1" type="checkbox" id="prose_footer"
                    :checked="proseEnabled.footer" @change="toggleProse('footer')">
-            Footer
+            {{ ui["prose.footer"] }}
           </label>
           <textarea class="form-control" rows="2" x-model="inv.footer" :disabled="!proseEnabled.footer"></textarea>
         </div>
@@ -278,7 +259,7 @@
           <label class="form-label" for="prose_valediction">
             <input class="form-check-input me-1" type="checkbox" id="prose_valediction"
                    :checked="proseEnabled.valediction" @change="toggleProse('valediction')">
-            Valediction
+            {{ ui["prose.valediction"] }}
           </label>
           <input class="form-control" type="text" x-model="inv.valediction" :disabled="!proseEnabled.valediction">
         </div>
@@ -286,7 +267,7 @@
           <label class="form-label" for="prose_signature">
             <input class="form-check-input me-1" type="checkbox" id="prose_signature"
                    :checked="proseEnabled.signature" @change="toggleProse('signature')">
-            Signature
+            {{ ui["prose.signature"] }}
           </label>
           <input class="form-control" type="text" x-model="inv.signature" :disabled="!proseEnabled.signature">
         </div>
@@ -295,33 +276,28 @@
            the rule draws the line between document text and IMS-only #}
         <div class="col-12" x-show="!cancelsId">
           <hr class="mt-1 mb-3">
-          <label class="form-label" for="internal_comment">Internal note</label>
+          <label class="form-label" for="internal_comment">{{ ui["common.internal_note"] }}</label>
           <textarea class="form-control" id="internal_comment" rows="2" x-model="inv.comment"></textarea>
-          <small class="form-text">
-            Stays in IMS - never printed on any document. Placeholders
-            are not substituted here.
-          </small>
+          <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
         </div>
       </div>
     </div>
 
     <div class="col-lg-4">
       <div class="card position-sticky" style="top: 1rem">
-        <div class="card-header">Amount</div>
+        <div class="card-header">{{ ui["item.amount"] }}</div>
         <div class="card-body">
 
           <div class="mb-3">
-            <label class="form-label">VAT treatment</label>
+            <label class="form-label">{{ ui["invoice.vat_treatment"] }}</label>
             <select class="form-select" x-model="treatment" :disabled="locked" x-effect="availableTreatments; treatment; $nextTick(() => $el.value = treatment)">
-              <template x-for="t in availableTreatments" :key="t.id">
-                <option :value="t.id" x-text="t.name"></option>
+              {# loop var must not shadow the global t() helper #}
+              <template x-for="tr in availableTreatments" :key="tr.id">
+                <option :value="tr.id" x-text="t('vat_treatment.' + tr.id)"></option>
               </template>
             </select>
             <div class="field-error" x-text="(errors.vat_treatment || []).join(', ')"></div>
-            <small class="text-warning" x-show="clientMissingVatId">
-              The selected client has no VAT ID - required for this
-              treatment; add it to the client first.
-            </small>
+            <small class="text-warning" x-show="clientMissingVatId">{{ ui["invoice.client_vat_missing"] }}</small>
           </div>
 
           <template x-if="withVat">
@@ -329,19 +305,19 @@
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="vat_excl" name="vat_mode"
                        :checked="!vatIncl" @change="vatIncl = false">
-                <label class="form-check-label" for="vat_excl">Amounts are net (VAT excluded)</label>
+                <label class="form-check-label" for="vat_excl">{{ ui["invoice.amounts_net"] }}</label>
               </div>
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="vat_incl" name="vat_mode"
                        :checked="vatIncl" @change="vatIncl = true">
-                <label class="form-check-label" for="vat_incl">Amounts are gross (VAT included)</label>
+                <label class="form-check-label" for="vat_incl">{{ ui["invoice.amounts_gross"] }}</label>
               </div>
             </div>
           </template>
 
           <template x-if="!inv.items.length">
             <div>
-              <label class="form-label" x-text="'Amount (' + (vatIncl ? 'gross' : 'net') + ')'"></label>
+              <label class="form-label" x-text="t('item.amount') + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"></label>
               <div class="input-group mb-2">
                 <input class="form-control text-end" type="text" inputmode="decimal" :disabled="locked" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
@@ -349,17 +325,14 @@
               {# e-invoice groundwork: the XML needs at least one line
                  with an item name - this names the lump-sum line #}
               <div class="mb-2">
-                <label class="form-label">Line description</label>
+                <label class="form-label">{{ ui["invoice.amount_desc"] }}</label>
                 <input class="form-control" type="text" :disabled="locked" x-model="inv.amount_desc">
-                <small class="form-text">
-                  Names the single line on e-invoices; not printed on
-                  paper documents.
-                </small>
+                <small class="form-text">{{ ui["invoice.amount_desc_hint"] }}</small>
               </div>
               <div class="mb-3" x-show="withVat">
-                <label class="form-label">VAT %</label>
+                <label class="form-label">{{ ui["item.vat_perc"] }}</label>
                 <select class="form-select" :disabled="locked" x-model="inv.vat_perc">
-                  <option value="">none</option>
+                  <option value="">{{ ui["common.none"] }}</option>
                   <template x-for="v in vats" :key="v">
                     <option :value="v" x-text="v"></option>
                   </template>
@@ -370,43 +343,41 @@
           </template>
 
           <dl class="row mb-3">
-            <dt class="col-6">Net</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
-            <dt class="col-6" x-show="withVat">VAT</dt><dd class="col-6 text-end" x-show="withVat" x-text="money(totalVat)"></dd>
-            <dt class="col-6">Total</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
+            <dt class="col-6">{{ ui["amount.net"] }}</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
+            <dt class="col-6" x-show="withVat">{{ ui["amount.vat"] }}</dt><dd class="col-6 text-end" x-show="withVat" x-text="money(totalVat)"></dd>
+            <dt class="col-6">{{ ui["item.total"] }}</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
           </dl>
           <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>
 
           <div class="d-grid gap-2">
             {# no Preview in edit mode: the preview peeks the NEXT free
                number, not the number being reclaimed - it would lie #}
-            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId && !editId">Preview</button>
+            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId && !editId">{{ ui["common.preview"] }}</button>
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
-                    x-show="!cancelsId && !editId" x-text="draftId ? 'Save draft' : 'Save as draft'"></button>
+                    x-show="!cancelsId && !editId" x-text="draftId ? t('invoice.save_draft') : t('invoice.save_as_draft')"></button>
             {# disabled buttons swallow pointer events (Bootstrap sets
                pointer-events: none), so the explanatory tooltip lives on
                a wrapper span #}
             {# d-grid on the wrapper so the button stretches exactly
                like its siblings in the surrounding d-grid #}
             <span class="d-grid" :title="periodicName
-                    ? 'This draft is the template of periodic \u201c' + periodicName
-                      + '\u201d - it is issued via its schedule, not manually.'
+                    ? t('invoice.periodic_locked', {name: periodicName})
                     : ''">
               <button type="button" class="btn btn-primary"
                       :disabled="busy || periodicName" @click="save()"
-                      x-text="cancelsId ? 'Issue cancellation'
-                        : (editId ? 'Re-issue invoice' : 'Issue invoice')"></button>
+                      x-text="cancelsId ? t('invoice.issue_cancellation')
+                        : (editId ? t('invoice.reissue') : t('invoice.issue'))"></button>
             </span>
             {# deleting the draft under edit; a periodic's template is
                protected - disabled with the explaining tooltip, same
                wrapper pattern as above. NO x-show next to d-grid (the
                display utility is !important and wins) - bind the class #}
             <span :class="draftId ? 'd-grid' : 'd-none'" :title="periodicName
-                    ? 'This draft is the template of periodic \u201c' + periodicName
-                      + '\u201d - stop the periodic first.'
+                    ? t('invoices.draft_locked', {name: periodicName})
                     : ''">
               <button type="button" class="btn btn-outline-danger"
                       :disabled="busy || periodicName" @click="deleteDraft()">
-                Delete draft
+                {{ ui["invoice.delete_draft"] }}
               </button>
             </span>
           </div>
@@ -423,66 +394,28 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Cross-border invoice - verify the VAT treatment</h5>
+          <h5 class="modal-title">{{ ui["xborder.title"] }}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <p>
-            The recipient is located in
-            <strong x-text="client && client.country ? client.country.name : ''"></strong>,
-            a different jurisdiction than yours. Which VAT rules apply to
-            this invoice depends on factors IMS does <strong>not</strong>
-            model or verify - among others:
+            {{ ui["xborder.intro_1"] }}
+            <strong x-text="client && client.country ? client.country.name : ''"></strong>{{ ui["xborder.intro_2"] | safe }}
           </p>
           <ul>
-            <li>
-              <strong>Goods or services?</strong> The place-of-supply
-              rules differ fundamentally
-              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__3a.html" target="_blank" rel="noopener">§ 3a UStG</a>,
-              Art. 44 ff. of the
-              <a href="https://eur-lex.europa.eu/eli/dir/2006/112/oj" target="_blank" rel="noopener">EU VAT Directive</a>).
-            </li>
-            <li>
-              <strong>Business or consumer?</strong> B2B services within
-              the EU usually shift the tax to the recipient (reverse
-              charge, <a href="https://www.gesetze-im-internet.de/ustg_1980/__13b.html" target="_blank" rel="noopener">§ 13b UStG</a>);
-              B2C services often remain taxable at your place - with
-              sector exceptions (e.g. digital services).
-            </li>
-            <li>
-              <strong>Intra-community supply of goods?</strong> Tax-free
-              only under the conditions of
-              <a href="https://www.gesetze-im-internet.de/ustg_1980/__6a.html" target="_blank" rel="noopener">§ 6a UStG</a>
-              (validated recipient USt-IdNr, transport evidence, ...).
-            </li>
-            <li>
-              <strong>Distance sales to EU consumers?</strong> Destination-country
-              VAT / One-Stop-Shop above the EU-wide 10&nbsp;000&nbsp;EUR threshold
-              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__3c.html" target="_blank" rel="noopener">§ 3c UStG</a>).
-            </li>
-            <li>
-              <strong>Export to a non-EU country?</strong> Tax-free only
-              with export evidence
-              (<a href="https://www.gesetze-im-internet.de/ustg_1980/__6.html" target="_blank" rel="noopener">§ 6 UStG</a>).
-            </li>
-            <li>
-              <strong>Special cases</strong> - immovable property, events,
-              transport, digital services - carry their own place-of-supply
-              rules.
-            </li>
+            <li>{{ ui["xborder.goods_services"] | safe }}</li>
+            <li>{{ ui["xborder.b2b_b2c"] | safe }}</li>
+            <li>{{ ui["xborder.intra_eu"] | safe }}</li>
+            <li>{{ ui["xborder.distance"] | safe }}</li>
+            <li>{{ ui["xborder.export"] | safe }}</li>
+            <li>{{ ui["xborder.special"] | safe }}</li>
           </ul>
-          <p class="mb-0">
-            IMS validates only the basics (identifiers, notices, rate
-            consistency). <strong>Do not rely on this system for the
-            correctness of a cross-border invoice</strong> - verify the
-            treatment for this specific transaction, and consult a tax
-            advisor if unsure.
-          </p>
+          <p class="mb-0">{{ ui["xborder.outro"] | safe }}</p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Back</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ ui["common.back"] }}</button>
           <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
-                  @click="issueConfirmed()">I have verified this - issue invoice</button>
+                  @click="issueConfirmed()">{{ ui["xborder.confirm"] }}</button>
         </div>
       </div>
     </div>
@@ -495,16 +428,12 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Replace edited fields?</h5>
+          <h5 class="modal-title">{{ ui["prefill.title"] }}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"
                   @click="pendingPrefill = null"></button>
         </div>
         <div class="modal-body">
-          <p>
-            This change suggests different default text for fields you have
-            already edited. Keep your version, or replace these with the
-            new defaults?
-          </p>
+          <p>{{ ui["prefill.text"] }}</p>
           <ul class="mb-0">
             <template x-for="field in Object.keys(pendingPrefill || {})" :key="field">
               <li><span x-text="prefillLabels[field] || field"></span></li>
@@ -513,9 +442,9 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                  @click="pendingPrefill = null">Keep my edits</button>
+                  @click="pendingPrefill = null">{{ ui["prefill.keep"] }}</button>
           <button type="button" class="btn btn-primary" @click="applyPendingPrefill()">
-            Replace with defaults
+            {{ ui["prefill.replace"] }}
           </button>
         </div>
       </div>
