@@ -99,6 +99,14 @@ function parseError(err) {
   return out;
 }
 
+/* Chromium's built-in PDF viewer opens with a thumbnail side panel and
+ * an unfitted zoom; these PDF open parameters (RFC 8118-style fragment)
+ * hide the panel and fit the page width. Firefox's pdf.js ignores the
+ * unknown ones and needs neither. No effect on non-PDF blobs. */
+function pdfViewParams(mime) {
+  return mime === "application/pdf" ? "#navpanes=0&view=FitH" : "";
+}
+
 function showDocument(title, base64, mime) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
@@ -106,7 +114,7 @@ function showDocument(title, base64, mime) {
   const frame = document.getElementById("modal_document_frame");
   if (frame.dataset.blobUrl) URL.revokeObjectURL(frame.dataset.blobUrl);
   frame.dataset.blobUrl = url;
-  frame.src = url;
+  frame.src = url + pdfViewParams(mime || "application/pdf");
   bootstrap.Modal.getOrCreateInstance(document.getElementById("modal_document")).show();
 }
 
@@ -523,7 +531,7 @@ document.addEventListener("alpine:init", () => {
       const mime = this.inv.template ? this.inv.template.output_mime : "application/pdf";
       const bytes = Uint8Array.from(atob(this.inv.final), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      this.$refs.docframe.src = url;
+      this.$refs.docframe.src = url + pdfViewParams(mime);
     },
 
     /* -------- payment reminders -------- */
