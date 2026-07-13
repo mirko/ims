@@ -73,6 +73,15 @@
     <label class="form-label">{{ ui["client.vat_id"] }}</label>
     <input class="form-control" type="text" x-model="client.vat_id" placeholder="e.g. DE123456789">
     <small class="form-text">{{ ui["client.vat_id_hint"] }}</small>
+    {# BZSt eVatR: user-triggered only (offline-first; the one outbound
+       call). Foreign EU ids only; saves the form first so the check
+       attests what is stored. #}
+    <div class="d-flex align-items-center gap-2 mt-1" x-show="clientId && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+              :disabled="busy" @click="verifyVat()">{{ ui["vatcheck.button"] }}</button>
+      <span class="badge" x-show="vatCheck.status" :class="vatCheckBadge().cls"
+            :title="vatCheckTooltip()" x-text="vatCheckBadge().text"></span>
+    </div>
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
   </div>
 

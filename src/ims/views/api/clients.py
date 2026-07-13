@@ -3,6 +3,7 @@ from pyramid.view import view_config
 from sqlalchemy import select
 
 from ...models import Client, Invoice
+from ...services import vatcheck
 from ...schemas import ClientSchema
 from ...schemas.client import CLIENT_WRITABLE
 from . import json_error, validation_error
@@ -80,9 +81,56 @@ def update_client(request):
     gaps = _einvoice_gaps(request, data)
     if gaps:
         return json_error(request, 422, errors=gaps)
+    # a verification attests id + name + address AS CHECKED: editing any
+    # of them invalidates the stored proof
+    attested = ("vat_id", "name", "name_first", "entity", "street",
+                "house_nr", "zip_code", "city")
+    if any(field in data and getattr(client, field) != data[field]
+           for field in attested):
+        client.vat_check_status = None
+        client.vat_check_at = None
+        client.vat_check_result = None
     for field in CLIENT_WRITABLE:
         if field in data:
             setattr(client, field, data[field])
+    return ClientSchema().dump(client)
+
+
+@view_config(route_name="api.client_vat_check", renderer="json", request_method="POST", permission="edit")
+def vat_check(request):
+    """USER-TRIGGERED BZSt eVatR qualified confirmation - the one
+    outbound call IMS makes, and only on this button. Result and full
+    response are archived on the client (§ 18e documentation)."""
+    client = _owned_client(request)
+    if client is None:
+        return json_error(request, 404, error="unknown client")
+    if not client.vat_id:
+        return json_error(
+            request, 422, errors={"vat_id": ["the client has no VAT ID to verify"]}
+        )
+    if client.vat_id.replace(" ", "").upper().startswith("DE"):
+        return json_error(
+            request, 422,
+            errors={"vat_id": [
+                "the BZSt confirms foreign EU VAT IDs only - a German "
+                "USt-IdNr. cannot be verified here"
+            ]},
+        )
+    if not request.identity.vat_id:
+        return json_error(
+            request, 422,
+            errors={"vat_id": [
+                "verifying requires your own USt-IdNr. - add it in the settings"
+            ]},
+        )
+    try:
+        outcome = vatcheck.check(request.identity, client)
+    except vatcheck.VatCheckError as exc:
+        # transport failure: no verdict, nothing stored
+        return json_error(request, 502, error=str(exc))
+    client.vat_check_status = outcome["status"]
+    client.vat_check_at = outcome["checked_at"]
+    client.vat_check_result = outcome["result"]
     return ClientSchema().dump(client)
 
 

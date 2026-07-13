@@ -459,3 +459,57 @@ def test_client_form_saves_without_email(server, browser, testapp):
     clients = testapp.get("/api/clients", status=200).json
     created = next(c for c in clients if c["name"] == "Mailless GmbH")
     assert created["email"] is None
+
+
+def test_vat_check_button_and_badge(server, browser, testapp, monkeypatch):
+    """The eVatR verify button (client editor) saves, runs the check and
+    renders the verdict badge; the invoice form shows the persisted badge
+    for the selected client. The outbound call is stubbed - the suite
+    stays strictly offline."""
+    from ims.services import vatcheck as vatcheck_service
+
+    def fake(payload):
+        return 200, {"id": "ev-b1", "anfrageZeitpunkt": "2026-07-13T12:00:00",
+                     "status": "evatr-0000", "ergFirmenname": "A",
+                     "ergStrasse": "B", "ergPlz": "A", "ergOrt": "A"}
+
+    monkeypatch.setattr(vatcheck_service, "evatr_request", fake)
+    token = login(testapp)
+    client = testapp.post_json("/api/clients", {
+        "entity": 0, "name": "Fromage SARL", "street": "Rue", "house_nr": "9",
+        "zip_code": "75002", "city": "Paris", "country_id": "FR",
+        "vat_id": "FR12345678901",
+    }, headers=api_headers(token), status=201).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/clients/{client['id']}/edit")
+    find_button = (
+        "return [...document.querySelectorAll('button')]"
+        ".find(b => b.textContent.trim() === arguments[0]) || null")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.execute_script(find_button, U("vatcheck.button")))
+    button = browser.execute_script(find_button, U("vatcheck.button"))
+    assert button.is_displayed()
+    button.click()
+    badge_prefix = U("vatcheck.unverified").split("{date}")[0].strip()
+    WebDriverWait(browser, 10).until(lambda d: badge_prefix in d.find_element(
+        By.CSS_SELECTOR, ".badge.text-bg-warning").text)
+    badge = browser.find_element(By.CSS_SELECTOR, ".badge.text-bg-warning")
+    # tooltip names the mismatching register field
+    title = badge.get_attribute("title")
+    assert U("vatcheck.field.street") in title
+    assert U("vatcheck.letter.B") in title
+    assert not severe_console(browser)
+    assert not visible_errors(browser)
+
+    # invoice form: selecting the client surfaces the persisted verdict
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "select.form-select option[value]"))
+    browser.execute_script("""
+      const sel = document.querySelector('select[x-model\\\\.number="inv.client_id"]');
+      sel.value = arguments[0]; sel.dispatchEvent(new Event('change'));
+    """, str(client["id"]))
+    WebDriverWait(browser, 10).until(lambda d: badge_prefix in d.find_element(
+        By.CSS_SELECTOR, ".badge.text-bg-warning").text)
+    assert not severe_console(browser)
