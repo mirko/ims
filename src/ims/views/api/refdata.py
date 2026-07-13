@@ -20,8 +20,8 @@ def get_refdata(request):
         "locales": refdata.locales(),
         "vat_treatments": list(refdata.VAT_TREATMENTS.values()),
         # UN/ECE Rec 20 unit codes (e-invoice BT-130); the item form's
-        # datalist - full list, code order
-        "units": list(refdata.units().values()),
+        # dropdown - full list, name order (native type-ahead)
+        "units": sorted(refdata.units().values(), key=lambda u: u["name"].lower()),
         # weakest layer of the invoice-form prefill chain (text preset
         # beats these); resolved for the user's invoice locale
         "prose_defaults": prose_defaults(user.locale_invoices or "en"),

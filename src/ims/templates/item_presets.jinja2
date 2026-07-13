@@ -77,10 +77,14 @@
                 </select>
               </div>
               {# shared like the net/gross meaning; UN/ECE Rec 20 #}
-              <div class="col-md-2">
+              <div class="col-md-3">
                 <small class="form-text d-block">unit (e-invoices)</small>
-                <input class="form-control form-control-sm" type="text"
-                       list="unit_codes" x-model="editing.unit" placeholder="e.g. HUR">
+                <select class="form-select form-select-sm" x-model="editing.unit">
+                  <option value="">-</option>
+                  <template x-for="u in units" :key="u.id">
+                    <option :value="u.id" x-text="u.name + ' (' + u.id + ')'"></option>
+                  </template>
+                </select>
               </div>
             </div>
             {# grow-as-you-type: a blank trailing row is always ready;
@@ -142,8 +146,13 @@
               {# UN/ECE Rec 20 unit of measure (e-invoice BT-130) #}
               <div class="col-md-2">
                 <label class="form-label">Unit</label>
-                <input class="form-control" type="text" list="unit_codes"
-                       x-model="editing.unit" placeholder="e.g. HUR">
+                <select class="form-select" x-model="editing.unit"
+                        x-effect="units; editing.unit; $nextTick(() => $el.value = editing.unit || '')">
+                  <option value="">-</option>
+                  <template x-for="u in units" :key="u.id">
+                    <option :value="u.id" x-text="u.name + ' (' + u.id + ')'"></option>
+                  </template>
+                </select>
                 <div class="field-error" x-text="(errors.unit || []).join(', ')"></div>
               </div>
               <div class="col-md-2">
@@ -212,13 +221,6 @@
           </small>
         </div>
       </div>
-
-      {# UN/ECE Rec 20 unit codes for the unit inputs #}
-      <datalist id="unit_codes">
-        <template x-for="u in units" :key="u.id">
-          <option :value="u.id" :label="u.name"></option>
-        </template>
-      </datalist>
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"

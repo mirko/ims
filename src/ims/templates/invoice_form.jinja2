@@ -207,9 +207,15 @@
                       <input class="form-control text-end" type="text" inputmode="decimal"
                              x-model="item.quantity" :disabled="locked">
                     </td>
-                    <td x-show="quantitiesEnabled" style="max-width: 6rem">
-                      <input class="form-control" type="text" list="unit_codes"
-                             x-model="item.unit" :disabled="locked" placeholder="e.g. HUR">
+                    <td x-show="quantitiesEnabled" style="max-width: 8rem">
+                      {# type-ahead works natively: focus and type "hour" #}
+                      <select class="form-select" x-model="item.unit" :disabled="locked"
+                              x-effect="units; item.unit; $nextTick(() => $el.value = item.unit || '')">
+                        <option value="">-</option>
+                        <template x-for="u in units" :key="u.id">
+                          <option :value="u.id" x-text="u.name + ' (' + u.id + ')'"></option>
+                        </template>
+                      </select>
                     </td>
                     <td><input class="form-control" type="text" x-model="item.desc" :disabled="locked"></td>
                     <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount" :disabled="locked"></td>
@@ -481,13 +487,6 @@
       </div>
     </div>
   </div>
-
-  {# UN/ECE Rec 20 unit codes for the item rows (shared by all rows) #}
-  <datalist id="unit_codes">
-    <template x-for="u in units" :key="u.id">
-      <option :value="u.id" :label="u.name"></option>
-    </template>
-  </datalist>
 
   {# a setting change (preset, due-date, client) would prefill different
      defaults, but some fields were edited by hand - let the user choose
