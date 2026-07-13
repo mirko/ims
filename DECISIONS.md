@@ -442,3 +442,33 @@ Semantics:
   (VAT.md § 2.2a documents the whole feature).
 - **Out of scope** (deliberate): VIES fallback for DE→DE or non-German
   requesters, automatic re-verification, verify-at-issue-time hooks.
+
+## 2026-07-13 (VAT-ID verification, amendment: browser-issued)
+
+**The eVatR call moved from the server into the browser** (user
+decision, same day as the feature landed). The original cut had
+`services/vatcheck.py` POST to the BZSt from the Python process, which
+made the IMS host the one machine needing outbound HTTPS. The user
+verified that the eVatR API answers CORS preflights with
+`Access-Control-Allow-Origin: *` (POST allowed, all headers) - the
+BZSt deliberately permits browser calls - so the flow is now:
+
+- app.js queries the BZSt directly on button press (no credentials,
+  so the CORS wildcard applies) and hands the RAW response to
+  `/api/clients/{id}/vat-check`;
+- the endpoint keeps all guards, validates the payload's shape before
+  archiving (flat scalar object, `evatr-*` status, A-D match letters,
+  size cap - nothing implausible becomes § 18e documentation) and
+  derives the verdict server-side in `services/vatcheck.py`;
+- transport failures stay browser-side: an error message, no POST,
+  nothing stored (the former 502 path is gone, as is all urllib
+  plumbing - the server makes NO network calls, full stop).
+
+Won: the server's offline claim is unconditional again; the realistic
+deployment (host in a closed network, workstations with internet)
+works. Accepted trade-off, eyes open: IMS archives what the browser
+CLAIMS the BZSt answered. This is a smaller downgrade than it sounds -
+BZSt responses are unsigned, so a server-fetched archive is equally
+self-recorded, and users can only write to their own clients. The
+browser test stubs `window.fetch` for the eVatR URL (the suite still
+never touches the network); API tests submit canned raw responses.

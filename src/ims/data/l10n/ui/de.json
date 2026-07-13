@@ -328,6 +328,8 @@
   "vatcheck.letter.B": "stimmt NICHT überein",
   "vatcheck.letter.C": "nicht geprüft",
   "vatcheck.letter.D": "nicht mitgeteilt",
+  "vatcheck.own_id_missing": "Die Prüfung erfordert die eigene USt-IdNr. - bitte in den Einstellungen hinterlegen",
+  "vatcheck.unreachable": "BZSt nicht erreichbar - die Prüfung läuft über Ihren Browser und benötigt Internetzugang",
   "vatcheck.unverified": "Abweichung {date}",
   "vatcheck.verified": "bestätigt {date}",
   "xborder.b2b_b2c": "<strong>Unternehmer oder Verbraucher?</strong> B2B-Leistungen innerhalb der EU verlagern die Steuerschuld meist auf den Empfänger (Reverse Charge, <a href=\"https://www.gesetze-im-internet.de/ustg_1980/__13b.html\" target=\"_blank\" rel=\"noopener\">§ 13b UStG</a>); B2C-Leistungen bleiben oft am eigenen Ort steuerbar - mit Branchenausnahmen (z. B. digitale Leistungen).",
