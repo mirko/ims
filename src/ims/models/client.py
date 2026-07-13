@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, SmallInteger, Unicode, UnicodeText
+from sqlalchemy import JSON, DateTime, ForeignKey, SmallInteger, Unicode, UnicodeText
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .meta import Base
@@ -30,6 +30,14 @@ class Client(Base):
     # sector clients, any agreed reference for B2B) - mandatory in the
     # XRechnung CIUS, hence required at issue while user.einvoice is on
     buyer_reference: Mapped[str | None] = mapped_column(Unicode(64))
+    # USt-IdNr. verification via the BZSt eVatR qualified confirmation
+    # (§ 18e UStG; user-triggered, never implicit - the ONE outbound
+    # call IMS can make). Status: verified | unverified | failed; the
+    # full BZSt response is archived for documentation; any edit to the
+    # id, name or address resets all three (stale proof is no proof)
+    vat_check_status: Mapped[str | None] = mapped_column(Unicode(16))
+    vat_check_at: Mapped[datetime | None] = mapped_column(DateTime)
+    vat_check_result: Mapped[dict | None] = mapped_column(JSON)
     # internal note: IMS-only, never on documents - one idiom across the
     # schema (invoices/text_presets/item_presets carry the same column;
     # renamed from gen1's "notes" for exactly that consistency)

@@ -400,3 +400,45 @@ Format: date - decision - why (and revisit trigger where one exists).
   features["pdfa3"] now means CAN-when-asked, not always-does
   (TEMPLATES.md updated); pinned by a test asserting the absence of
   PDF/A markers while the toggle is off.
+
+## 2026-07-13 (VAT-ID verification)
+
+**Client USt-IdNr. verification via BZSt eVatR, not VIES.** The user
+asked for VIES-based validation from the client editor and the invoice
+form; implemented against the BZSt eVatR REST API instead (accepted
+alternative offer). Reasons:
+
+- **Legal value**: eVatR is the qualified confirmation of § 18e UStG -
+  the procedure whose documented outcome supports Vertrauensschutz for
+  intra-Community supplies (§ 6a Abs. 4 UStG). A VIES lookup proves
+  only that the id existed; it carries no such weight for a German
+  supplier.
+- **Authority-side comparison**: eVatR compares the submitted
+  name/street/ZIP/city against the member state's register and answers
+  per-field match letters (A/B/C/D) - no fuzzy string matching in IMS
+  against inconsistently formatted VIES payloads.
+- **Accepted limitation**: eVatR confirms FOREIGN EU ids only and
+  requires the requester's own German USt-IdNr - a fit for the target
+  audience (German businesses); both preconditions are guarded with a
+  stated reason (422). German client ids stay uncheckable
+  (the button does not even appear for DE ids).
+
+Semantics:
+
+- **Explicit button, never implicit**: strong offline focus stands;
+  this is the ONLY outbound network call in IMS and it runs solely on
+  button press. README's offline claim carries exactly this qualifier.
+- **Tri-state persisted verdict** on the client (`vat_check_status`,
+  `vat_check_at`, `vat_check_result` - the full response is archived
+  as documentation of the confirmation): verified (valid, no B),
+  unverified (valid, mismatches shown per field), failed (id invalid).
+  Transport failure is NOT a verdict - 502, nothing stored.
+- **Reset on edit**: saving a change to any attested field (vat_id,
+  names, entity, street, house number, ZIP, city) clears the stored
+  verdict; unrelated edits keep it. The client editor's verify button
+  saves first - the confirmation always attests what is stored.
+- **Advisory only**: issuing neither requires nor consults the status;
+  reverse-charge enforcement remains presence/format of identifiers
+  (VAT.md § 2.2a documents the whole feature).
+- **Out of scope** (deliberate): VIES fallback for DE→DE or non-German
+  requesters, automatic re-verification, verify-at-issue-time hooks.

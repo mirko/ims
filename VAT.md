@@ -135,6 +135,43 @@ because the EU small business scheme presupposes a § 19-type exemption.
 Whether the stored EU identifier fits a given treatment is checked at
 issue time.
 
+### 2.2a Verifying a client's USt-IdNr (BZSt eVatR, § 18e UStG)
+
+The client editor and the invoice form offer a **user-triggered**
+qualified confirmation (qualifizierte Bestätigungsabfrage) of the
+client's USt-IdNr via the BZSt eVatR REST API
+(`services/vatcheck.py`) - the German counterpart to a plain VIES
+lookup, and the one that matters legally: for intra-Community supplies
+the qualified confirmation supports the good-faith protection of
+[§ 6a Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__6a.html)
+([§ 18e UStG](https://www.gesetze-im-internet.de/ustg_1980/__18e.html)
+is the statutory basis of the procedure). The authority - not IMS -
+compares the stored client name/street/ZIP/city against the member
+state's register and answers per-field match letters (A match,
+B mismatch, C not requested, D not disclosed).
+
+Outcome mapping (persisted on the client as `vat_check_status` /
+`vat_check_at` / `vat_check_result`, the full response archived for
+documentation):
+
+- **verified** - id valid, no field answered B;
+- **unverified** - id valid, but at least one mismatch;
+- **failed** - the id itself is invalid (or the service refused the
+  query). A transport failure is NOT a verdict: it surfaces as an
+  error (502) and stores nothing.
+
+Constraints and semantics:
+
+- eVatR confirms **foreign EU ids only** and requires the requester's
+  own German USt-IdNr - both are guarded before any request is sent.
+- The check runs ONLY on button press, never implicitly (offline-first
+  rule; this is the single outbound network call IMS can make).
+- Editing any attested field (VAT id, names, entity, address) voids
+  the stored verification; unrelated edits keep it.
+- The status is **advisory bookkeeping**: issuing does not require or
+  consult it (reverse-charge enforcement remains § 3.1/3.2 - presence
+  and format of identifiers, not register confirmation).
+
 ### 2.3 Issuer type
 
 `users.vats_id` is the switch: `NULL` = small-business (§ 19) profile

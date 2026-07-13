@@ -167,6 +167,33 @@ function reminderPresetSubject(preset) {
   return (preset && (preset.strings || {}).subject) || "";
 }
 
+/* BZSt eVatR verification state -> badge/tooltip; shared by the client
+ * form (its own working state) and the invoice form (the selected
+ * client's dump). */
+function vatCheckBadgeFor(state) {
+  const map = {
+    verified: ["vatcheck.verified", "text-bg-success"],
+    unverified: ["vatcheck.unverified", "text-bg-warning"],
+    failed: ["vatcheck.failed", "text-bg-danger"],
+  };
+  if (!state || !map[state.status]) return { text: "", cls: "" };
+  const [key, cls] = map[state.status];
+  return { text: t(key, { date: state.at ? fmtDate(state.at) : "" }), cls };
+}
+
+function vatCheckTooltipFor(state) {
+  const result = state && state.result;
+  if (!result) return "";
+  const fields = [["ergFirmenname", "vatcheck.field.name"],
+                  ["ergStrasse", "vatcheck.field.street"],
+                  ["ergPlz", "vatcheck.field.zip"],
+                  ["ergOrt", "vatcheck.field.city"]];
+  return fields
+    .filter(([k]) => result[k])
+    .map(([k, label]) => t(label) + ": " + t("vatcheck.letter." + result[k]))
+    .join(", ");
+}
+
 /* Badge derivation - shared by list and detail. Returns ORDERED badges;
  * the first is the primary state. Mutually exclusive: paid/overdue/
  * outstanding; a cancelled invoice shows no collection state (nothing to
@@ -1508,6 +1535,30 @@ document.addEventListener("alpine:init", () => {
       });
     },
 
+    vatCheckBadge(c) {
+      return vatCheckBadgeFor(c && { status: c.vat_check_status, at: c.vat_check_at });
+    },
+    vatCheckTooltip(c) {
+      return vatCheckTooltipFor(c && { result: c.vat_check_result });
+    },
+
+    async verifyClientVat() {
+      if (!this.client) return;
+      this.busy = true;
+      this.alert = null;
+      try {
+        const res = await api("/api/clients/" + this.client.id + "/vat-check", {
+          method: "POST", body: {},
+        });
+        const idx = this.clients.findIndex((c) => c.id === res.id);
+        if (idx >= 0) this.clients.splice(idx, 1, res);
+      } catch (err) {
+        this.alert = parseError(err).message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
     save() {
       if (this.editId) {
         // the deletion warning's sibling: replacing an issued document
@@ -1634,6 +1685,7 @@ document.addEventListener("alpine:init", () => {
     clientId, // exposed for the template (delete only for existing)
     user: IMSUser(),
     countries: [],
+    vatCheck: { status: null, at: null, result: null },
     client: {
       entity: 0,
       name: "",
@@ -1665,6 +1717,9 @@ document.addEventListener("alpine:init", () => {
               this.client[key] = existing[key];
             }
           }
+          this.vatCheck = { status: existing.vat_check_status,
+                            at: existing.vat_check_at,
+                            result: existing.vat_check_result };
         }
       } catch (err) {
         this.alert = parseError(err).message;
@@ -1691,6 +1746,37 @@ document.addEventListener("alpine:init", () => {
         } else {
           this.$dispatch("client-created", res);
         }
+      } catch (err) {
+        const parsed = parseError(err);
+        this.errors = parsed.fields;
+        this.alert = parsed.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    vatCheckBadge() { return vatCheckBadgeFor(this.vatCheck); },
+    vatCheckTooltip() { return vatCheckTooltipFor(this.vatCheck); },
+
+    async verifyVat() {
+      // save first: the confirmation attests what is STORED (a save of
+      // changed attested fields also resets any stale verification)
+      this.busy = true;
+      this.alert = null;
+      this.errors = {};
+      const body = Object.assign({}, this.client);
+      if (body.entity === 0 || body.entity === "0") body.name_first = null;
+      if (!body.vat_id) body.vat_id = null;
+      if (!body.email) body.email = null;
+      if (!body.buyer_reference) body.buyer_reference = null;
+      try {
+        await api("/api/clients/" + this.clientId, { method: "PUT", body });
+        const res = await api("/api/clients/" + this.clientId + "/vat-check", {
+          method: "POST", body: {},
+        });
+        this.vatCheck = { status: res.vat_check_status,
+                          at: res.vat_check_at,
+                          result: res.vat_check_result };
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;

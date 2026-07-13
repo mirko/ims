@@ -41,6 +41,11 @@ class ClientSchema(Schema):
     # internal note: IMS-only, never rendered (same idiom everywhere)
     comment = fields.String(allow_none=True)
 
+    # BZSt eVatR verification state (server-managed; POST .../vat-check)
+    vat_check_status = fields.String(dump_only=True)
+    vat_check_at = fields.DateTime(dump_only=True)
+    vat_check_result = fields.Dict(dump_only=True)
+
     date_created = fields.DateTime(dump_only=True)
     name_full = fields.String(dump_only=True)
     country = fields.Function(

@@ -51,10 +51,18 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   e-invoicing mandate; the bare XML downloads separately for public-
   sector portals. Missing data (client e-mail/buyer reference, own
   phone/IBAN) refuses the invoice before a number is consumed.
-- **Fully offline-capable**: IMS needs no internet access at runtime -
-  ever. No CDN assets, no external fonts, no telemetry, no API calls
-  leave the machine; PDF generation runs through a local LaTeX
-  toolchain. It works the same on an air-gapped host.
+- **VAT-ID verification (BZSt eVatR)**: one button in the client
+  editor and on the invoice form runs the qualified confirmation
+  (§ 18e UStG) of a foreign EU USt-IdNr against the official register
+  - the authority compares name and address, IMS shows and archives
+  the verdict (verified / unverified / verification failed), and any
+  edit of the attested data voids it. Never automatic.
+- **Fully offline-capable**: IMS needs no internet access at runtime.
+  No CDN assets, no external fonts, no telemetry; PDF generation runs
+  through a local LaTeX toolchain. It works the same on an air-gapped
+  host. The single exception is the explicitly user-triggered VAT-ID
+  verification above - the only network call IMS can ever make, and
+  only when its button is pressed.
 - **Self-contained**: SQLite by default, vendored frontend libraries
   verified against registry integrity hashes, reference data (country,
   currency, VAT-rate and unit-code lists) mirrored as replaceable
