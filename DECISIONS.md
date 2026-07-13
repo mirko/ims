@@ -503,3 +503,20 @@ cannot silently fall back to PK generation) refused to render until the
 fonts were outline. On the developer host the fallback was invisible
 because Metafont + a writable cache were present, which is why the
 latent PDF/A issue went unnoticed.
+
+## 2026-07-13 (pikepdf floor lowered to 8 for the OpenWrt port)
+
+**`pikepdf>=10` -> `pikepdf>=8`.** pikepdf 9 switched its binding layer
+from pybind11 to nanobind and its build from setuptools to
+scikit-build-core. On a desktop that is invisible (wheels exist), but
+cross-compiling it for OpenWrt means building a nanobind/CMake extension
+under scikit-build-core - a large, uncharted effort. pikepdf 8.x (last
+pybind11 release, 8.15.1) cross-compiles with the setuptools + pybind11
+toolchain OpenWrt already has, against libqpdf.
+
+The e-invoice hybrid uses only long-stable pikepdf API (`open`,
+`AttachedFileSpec`, `Name`/`Array`, `make_indirect`, `open_metadata`),
+present since 8.0, so nothing in `services/einvoice.py` changes. The
+developer environment may keep a newer pikepdf; the floor just no longer
+forbids the version the OpenWrt package ships. Revisit if the e-invoice
+code starts needing a 9+/nanobind-only API.
