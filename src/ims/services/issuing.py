@@ -15,6 +15,7 @@ from decimal import Decimal
 from sqlalchemy import select, update
 
 from .. import l10n, refdata
+from . import einvoice
 from ..models import Client, Invoice, InvoiceItem, InvoiceSequence, Periodic, User
 from ..models.user import utcnow
 from ..plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, PluginError, is_available
@@ -351,6 +352,53 @@ def issuer_identifier(user: User, treatment_id: str = "standard") -> dict:
     )
 
 
+def _check_einvoice_requirements(template, invoice: Invoice, user: User, client: Client) -> None:
+    """E-invoices (user.einvoice on) need data plain invoices do not -
+    the XRechnung CIUS mandates it (BR-DE rules; see VAT.md). Checked
+    BEFORE the number claim like everything else; the invoice is
+    refused, never issued incompletely. Runs for previews too, so the
+    form learns about gaps before a real issue."""
+    if not getattr(template, "features", {}).get("pdfa3"):
+        raise InvoiceValidationError(
+            "template_id",
+            f"Template {template.name!r} cannot produce e-invoices "
+            "(no PDF/A-3 output) - pick one that can, or disable "
+            "e-invoicing in the settings",
+        )
+    missing = []
+    if not client.email:
+        missing.append("e-mail address")
+    if not client.buyer_reference:
+        missing.append("buyer reference")
+    if missing:
+        raise InvoiceValidationError(
+            "client_id",
+            "client does not fulfil the e-invoice requirements: "
+            + ", ".join(missing) + " missing",
+        )
+    if not (user.phone or user.mobile):
+        raise InvoiceValidationError(
+            "user", "e-invoices need your phone number - add it in the settings"
+        )
+    if not user.iban:
+        raise InvoiceValidationError(
+            "user", "e-invoices need your IBAN - add it in the settings"
+        )
+    if not invoice.items and not invoice.amount_desc:
+        raise InvoiceValidationError(
+            "amount_desc",
+            "e-invoices need at least one named line - provide the line "
+            "description for the amount",
+        )
+    # BR-CO-25: a positive amount due needs a due date or payment terms
+    if (not invoice.cancels_id and invoice.date_due is None
+            and not invoice.payment_terms):
+        raise InvoiceValidationError(
+            "payment_terms",
+            "e-invoices without a due date must state payment terms",
+        )
+
+
 def _check_template_capabilities(template, invoice: Invoice, user: User) -> None:
     """Templates declare what they can render (features); an invoice that
     needs more must be rejected, never rendered incompletely."""
@@ -488,6 +536,8 @@ def issue(
             key, user.locale_invoices or "en"
         )
     replace_placeholders(invoice, user, client)
+    if user.einvoice:
+        _check_einvoice_requirements(template, invoice, user, client)
     if invoice.items:
         # items are authoritative for the net amount (line totals: with a
         # quantity, item.amount is the unit price)
@@ -512,6 +562,14 @@ def issue(
 
     invoice.intermediate, invoice.final = template.render(context)
 
+    # e-invoice (ZUGFeRD XRECHNUNG profile): the XML mirrors the stored
+    # invoice; the hybrid replaces `final`, the bare XML is kept for
+    # B2G portals / audits. Previews stay visual-only.
+    if user.einvoice and not invoice.draft:
+        xml = einvoice.build_xml(user, client, invoice)
+        invoice.final = einvoice.embed_xml(invoice.final, xml)
+        invoice.einvoice = xml
+
 
 def make_cancellation(invoice: Invoice) -> Invoice:
     """Build the cancellation counterpart of an issued invoice: same
@@ -521,6 +579,9 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         client_id=invoice.client_id,
         template_id=invoice.template_id,
         amount=-invoice.amount if invoice.amount is not None else None,
+        # the e-invoice's synthetic line (one-sum invoices) names the
+        # same supply on the cancellation
+        amount_desc=invoice.amount_desc,
         vat_perc=invoice.vat_perc,
         vat_treatment=invoice.vat_treatment,
         # prose deliberately NOT copied (decisions 2026-07-08): the

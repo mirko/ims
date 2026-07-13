@@ -40,6 +40,7 @@ def includeme(config):
     config.add_route("api.invoice_reminders_due", "/api/invoices/reminders-due")
     config.add_route("api.invoice_preview", "/api/invoices/preview")
     config.add_route("api.invoice", r"/api/invoices/{id:\d+}")
+    config.add_route("api.invoice_einvoice", r"/api/invoices/{id:\d+}/einvoice")
     config.add_route("api.invoice_issue", r"/api/invoices/{id:\d+}/issue")
     config.add_route("api.invoice_cancel", r"/api/invoices/{id:\d+}/cancel")
     config.add_route("api.invoice_notices", r"/api/invoices/{id:\d+}/notices")

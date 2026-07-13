@@ -8,6 +8,20 @@ from ...schemas.client import CLIENT_WRITABLE
 from . import json_error, validation_error
 
 
+def _einvoice_gaps(request, data) -> dict | None:
+    """While the user issues e-invoices, clients must carry the data the
+    XRechnung CIUS mandates (e-mail = BT-49, buyer reference = BT-10) -
+    enforced on SAVE so gaps surface early, and again at issue time."""
+    if not request.identity.einvoice:
+        return None
+    errors = {}
+    if not data.get("email"):
+        errors["email"] = ["required while e-invoices are enabled"]
+    if not data.get("buyer_reference"):
+        errors["buyer_reference"] = ["required while e-invoices are enabled"]
+    return errors or None
+
+
 def _owned_client(request) -> Client | None:
     return request.dbsession.execute(
         select(Client).where(
@@ -33,6 +47,9 @@ def create_client(request):
         data = ClientSchema().load(request.json_body)
     except ValidationError as err:
         return validation_error(request, err)
+    gaps = _einvoice_gaps(request, data)
+    if gaps:
+        return json_error(request, 422, errors=gaps)
     client = Client(user_id=request.identity.id)
     for field in CLIENT_WRITABLE:
         if field in data:
@@ -60,6 +77,9 @@ def update_client(request):
         data = ClientSchema().load(request.json_body)
     except ValidationError as err:
         return validation_error(request, err)
+    gaps = _einvoice_gaps(request, data)
+    if gaps:
+        return json_error(request, 422, errors=gaps)
     for field in CLIENT_WRITABLE:
         if field in data:
             setattr(client, field, data[field])

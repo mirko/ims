@@ -22,6 +22,8 @@ dependencies = [
     "argon2-cffi>=25.1",
     "python-dateutil>=2.9",
     "babel>=2.18",
+    # e-invoice hybrid assembly: XML attachment + XMP into the PDF/A-3
+    "pikepdf>=10",
 ]
 
 [project.optional-dependencies]

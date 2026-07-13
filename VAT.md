@@ -355,6 +355,41 @@ enforced like every other capability.
 
 ---
 
+## 7a. E-invoices (ZUGFeRD XRECHNUNG profile): VAT category mapping
+
+Verified 2026-07-13. With `user.einvoice` on, every issued invoice is a
+hybrid: the template's PDF/A-3 with an XRechnung-conformant EN 16931
+CII XML embedded (`services/einvoice.py`; § 14 Abs. 1 UStG defines the
+e-invoice, https://www.gesetze-im-internet.de/ustg_1980/__14.html; the
+XRechnung CIUS is a restriction of EN 16931, so conformance implies
+EN 16931 conformance). The XML mirrors the STORED invoice - amounts,
+signs and wording never diverge from the printed document.
+
+Treatment -> UNTDID 5305 VAT category (BT-151/BT-118), with the SAME
+catalog notice the paper document prints as the exemption reason
+(BT-120):
+
+| treatment | category | rate | exemption reason |
+|---|---|---|---|
+| standard | S | per line | - |
+| small_business | E | 0 | `vat_notice.small_business` (§ 19 UStG) |
+| exempt | E | 0 | `vat_notice.exempt` |
+| reverse_charge | AE | 0 | `vat_notice.reverse_charge` (§ 13b UStG / Art. 196) |
+| non_taxable_abroad | O | none (BR-O-5) | `vat_notice.non_taxable_abroad` |
+
+Category O invoices carry NO VAT identifiers (BR-O-2..4): the seller is
+identified by the Steuernummer (scheme FC) alone. Document type codes:
+380 (invoice), 384 with negative amounts + BG-3 preceding-invoice
+reference for Stornorechnungen (decision 2026-07-13: 381 credit notes
+demand positive amounts and would contradict the printed PDF inside the
+same hybrid). One-sum invoices emit a synthetic line: quantity 1, unit
+LS ("lump sum"), name = `invoices.amount_desc`. Unstated item units
+default to C62. Requiredness beyond § 14 Abs. 4 (client e-mail = BT-49,
+buyer reference = BT-10, seller contact phone, IBAN payment means) is
+XRechnung CIUS (BR-DE rules), enforced before the number claim.
+
+---
+
 ## 8. Extending
 
 **Adding a treatment** (e.g. `intra_community_supply`, `export`):

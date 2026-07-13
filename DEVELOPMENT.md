@@ -62,6 +62,14 @@ cold and continue with the same priorities.
   0.0.1a - never regenerate it. (Pre-release, schema changes were
   folded into that single revision; that convention ended with the
   tag.)
+- **E-invoice maintenance duties**: (1) the XRechnung guideline URN in
+  `services/einvoice.py` is version-pinned (KoSIT revises the standard
+  on a schedule and validators retire old versions - bump and re-run
+  acceptance); (2) full conformance is a MANUAL acceptance step, the
+  suite pins structure only: run the KoSIT validator
+  (github.com/itplr-kosit/validator, Java) against the XML and veraPDF
+  against the hybrid whenever the XML builder, the embed step or the
+  LaTeX PDF/A setup change.
 - **Vendored reference data** (src/ims/data/): verbatim copies of
   public datasets (countries/currencies, VAT rates, UN/ECE Rec 20
   units). Provenance, licenses and the refresh procedure per file:

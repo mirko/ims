@@ -526,6 +526,24 @@ def delete_invoice(request):
     return request.response
 
 
+@view_config(route_name="api.invoice_einvoice", renderer="json", request_method="GET", permission="view")
+def download_einvoice(request):
+    """The bare XRechnung XML (for B2G portals that refuse hybrids; the
+    hybrid PDF in `final` already contains the same data)."""
+    from pyramid.response import Response
+
+    invoice = _owned_issued_invoice(request)
+    if invoice is None or not invoice.einvoice:
+        return json_error(request, 404, error="no e-invoice for this invoice")
+    return Response(
+        invoice.einvoice,
+        content_type="application/xml",
+        content_disposition=(
+            f'attachment; filename="{invoice.number}-xrechnung.xml"'
+        ),
+    )
+
+
 @view_config(route_name="api.invoice_cancel", renderer="json", request_method="POST", permission="edit")
 def cancel_invoice(request):
     invoice = _owned_issued_invoice(request)
