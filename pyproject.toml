@@ -47,6 +47,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 ims = [
     "data/*.json",
+    "data/*.csv",
+    "data/SOURCES.md",
     "data/l10n/*.json",
     "data/starter/*.json",
     "templates/*.jinja2",

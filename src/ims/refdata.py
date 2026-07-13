@@ -1,11 +1,15 @@
-"""Static reference data (countries, currencies, VAT rates, locales).
+"""Static reference data (countries, currencies, VAT rates, units,
+locales).
 
-Loaded lazily and cached — gen1 parsed these JSON files at module import
+Loaded lazily and cached — gen1 parsed these files at module import
 time as a side effect, which made the models module impossible to import
-in isolation.
+in isolation. Every vendored file is a VERBATIM copy of its public
+source; provenance, licenses and refresh procedure: data/SOURCES.md.
 """
 
+import csv
 import json
+from datetime import date
 from functools import lru_cache
 from importlib.resources import files
 
@@ -17,41 +21,52 @@ def _load(name: str):
     return json.loads(files("ims.data").joinpath(name).read_text(encoding="utf-8"))
 
 
+def _load_rows(name: str) -> list[dict]:
+    text = files("ims.data").joinpath(name).read_text(encoding="utf-8")
+    return list(csv.DictReader(text.splitlines()))
+
+
 @lru_cache(maxsize=1)
 def countries() -> dict[str, dict]:
-    data = _load("country-codes.json")
-    return {
-        e["ISO3166-1-Alpha-2"]: {
-            "id": e["ISO3166-1-Alpha-2"],
-            "name": e["name"],
-            "name_fr": e["name_fr"],
-            "currency": e["currency_alphabetic_code"] or None,
-            "minor_unit": e["currency_minor_unit"],
+    """datasets/country-codes (ODC-PDDL); multi-currency territories list
+    codes comma-joined - the FIRST one is the customary unit."""
+    result = {}
+    for e in _load_rows("country-codes.csv"):
+        code = e["ISO3166-1-Alpha-2"]
+        if not code:
+            continue
+        currency = (e["ISO4217-currency_alphabetic_code"] or "").split(",")[0]
+        minor = (e["ISO4217-currency_minor_unit"] or "").split(",")[0]
+        result[code] = {
+            "id": code,
+            "name": e["CLDR display name"] or e["official_name_en"] or code,
+            "name_fr": e["official_name_fr"],
+            "currency": currency or None,
+            "minor_unit": int(minor) if minor.strip().isdigit() else None,
         }
-        for e in data
-        if e["ISO3166-1-Alpha-2"]
-    }
+    return result
 
 
 @lru_cache(maxsize=1)
 def currencies() -> dict[str, dict]:
-    data = _load("country-codes.json")
     result: dict[str, dict] = {}
-    for e in data:
-        code = e["currency_alphabetic_code"]
-        if not code:
-            continue
-        entry = result.setdefault(
-            code,
-            {
-                "id": code,
-                "name": e["currency_name"],
-                "minor_unit": e["currency_minor_unit"],
-                "countries": [],
-            },
-        )
-        if e["ISO3166-1-Alpha-2"]:
-            entry["countries"].append(e["ISO3166-1-Alpha-2"])
+    for e in _load_rows("country-codes.csv"):
+        codes = (e["ISO4217-currency_alphabetic_code"] or "").split(",")
+        names = (e["ISO4217-currency_name"] or "").split(",")
+        minors = (e["ISO4217-currency_minor_unit"] or "").split(",")
+        for i, code in enumerate(c.strip() for c in codes if c.strip()):
+            minor = minors[i].strip() if i < len(minors) else ""
+            entry = result.setdefault(
+                code,
+                {
+                    "id": code,
+                    "name": names[i].strip() if i < len(names) else code,
+                    "minor_unit": int(minor) if minor.isdigit() else None,
+                    "countries": [],
+                },
+            )
+            if e["ISO3166-1-Alpha-2"]:
+                entry["countries"].append(e["ISO3166-1-Alpha-2"])
     return result
 
 
@@ -69,15 +84,24 @@ def units() -> dict[str, dict]:
 
 @lru_cache(maxsize=1)
 def vat_rates() -> dict[str, dict]:
+    """ibericode/vat-rates (MIT): {items: {CC: [periods, newest first]}}.
+    The effective period is picked ONCE per process (lru_cache) - a rate
+    change coming into force needs a restart to appear, which is fine
+    for a picker: the invoice's own VAT rate is always user-chosen."""
     data = _load("vat-rates.json")
+    today = date.today().isoformat()
     result = {}
-    for e in data["rates"]:
-        rates = e["periods"][0]["rates"]
-        # 'standard' rate first, so it becomes the default choice
-        result[e["country_code"]] = {
-            "id": e["country_code"],
-            "name": e["name"],
-            "rates": list(reversed(list(rates.values()))),
+    for cc, periods in data["items"].items():
+        current = next(
+            (p for p in periods if p["effective_from"] <= today), periods[-1]
+        )
+        rates = current["rates"]
+        result[cc] = {
+            "id": cc,
+            "name": countries().get(cc, {"name": cc})["name"],
+            # 'standard' rate first, so it becomes the default choice
+            "rates": [rates["standard"]]
+            + [v for k, v in rates.items() if k != "standard"],
         }
     return result
 

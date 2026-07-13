@@ -319,3 +319,16 @@ Format: date - decision - why (and revisit trigger where one exists).
   client email / seller phone (enforced by the future generator, not
   the forms), any XML generation. First per-change Alembic revision of
   the 0.0.1a era (45585ccc69dc), applied to the dev DB via upgrade.
+- **Reference-data provenance documented, sources refreshed**
+  (`data/SOURCES.md`, reviving gen1's `sources.txt` convention): every
+  vendored file lists source, license and refresh URL. country-codes:
+  gen1's data.okfn.org JSON is gone upstream - the canonical
+  distribution is now the CSV from github.com/datasets/country-codes
+  (ODC-PDDL-1.0), vendored verbatim, parsers adapted to the renamed
+  columns (CLDR display name, ISO4217-* fields, comma-joined
+  multi-currency territories). vat-rates: refreshed from adamcooke v2
+  (data ~2015) to its successor ibericode/vat-rates v4 (MIT) - dated
+  effective periods, picked at load time; EE 24% and FI 25.5% arrive
+  with it (DE unchanged 19/7). unit-codes: KoSIT rec20_3, no explicit
+  license (public administrative data; the underlying UNECE
+  recommendation is freely usable).
