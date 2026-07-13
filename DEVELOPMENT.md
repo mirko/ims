@@ -119,6 +119,13 @@ re-learns them:
   synchronizes in-memory objects, which can hide the staleness a
   race-condition test is trying to create - simulate concurrent writers
   with a separate engine/connection.
+- **Raw SQL through the test `db` fixture is silently rolled back**:
+  zope.sqlalchemy commits a session only when it was marked dirty, and
+  only ORM flushes mark it - a bare `session.execute(text("UPDATE ..."))`
+  runs, reads back its own changes inside the transaction, then vanishes
+  at commit with no error. Call `zope.sqlalchemy.mark_changed(session)`
+  first (or mutate via ORM objects). Cost a debugging round while
+  seeding screenshot scenarios: backdates "applied" but never landed.
 - **SQLite `ALTER TABLE RENAME` rewrites inbound foreign keys**: since
   SQLite 3.25 `RENAME TABLE invoices TO invoices_old` also rewrites the
   FK definitions in OTHER tables (`invoice_items`, `periodics`) to point
