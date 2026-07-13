@@ -30,6 +30,19 @@ async function api(path, opts = {}) {
   return data;
 }
 
+/* UI string lookup (bootstrap.i18n, server-resolved for the user's
+ * interface language). Returns the key itself when missing - a visible
+ * marker instead of a blank. {name}-style vars interpolate. */
+function t(key, vars) {
+  let str = (window.IMS && IMS.i18n && IMS.i18n[key]) || key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll("{" + k + "}", v);
+    }
+  }
+  return str;
+}
+
 function uiLocale() {
   const u = IMSUser();
   return (u && u.locale_interface) ? u.locale_interface.replace("_", "-") : undefined;
@@ -87,7 +100,7 @@ function isoDay(value) {
 function parseError(err) {
   const out = { fields: {}, message: null };
   if (!err || !err.status) {
-    out.message = "Network error";
+    out.message = t("error.network");
   } else if (err.status === 422 && err.data && err.data.errors) {
     out.fields = err.data.errors;
     out.message = "Please check the highlighted fields.";
@@ -161,42 +174,42 @@ function reminderPresetSubject(preset) {
 function stateBadges(inv) {
   const badges = [];
   if (inv.cancels) {
-    badges.push({ text: "cancellation", cls: "text-bg-danger" });
+    badges.push({ text: t("badge.cancellation"), cls: "text-bg-danger" });
     // refund story: only when the ORIGINAL was actually paid
     if (inv.date_cleared) {
-      badges.push({ text: "refunded", cls: "text-bg-success" });
+      badges.push({ text: t("badge.refunded"), cls: "text-bg-success" });
     } else if (inv.cancels.date_cleared) {
-      badges.push({ text: "refund pending", cls: "text-bg-warning" });
+      badges.push({ text: t("badge.refund_pending"), cls: "text-bg-warning" });
     }
     return badges;
   }
   if (inv.cancelled) {
-    badges.push({ text: "cancelled", cls: "text-bg-danger" });
-    if (inv.date_cleared) badges.push({ text: "paid", cls: "text-bg-success" });
+    badges.push({ text: t("badge.cancelled"), cls: "text-bg-danger" });
+    if (inv.date_cleared) badges.push({ text: t("badge.paid"), cls: "text-bg-success" });
     return badges; // nothing to collect - no overdue/reminder noise
   }
   if (inv.date_cleared) {
-    badges.push({ text: "paid", cls: "text-bg-success" });
+    badges.push({ text: t("badge.paid"), cls: "text-bg-success" });
     return badges;
   }
   if (inv.date_due && isoDay(inv.date_due) < todayIso()) {
-    badges.push({ text: "overdue", cls: "text-bg-danger" });
+    badges.push({ text: t("badge.overdue"), cls: "text-bg-danger" });
   } else if (!inv.date_due && inv.remind_after && inv.remind_after <= todayIso()) {
     // no printed due date, but due immediately by law and past the
     // statutory 30-day default point - softer wording than "overdue"
-    badges.push({ text: "due since issue", cls: "text-bg-danger" });
+    badges.push({ text: t("badge.due_since_issue"), cls: "text-bg-danger" });
   } else {
-    badges.push({ text: "outstanding", cls: "text-bg-warning" });
+    badges.push({ text: t("badge.outstanding"), cls: "text-bg-warning" });
   }
   if (inv.notice_count) {
     badges.push({
-      text: inv.notice_count + (inv.notice_count === 1 ? " reminder" : " reminders")
+      text: inv.notice_count + " " + (inv.notice_count === 1 ? t("badge.reminder_one") : t("badge.reminder_many"))
         + (inv.last_notice_name ? " - " + inv.last_notice_name : ""),
       cls: "text-bg-info",
     });
   }
   if (inv.remind_after === null) {
-    badges.push({ text: "reminders muted", cls: "text-bg-secondary" });
+    badges.push({ text: t("badge.muted"), cls: "text-bg-secondary" });
   } else if (inv.remind_after > todayIso() && !inv.notice_count) {
     // "snoozed" only when deferred BEYOND the natural anchor (due date,
     // or issue+30 without one) - a fresh invoice waiting for its due
@@ -208,7 +221,7 @@ function stateBadges(inv) {
     const anchor = inv.date_due
       || (inv.date_issued ? isoAddDays(isoDay(inv.date_issued), 30) : null);
     if (anchor && inv.remind_after > anchor) {
-      badges.push({ text: "snoozed until " + fmtDate(inv.remind_after), cls: "text-bg-secondary" });
+      badges.push({ text: t("badge.snoozed", {date: fmtDate(inv.remind_after)}), cls: "text-bg-secondary" });
     }
   }
   return badges;
@@ -389,7 +402,7 @@ document.addEventListener("alpine:init", () => {
       this.error = null;
       try {
         const res = await api("/api/invoices/preview", { method: "POST", body: this._previewPayload(p) });
-        showDocument("Preview: " + (p.name || ""), res.final, res.output_mime);
+        showDocument(t("common.preview") + ": " + (p.name || ""), res.final, res.output_mime);
       } catch (err) {
         this.error = parseError(err).message;
       } finally {
@@ -398,7 +411,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async issue(p) {
-      if (!confirm("Issue this periodic invoice now?")) return;
+      if (!confirm(t("confirm.issue_periodic"))) return;
       this.busy = true;
       this.error = null;
       try {
@@ -437,7 +450,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async removeDraft(d) {
-      if (!confirm("Delete this draft?")) return;
+      if (!confirm(t("confirm.delete_draft"))) return;
       try {
         await api("/api/invoices/" + d.id, { method: "DELETE" });
         this.drafts = this.drafts.filter((x) => x.id !== d.id);
@@ -474,11 +487,7 @@ document.addEventListener("alpine:init", () => {
   }));
 
   /* ----------------------------------------------------- invoice detail */
-  const VAT_TREATMENT_LABELS = {
-    small_business: "Small business (§ 19 UStG) - no VAT",
-    exempt: "VAT-exempt supply",
-    reverse_charge: "Reverse charge (recipient owes the VAT)",
-  };
+  // treatment labels live in the ui catalog (vat_treatment.long.*)
 
   Alpine.data("invoiceDetailPage", (invoiceId) => ({
     inv: null,
@@ -591,8 +600,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async deleteNotice(n) {
-      if (!confirm('Delete the reminder "' + n.name + '"? If it was already '
-          + "sent to the client, keep it - the record documents what went out.")) return;
+      if (!confirm(t("confirm.delete_notice", {name: n.name}))) return;
       this.busy = true;
       try {
         await api("/api/payment-notices/" + n.id, { method: "DELETE" });
@@ -696,7 +704,10 @@ document.addEventListener("alpine:init", () => {
     },
 
     get treatmentLabel() {
-      return (this.inv && VAT_TREATMENT_LABELS[this.inv.vat_treatment]) || "";
+      if (!this.inv || this.inv.vat_treatment === "standard") return "";
+      const key = "vat_treatment.long." + this.inv.vat_treatment;
+      const label = t(key);
+      return label === key ? "" : label;
     },
 
     get vatLines() {
@@ -752,17 +763,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     remove() {
-      if (!confirm(
-        "Really DELETE this issued invoice?\n\n" +
-        "Its number will be REUSED by the next invoice. If this invoice " +
-        "ever left the building (sent, handed over, booked), deleting it " +
-        "violates retention duties (GoBD/§ 14b UStG: issued invoices must " +
-        "stay unchanged and retained) and the recipient may hold a document " +
-        "whose number your books will reassign to something else.\n\n" +
-        "In most cases a cancellation (Stornorechnung) is the correct way " +
-        "to void an invoice - it keeps the trail intact. Delete only slips " +
-        "that verifiably never reached anyone.\n\n" +
-        "Delete anyway?")) return;
+      if (!confirm(t("confirm.delete_invoice"))) return;
       return this._do(async () => {
         await api("/api/invoices/" + this.inv.id, { method: "DELETE" });
         window.location.href = "/invoices";
@@ -1153,10 +1154,12 @@ document.addEventListener("alpine:init", () => {
     /* defaults: user overrides template, both per entity (0 org / 1 m / 2 f)
      * and per invoice locale; only fields still holding an auto-filled or
      * empty value are overwritten (ported from gen1). */
-    prefillLabels: {
-      salutation: "Salutation", body: "Text", footer: "Footer",
-      valediction: "Valediction", payment_terms: "Payment terms",
-      signature: "Signature",
+    get prefillLabels() {
+      return {
+        salutation: t("prose.salutation"), body: t("prose.body_short"),
+        footer: t("prose.footer"), valediction: t("prose.valediction"),
+        payment_terms: t("prose.payment_terms"), signature: t("prose.signature"),
+      };
     },
 
     fillDefaults(fromPresetChange = false) {
@@ -1444,7 +1447,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async deleteDraft() {
-      if (!confirm("Delete this draft? Unsaved edits are discarded with it.")) return;
+      if (!confirm(t("confirm.delete_draft_edits"))) return;
       this.busy = true;
       this.alert = null;
       try {
@@ -1462,9 +1465,7 @@ document.addEventListener("alpine:init", () => {
       // every invoice it issues from now on (already-issued ones are
       // frozen) - say so before persisting
       if (this.periodicName && !confirm(
-        `This draft is the template of periodic "${this.periodicName}". ` +
-        "Saving changes what ALL its future invoices will contain " +
-        "(already-issued invoices are unaffected). Save?"
+        t("confirm.save_periodic_template", {name: this.periodicName})
       )) return;
       this.busy = true;
       this.alert = null;
@@ -1503,24 +1504,14 @@ document.addEventListener("alpine:init", () => {
 
     preview() {
       return this._submit("/api/invoices/preview", async (res) => {
-        showDocument("Preview", res.final, res.output_mime);
+        showDocument(t("common.preview"), res.final, res.output_mime);
       });
     },
 
     save() {
       if (this.editId) {
         // the deletion warning's sibling: replacing an issued document
-        if (!confirm(
-          "Really RE-ISSUE this invoice under the same number?\n\n" +
-          "The stored document is replaced. If this invoice ever left " +
-          "the building (sent, handed over, booked), changing it " +
-          "violates retention duties (GoBD/§ 14b UStG: issued invoices " +
-          "must stay unchanged and retained) and the recipient keeps " +
-          "the old version under the same number.\n\n" +
-          "In most cases a cancellation (Stornorechnung) plus a new " +
-          "invoice is the correct way to fix an issued invoice - edit " +
-          "only slips that verifiably never reached anyone.\n\n" +
-          "Re-issue anyway?")) return;
+        if (!confirm(t("confirm.reissue"))) return;
         return this._do_reissue();
       }
       // cross-border invoices get the advisory dialog (factors IMS does
@@ -1529,7 +1520,7 @@ document.addEventListener("alpine:init", () => {
       if (this.cancelsId) {
         // treatment is fixed by the original - the cross-border advisory
         // has nothing to decide here
-        if (!confirm("Issue this cancellation? It will get a final invoice number.")) return;
+        if (!confirm(t("confirm.issue_cancellation"))) return;
         return this.issueConfirmed();
       }
       if (this.isCrossBorder) {
@@ -1538,7 +1529,7 @@ document.addEventListener("alpine:init", () => {
         ).show();
         return;
       }
-      if (!confirm("Issue this invoice? It will get a final invoice number.")) return;
+      if (!confirm(t("confirm.issue_invoice"))) return;
       return this.issueConfirmed();
     },
 
@@ -1708,7 +1699,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async remove() {
-      if (!confirm("Delete this client?")) return;
+      if (!confirm(t("confirm.delete_client"))) return;
       this.busy = true;
       try {
         await api("/api/clients/" + this.clientId, { method: "DELETE" });
@@ -1827,7 +1818,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async remove() {
-      if (!confirm("Stop and delete this periodic? Issued invoices remain; the template draft becomes an ordinary draft again.")) return;
+      if (!confirm(t("confirm.delete_periodic"))) return;
       this.busy = true;
       try {
         await api("/api/periodics/" + this.editing.id, { method: "DELETE" });
@@ -1982,7 +1973,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async remove() {
-      if (!confirm("Delete this text preset? Invoices are not affected.")) return;
+      if (!confirm(t("confirm.delete_tpreset"))) return;
       this.busy = true;
       try {
         await api("/api/text-presets/" + this.editing.id, { method: "DELETE" });
@@ -2151,7 +2142,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async remove() {
-      if (!confirm("Delete this item preset? Invoices are not affected.")) return;
+      if (!confirm(t("confirm.delete_ipreset"))) return;
       this.busy = true;
       try {
         await api("/api/item-presets/" + this.editing.id, { method: "DELETE" });

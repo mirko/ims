@@ -332,3 +332,22 @@ Format: date - decision - why (and revisit trigger where one exists).
   with it (DE unchanged 19/7). unit-codes: KoSIT rec20_3, no explicit
   license (public administrative data; the underlying UNECE
   recommendation is freely usable).
+- **UI localized wholesale: English + German.** REVERSAL of the
+  2026-07-04 English-only decision, through its own revisit trigger
+  ("as one project, never per-string"). UI strings moved into flat
+  catalogs `data/l10n/ui/{en,de}.json` - deliberately separate files
+  from the document catalogs (product wording vs document wording, no
+  user-facing rewording expectations). Mechanics: language part of
+  locale_interface selects the catalog, Accept-Language for anonymous
+  pages; English merges as per-key fallback; Jinja reads `ui[...]`,
+  app.js reads bootstrap.i18n via `t(key, vars)`. The German catalog
+  uses invoicing Fachsprache (Dauerrechnungen, Positionsvorlagen,
+  Zahlungsziel, Nummernkreis, Stornorechnung, vorschüssig/
+  nachschüssig); the English catalog sheds the German loanwords the UI
+  had mixed in (Zahlungserinnerung/Mahnung -> payment reminder/dunning
+  notice). Out of scope, revisit trigger noted: server-generated API
+  error messages and marshmallow validation messages stay English
+  (localizing them means an error-code contract, not strings). Pitfall
+  encoded in ARCHITECTURE.md: Alpine x-for loop variables must not be
+  named `t` (shadowing the lookup helper). Browser tests assert
+  wording-free via l10n.ui_string.

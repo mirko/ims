@@ -1,16 +1,15 @@
 {% extends "layout.jinja2" %}
-{% block title %}Periodics - IMS{% endblock %}
+{% block title %}{{ ui["nav.periodics"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="periodicsPage" x-cloak>
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Periodic invoices</h1>
-    <button class="btn btn-primary" @click="startNew()" x-show="!editing">New periodic</button>
+    <h1 class="h3 mb-0">{{ ui["periodic.heading"] }}</h1>
+    <button class="btn btn-primary" @click="startNew()" x-show="!editing">{{ ui["periodic.new"] }}</button>
   </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
   <p class="text-body-secondary" x-show="loaded && !periodics.length && !editing">
-    No periodics yet. A periodic issues a recurring invoice from a template
-    draft on a monthly schedule; due ones appear on the dashboard.
+    {{ ui["periodic.empty"] }}
   </p>
 
   <div class="list-group record-rows periodic-rows mb-4" x-show="!editing && periodics.length">
@@ -25,12 +24,12 @@
         <span class="text-body-secondary text-truncate"
               x-text="p.template.client ? p.template.client.name_full : ''"></span>
         <span class="text-body-secondary text-nowrap"
-              x-text="'every ' + p.interval + ' month' + (p.interval > 1 ? 's' : '')"></span>
+              x-text="t('periodic.every', {n: p.interval})"></span>
         <span class="text-nowrap">
           <span class="badge text-bg-warning" x-show="p.date_issue"
-                x-text="'due ' + fmtDate(p.date_issue)"></span>
+                x-text="t('periodic.due', {date: fmtDate(p.date_issue)})"></span>
           <span class="form-text" x-show="!p.date_issue"
-                x-text="p.times_issued + ' issued'"></span>
+                x-text="t('periodic.issued_count', {n: p.times_issued})"></span>
         </span>
         <span class="invoice-row-amount" x-text="money(p.template.amount)"></span>
       </a>
@@ -41,7 +40,7 @@
     <form @submit.prevent="save()">
       <div class="row g-3 mb-3">
         <div class="col-md-6">
-          <label class="form-label">Name</label>
+          <label class="form-label">{{ ui["common.name"] }}</label>
           <input class="form-control" type="text" x-model="editing.name" required>
           <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
         </div>
@@ -51,74 +50,63 @@
         <div class="col-12"><hr class="mt-1 mb-0"></div>
 
         <div class="col-12">
-          <label class="form-label">Template draft</label>
+          <label class="form-label">{{ ui["periodic.template"] }}</label>
           <div class="input-group">
             <select class="form-select" x-model.number="editing.template_id"
                     :disabled="frozen"
                     x-effect="drafts; editing.template_id; $nextTick(() => $el.value = editing.template_id || '')">
-              <option value="">choose...</option>
+              <option value="">{{ ui["common.choose"] }}</option>
               <template x-for="d in selectableDrafts" :key="d.id">
                 <option :value="d.id" x-text="draftSlug(d)"></option>
               </template>
             </select>
             <a class="btn btn-outline-secondary" x-show="editing.template_id"
-               :href="'/invoices/new?draft=' + editing.template_id">Edit draft</a>
+               :href="'/invoices/new?draft=' + editing.template_id">{{ ui["periodic.edit_draft"] }}</a>
           </div>
-          <small class="form-text">
-            The draft provides recipient, amounts and texts; placeholders
-            re-resolve on every issue. Items are not supported yet.
-          </small>
+          <small class="form-text">{{ ui["periodic.template_hint"] }}</small>
           <div class="field-error" x-text="(errors.template_id || []).join(', ')"></div>
         </div>
 
         <div class="col-md-4">
-          <label class="form-label">Interval (months)</label>
+          <label class="form-label">{{ ui["periodic.interval"] }}</label>
           <input class="form-control" type="number" min="1" max="36"
                  x-model.number="editing.interval" :disabled="frozen" required>
           <div class="field-error" x-text="(errors.interval || []).join(', ')"></div>
         </div>
         <div class="col-md-4">
-          <label class="form-label">First service period starts</label>
+          <label class="form-label">{{ ui["periodic.first_period"] }}</label>
           <input class="form-control" type="date" x-model="editing.date_first"
                  :disabled="frozen" required>
           <div class="field-error" x-text="(errors.date_first || []).join(', ')"></div>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Billing</label>
+          <label class="form-label">{{ ui["periodic.billing"] }}</label>
           <select class="form-select" x-model="editing.pre_post" :disabled="frozen">
-            <option value="false">before the service period (pre-billed)</option>
-            <option value="true">after the service period (post-billed)</option>
+            <option value="false">{{ ui["periodic.billing_pre"] }}</option>
+            <option value="true">{{ ui["periodic.billing_post"] }}</option>
           </select>
         </div>
 
         <div class="col-12" x-show="frozen">
-          <small class="form-text">
-            Schedule and template are fixed once invoices were issued
-            (<span x-text="editing.times_issued"></span> so far) - service
-            periods derive from them. To change the schedule, stop this
-            periodic and create a new one.
-          </small>
+          <small class="form-text" x-text="t('periodic.frozen_hint', {n: editing.times_issued})"></small>
         </div>
 
         {# internal note: IMS-only, editable like the name even while the
            schedule is frozen; the rule draws the document/IMS line #}
         <div class="col-12">
           <hr class="mt-1 mb-3">
-          <label class="form-label" for="periodic_comment">Internal note</label>
+          <label class="form-label" for="periodic_comment">{{ ui["common.internal_note"] }}</label>
           <textarea class="form-control" id="periodic_comment" rows="2" x-model="editing.comment"></textarea>
-          <small class="form-text">
-            Stays in IMS - never printed on any document. Placeholders are
-            not substituted here.
-          </small>
+          <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
         </div>
       </div>
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"
-                x-text="editing.id ? 'Save periodic' : 'Create periodic'"></button>
-        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelEdit()">Cancel</button>
+                x-text="editing.id ? t('periodic.save') : t('periodic.create')"></button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="cancelEdit()">{{ ui["common.cancel"] }}</button>
         <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
-                :disabled="busy" @click="remove()">Stop &amp; delete</button>
+                :disabled="busy" @click="remove()">{{ ui["periodic.stop_delete"] }}</button>
       </div>
     </form>
   </template>

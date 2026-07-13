@@ -1,11 +1,11 @@
 {% extends "layout.jinja2" %}
-{% block title %}Dashboard - IMS{% endblock %}
+{% block title %}{{ ui["nav.dashboard"] }} - IMS{% endblock %}
 {% block scripts %}
 <script src="{{ request.static_url('ims:static/vendor/chartjs-4.5.1.umd.js') }}"></script>
 {% endblock %}
 {% block content %}
 <div x-data="dashboardPage" x-cloak>
-  <h1 class="h3 mb-4">Welcome, {{ bootstrap.user.name_full or bootstrap.user.username }}</h1>
+  <h1 class="h3 mb-4">{{ ui["dash.welcome"] }}, {{ bootstrap.user.name_full or bootstrap.user.username }}</h1>
 
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
 
@@ -17,16 +17,12 @@
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
           <div>
-            <h5 class="card-title mb-1">A new business year has begun</h5>
+            <h5 class="card-title mb-1">{{ ui["dash.newyear.title"] }}</h5>
             <p class="card-text mb-0">
-              No invoice has been issued in the current business year yet -
-              this is the one window in which the otherwise frozen business
-              essentials (number generator, VAT scheme, currency, business
-              year start) can still be reviewed and changed. Once the first
-              invoice of the year is issued, they freeze again.
+              {{ ui["dash.newyear.text"] }}
             </p>
           </div>
-          <a class="btn btn-primary" href="{{ request.route_url('settings') }}">Review settings</a>
+          <a class="btn btn-primary" href="{{ request.route_url('settings') }}">{{ ui["dash.newyear.review"] }}</a>
         </div>
       </div>
     </div>
@@ -40,7 +36,7 @@
         <div class="d-flex justify-content-between align-items-start">
           <div>
             <h5 class="card-title mb-1">
-              Payment overdue:
+              {{ ui["dash.overdue.title"] }}:
               <span x-text="inv.client ? inv.client.name_full : ''"></span>
             </h5>
             <p class="card-text mb-1">
@@ -49,16 +45,13 @@
             </p>
             <p class="card-text text-body-secondary mb-0">
               <template x-if="inv.date_due">
-                <span>due <span x-text="fmtDate(inv.date_due)"></span>,
-                  <span x-text="overdueDays(inv)"></span> day(s) overdue</span>
+                <span x-text="t('dash.overdue.due_since', {date: fmtDate(inv.date_due), days: overdueDays(inv)})"></span>
               </template>
               <template x-if="!inv.date_due">
-                <span>no stated due date - due since issue
-                  (<span x-text="overdueDays(inv)"></span> day(s))</span>
+                <span x-text="t('dash.overdue.no_due', {days: overdueDays(inv)})"></span>
               </template>
               <template x-if="inv.notice_count">
-                <span> - <span x-text="inv.notice_count"></span> reminder(s) sent,
-                  last: <span x-text="inv.last_notice_name"></span></span>
+                <span x-text="' - ' + t('dash.overdue.reminders', {n: inv.notice_count, last: inv.last_notice_name})"></span>
               </template>
             </p>
           </div>
@@ -66,24 +59,24 @@
         <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
           <select class="form-select form-select-sm w-auto" x-model="pickedPreset[inv.id]"
                   x-show="reminderPresets.length">
-            <option value="">reminder (built-in wording)</option>
+            <option value="">{{ ui["reminder.preset_none"] }}</option>
             <template x-for="p in reminderPresets" :key="p.id">
               <option :value="p.id" x-text="p.name"></option>
             </template>
           </select>
           <button class="btn btn-sm btn-primary" :disabled="busy" @click="createReminder(inv)">
-            Create reminder
+            {{ ui["reminder.create"] }}
           </button>
           <button class="btn btn-sm btn-outline-success" :disabled="busy" @click="markPaid(inv)">
-            Mark as paid
+            {{ ui["dash.overdue.mark_paid"] }}
           </button>
           <div class="btn-group btn-group-sm ms-auto">
             <button class="btn btn-outline-secondary" :disabled="busy" @click="remindLater(inv, 7)">
-              Not now (7 days)
+              {{ ui["dash.overdue.not_now"] }}
             </button>
             <button class="btn btn-outline-secondary" :disabled="busy" @click="remindLater(inv, null)"
-                    title="never remind me about this invoice again">
-              Never
+                    :title="t('dash.overdue.never_hint')">
+              {{ ui["dash.overdue.never"] }}
             </button>
           </div>
         </div>
@@ -94,26 +87,26 @@
   <template x-for="p in duePeriodics()" :key="p.id">
     <div class="card mb-3">
       <div class="card-body">
-        <h5 class="card-title">Periodic invoice due: <span x-text="p.name"></span></h5>
+        <h5 class="card-title">{{ ui["dash.periodic.title"] }}: <span x-text="p.name"></span></h5>
         <p class="card-text mb-1">
           <span x-text="p.template.client ? p.template.client.name_full : ''"></span> -
           <strong x-text="money(p.template.amount)"></strong>
         </p>
         <p class="card-text text-body-secondary">
-          Service period <span x-text="fmtDate(p.date_service_start)"></span> -
-          <span x-text="fmtDate(p.date_service_end)"></span>,
-          due <span x-text="fmtDate(p.date_issue)"></span>
-          (<span x-text="p.pre_post ? 'post' : 'pre'"></span>-billed,
-          every <span x-text="p.interval"></span> month(s), running since <span x-text="fmtDate(p.date_first)"></span>)
+          <span x-text="t('dash.periodic.line', {
+            start: fmtDate(p.date_service_start), end: fmtDate(p.date_service_end),
+            due: fmtDate(p.date_issue),
+            mode: p.pre_post ? t('periodic.post_billed') : t('periodic.pre_billed'),
+            interval: p.interval, since: fmtDate(p.date_first)})"></span>
         </p>
-        <button class="btn btn-outline-secondary btn-sm me-2" :disabled="busy" @click="preview(p)">Preview</button>
-        <button class="btn btn-primary btn-sm" :disabled="busy" @click="issue(p)">Issue invoice</button>
+        <button class="btn btn-outline-secondary btn-sm me-2" :disabled="busy" @click="preview(p)">{{ ui["common.preview"] }}</button>
+        <button class="btn btn-primary btn-sm" :disabled="busy" @click="issue(p)">{{ ui["invoice.issue"] }}</button>
       </div>
     </div>
   </template>
 
   <div class="card">
-    <div class="card-header">Revenue <span x-text="new Date().getFullYear()"></span></div>
+    <div class="card-header">{{ ui["dash.revenue"] }} <span x-text="new Date().getFullYear()"></span></div>
     <div class="card-body">
       <canvas id="revenue_chart" height="90"></canvas>
     </div>

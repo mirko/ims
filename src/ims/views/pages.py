@@ -7,19 +7,42 @@ from time import monotonic
 
 from sqlalchemy import select
 
+from .. import l10n
 from ..models import User
 from ..schemas import UserSchema
 from ..security import check_password, dummy_verify
 
 
+def _ui_lang(request) -> str:
+    """Interface language: the user's locale_interface, else the
+    browser's Accept-Language, else English. Only the LANGUAGE part
+    selects the catalog; the full locale still drives number/date
+    formatting in the frontend."""
+    user = request.identity
+    if user is not None and user.locale_interface:
+        return user.locale_interface
+    offers = l10n.ui_languages()
+    try:
+        matches = request.accept_language.acceptable_offers(offers)
+        return matches[0][0] if matches else l10n.DEFAULT_LANGUAGE
+    except Exception:
+        return l10n.DEFAULT_LANGUAGE
+
+
 def _page_context(request) -> dict:
     """Data embedded into every page (window.IMS) so the frontend does not
-    have to fetch the current user before it can render anything."""
+    have to fetch the current user before it can render anything. The UI
+    string catalog rides along: `ui` for Jinja, bootstrap.i18n for JS."""
     user = request.identity
+    lang = _ui_lang(request)
+    catalog = l10n.ui_catalog(lang)
     return {
+        "lang": lang,
+        "ui": catalog,
         "bootstrap": {
             "user": UserSchema().dump(user) if user else None,
-        }
+            "i18n": catalog,
+        },
     }
 
 
@@ -37,7 +60,9 @@ def home(request):
 def login_form(request):
     if request.identity is not None:
         return HTTPFound(request.route_url("dashboard"))
-    return {"failed": False, "bootstrap": {"user": None}}
+    lang = _ui_lang(request)
+    return {"failed": False, "lang": lang, "ui": l10n.ui_catalog(lang),
+            "bootstrap": {"user": None, "i18n": l10n.ui_catalog(lang)}}
 
 
 LOGIN_MAX_FAILURES = 5
@@ -65,7 +90,10 @@ def login(request):
     now = monotonic()
     if fails >= LOGIN_MAX_FAILURES and now < until:
         request.response.status = 429
-        return {"failed": True, "locked": True, "bootstrap": {"user": None}}
+        lang = _ui_lang(request)
+        return {"failed": True, "locked": True, "lang": lang,
+                "ui": l10n.ui_catalog(lang),
+                "bootstrap": {"user": None, "i18n": l10n.ui_catalog(lang)}}
     user = request.dbsession.execute(
         select(User).where(User.username == username)
     ).scalar_one_or_none()
@@ -81,7 +109,9 @@ def login(request):
         dummy_verify(password)
     throttle[username] = (fails + 1, now + LOGIN_LOCKOUT_SECONDS)
     request.response.status = 403
-    return {"failed": True, "bootstrap": {"user": None}}
+    lang = _ui_lang(request)
+    return {"failed": True, "lang": lang, "ui": l10n.ui_catalog(lang),
+            "bootstrap": {"user": None, "i18n": l10n.ui_catalog(lang)}}
 
 
 @view_config(route_name="logout", request_method="POST", permission="view")

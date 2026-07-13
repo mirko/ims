@@ -1,14 +1,14 @@
 {% extends "layout.jinja2" %}
-{% block title %}Clients - IMS{% endblock %}
+{% block title %}{{ ui["nav.clients"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="clientsPage" x-cloak>
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Clients</h1>
-    <a class="btn btn-primary" href="{{ request.route_url('client_new') }}">New client</a>
+    <h1 class="h3 mb-0">{{ ui["nav.clients"] }}</h1>
+    <a class="btn btn-primary" href="{{ request.route_url('client_new') }}">{{ ui["client.new"] }}</a>
   </div>
 
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
-  <p class="text-body-secondary" x-show="loaded && !clients.length">No clients yet.</p>
+  <p class="text-body-secondary" x-show="loaded && !clients.length">{{ ui["clients.empty"] }}</p>
 
   <div class="list-group record-rows client-rows">
     <template x-for="c in clients" :key="c.id">

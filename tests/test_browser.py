@@ -35,6 +35,14 @@ import pytest
 
 from .conftest import PASSWORD, api_headers, invoice_payload, login
 
+# alice's interface locale is de_DE (conftest) - the UI renders German;
+# assertions therefore go through the catalog (wording-free convention)
+from ims.l10n import ui_string
+
+
+def U(key):
+    return ui_string(key, "de")
+
 CHROMIUM = shutil.which("chromium")
 CHROMEDRIVER = shutil.which("chromedriver")
 REMOTE_URL = os.environ.get("IMS_WEBDRIVER_URL")
@@ -215,7 +223,7 @@ def test_preset_select_shows_none_after_toggle_back(server, browser, testapp):
         sel,
     )
     assert state[0] == 0, "closed dropdown shows nothing (selectedIndex -1)"
-    assert "none" in state[1]
+    assert U("invoice.preset_none") in state[1]
 
 
 def test_item_reorder_buttons(server, browser):
@@ -226,7 +234,8 @@ def test_item_reorder_buttons(server, browser):
     WebDriverWait(browser, 10).until(
         lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
     )
-    add = browser.find_element(By.XPATH, "//button[contains(., 'add item')]")
+    add = browser.find_element(
+        By.XPATH, f"//button[contains(., {U('invoice.add_item')!r})]")
     # layout shifts as rows appear; JS clicks avoid interception flakes
     browser.execute_script("arguments[0].click()", add)
     browser.execute_script("arguments[0].click()", add)
@@ -237,7 +246,7 @@ def test_item_reorder_buttons(server, browser):
     # move the second row up
     browser.execute_script(
         "arguments[0].click()",
-        rows[1].find_element(By.CSS_SELECTOR, "button[title='move up']"),
+        rows[1].find_element(By.CSS_SELECTOR, f"button[title='{U('invoice.move_up')}']"),
     )
     values = [
         r.find_element(By.CSS_SELECTOR, "input[x-model='item.desc']").get_attribute("value")
@@ -246,8 +255,8 @@ def test_item_reorder_buttons(server, browser):
     assert values == ["B", "A"]
     # boundary buttons disabled
     rows = browser.find_elements(By.CSS_SELECTOR, "tbody tr")
-    assert rows[0].find_element(By.CSS_SELECTOR, "button[title='move up']").get_attribute("disabled")
-    assert rows[1].find_element(By.CSS_SELECTOR, "button[title='move down']").get_attribute("disabled")
+    assert rows[0].find_element(By.CSS_SELECTOR, f"button[title='{U('invoice.move_up')}']").get_attribute("disabled")
+    assert rows[1].find_element(By.CSS_SELECTOR, f"button[title='{U('invoice.move_down')}']").get_attribute("disabled")
 
 
 def test_prefill_conflict_dialog(server, browser, testapp):
@@ -386,7 +395,7 @@ def test_reminder_preset_prefills_composer(server, browser, testapp, client_payl
 
     def trigger(d):
         shown = [b for b in d.find_elements(By.CSS_SELECTOR, "button")
-                 if b.text.startswith("Create reminder") and b.is_displayed()]
+                 if b.text.startswith(U("reminder.create")) and b.is_displayed()]
         return shown[0] if shown else False
 
     # JS click: the button sits below the fold of the headless viewport
@@ -445,7 +454,7 @@ def test_client_form_saves_without_email(server, browser, testapp):
         """)
     browser.execute_script(
         "[...document.querySelectorAll('button')]"
-        ".find(b => b.textContent.trim() === 'Save').click()")
+        ".find(b => b.textContent.trim() === arguments[0]).click()", U("common.save"))
     WebDriverWait(browser, 10).until(lambda d: d.current_url.endswith("/clients"))
     clients = testapp.get("/api/clients", status=200).json
     created = next(c for c in clients if c["name"] == "Mailless GmbH")

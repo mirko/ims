@@ -1,18 +1,15 @@
 {% extends "layout.jinja2" %}
-{% block title %}Item presets - IMS{% endblock %}
+{% block title %}{{ ui["nav.item_presets"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="itemPresetsPage" x-cloak>
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Item presets</h1>
-    <button class="btn btn-primary" @click="startNew()" x-show="!editing">New presets</button>
+    <h1 class="h3 mb-0">{{ ui["nav.item_presets"] }}</h1>
+    <button class="btn btn-primary" @click="startNew()" x-show="!editing">{{ ui["ipreset.new"] }}</button>
   </div>
 
   <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
   <p class="text-body-secondary" x-show="loaded && !presets.length && !editing">
-    No presets yet. An item preset prefills one invoice item (description,
-    amount, VAT rate) and may carry column captions for the item table;
-    captions with the same content form one item "type" - the invoice form
-    only offers presets matching the captions already on the invoice.
+    {{ ui["ipreset.empty"] }}
   </p>
 
   <div class="list-group record-rows item-preset-rows mb-4" x-show="!editing">
@@ -27,7 +24,7 @@
         <span class="text-body-secondary text-truncate" x-text="p.desc || ''"></span>
         <span class="text-body-secondary text-nowrap" x-text="p.language"></span>
         <span class="invoice-row-amount"
-              x-text="p.amount ? money(p.amount) + (p.gross ? ' gross' : ' net') : ''"></span>
+              x-text="p.amount ? money(p.amount) + ' ' + (p.gross ? t('amount.gross_lc') : t('amount.net_lc')) : ''"></span>
       </a>
     </template>
   </div>
@@ -39,21 +36,19 @@
            non-blank row saves as its OWN preset (named by description),
            the fields below the rows apply to each one created #}
         <div class="col-md-6" x-show="editing.id">
-          <label class="form-label">Name</label>
+          <label class="form-label">{{ ui["common.name"] }}</label>
           <input class="form-control" type="text" x-model="editing.name" :required="!!editing.id">
           <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Language</label>
+          <label class="form-label">{{ ui["common.language"] }}</label>
           <input class="form-control" type="text" x-model="editing.language"
                  list="preset_languages" placeholder="de / en / de_AT ..." required>
           <datalist id="preset_languages">
             <option value="de"></option>
             <option value="en"></option>
           </datalist>
-          <small class="form-text">
-            The invoice form only offers presets matching the invoice language.
-          </small>
+          <small class="form-text">{{ ui["preset.language_hint"] }}</small>
           <div class="field-error" x-text="(errors.language || []).join(', ')"></div>
         </div>
 
@@ -67,18 +62,18 @@
                inputs it describes #}
             <div class="row g-2 align-items-end">
               <div class="col-md-5">
-                <label class="form-label mb-0">Items - one preset each</label>
+                <label class="form-label mb-0">{{ ui["ipreset.bulk_label"] }}</label>
               </div>
               <div class="col-md-2">
-                <small class="form-text d-block">amounts are</small>
+                <small class="form-text d-block">{{ ui["ipreset.amounts_are"] }}</small>
                 <select class="form-select form-select-sm" x-model="editing.gross">
-                  <option value="false">net</option>
-                  <option value="true">gross</option>
+                  <option value="false">{{ ui["amount.net_lc"] }}</option>
+                  <option value="true">{{ ui["amount.gross_lc"] }}</option>
                 </select>
               </div>
               {# shared like the net/gross meaning; UN/ECE Rec 20 #}
               <div class="col-md-3">
-                <small class="form-text d-block">unit (e-invoices)</small>
+                <small class="form-text d-block">{{ ui["ipreset.unit_bulk"] }}</small>
                 <select class="form-select form-select-sm" x-model="editing.unit">
                   <option value="">-</option>
                   <template x-for="u in units" :key="u.id">
@@ -93,33 +88,30 @@
             <template x-for="(row, idx) in editing.rows" :key="row._uid">
               <div class="row g-2 mt-0">
                 <div class="col-md-7">
-                  <input class="form-control" type="text" placeholder="Description"
+                  <input class="form-control" type="text" :placeholder="t('item.desc')"
                          x-model="row.desc" @input="ensureTrailingBlank()">
                 </div>
                 <div class="col-md-2">
                   <input class="form-control text-end" type="text" inputmode="decimal"
-                         placeholder="Amount" x-model="row.amount" @input="ensureTrailingBlank()">
+                         :placeholder="t('item.amount')" x-model="row.amount" @input="ensureTrailingBlank()">
                 </div>
                 <div class="col-md-2">
                   <select class="form-select" x-model="row.vat_perc"
                           x-effect="vats; row.vat_perc; $nextTick(() => $el.value = row.vat_perc || '')">
-                    <option value="">no VAT prefill</option>
+                    <option value="">{{ ui["ipreset.no_vat_prefill"] }}</option>
                     <template x-for="v in vats" :key="v">
                       <option :value="v" x-text="v"></option>
                     </template>
                   </select>
                 </div>
                 <div class="col-md-1">
-                  <button type="button" class="btn btn-outline-danger" title="remove"
+                  <button type="button" class="btn btn-outline-danger" :title="t('common.remove')"
                           x-show="idx < editing.rows.length - 1"
                           @click="editing.rows.splice(idx, 1)">&minus;</button>
                 </div>
               </div>
             </template>
-            <small class="form-text">
-              Prefills only - description, amount and VAT rate stay
-              adjustable per invoice; blank amounts are filled in there.
-            </small>
+            <small class="form-text">{{ ui["ipreset.bulk_hint"] }}</small>
           </div>
         </template>
 
@@ -127,25 +119,25 @@
           <div class="col-12">
             <div class="row g-2">
               <div class="col-md-5">
-                <label class="form-label">Description</label>
+                <label class="form-label">{{ ui["item.desc"] }}</label>
                 <input class="form-control" type="text" x-model="editing.desc">
                 <div class="field-error" x-text="(errors.desc || []).join(', ')"></div>
               </div>
               <div class="col-md-2">
-                <label class="form-label">Amount</label>
+                <label class="form-label">{{ ui["item.amount"] }}</label>
                 <input class="form-control text-end" type="text" inputmode="decimal" x-model="editing.amount">
                 <div class="field-error" x-text="(errors.amount || []).join(', ')"></div>
               </div>
               <div class="col-md-1">
-                <label class="form-label">meaning</label>
+                <label class="form-label">{{ ui["ipreset.meaning"] }}</label>
                 <select class="form-select" x-model="editing.gross">
-                  <option value="false">net</option>
-                  <option value="true">gross</option>
+                  <option value="false">{{ ui["amount.net_lc"] }}</option>
+                  <option value="true">{{ ui["amount.gross_lc"] }}</option>
                 </select>
               </div>
               {# UN/ECE Rec 20 unit of measure (e-invoice BT-130) #}
               <div class="col-md-2">
-                <label class="form-label">Unit</label>
+                <label class="form-label">{{ ui["item.unit"] }}</label>
                 <select class="form-select" x-model="editing.unit"
                         x-effect="units; editing.unit; $nextTick(() => $el.value = editing.unit || '')">
                   <option value="">-</option>
@@ -156,10 +148,10 @@
                 <div class="field-error" x-text="(errors.unit || []).join(', ')"></div>
               </div>
               <div class="col-md-2">
-                <label class="form-label">VAT %</label>
+                <label class="form-label">{{ ui["item.vat_perc"] }}</label>
                 <select class="form-select" x-model="editing.vat_perc"
                         x-effect="vats; editing.vat_perc; $nextTick(() => $el.value = editing.vat_perc || '')">
-                  <option value="">none</option>
+                  <option value="">{{ ui["common.none"] }}</option>
                   <template x-for="v in vats" :key="v">
                     <option :value="v" x-text="v"></option>
                   </template>
@@ -167,44 +159,33 @@
                 <div class="field-error" x-text="(errors.vat_perc || []).join(', ')"></div>
               </div>
             </div>
-            <small class="form-text">
-              Prefills only - description, amount and VAT rate stay
-              adjustable per invoice.
-            </small>
+            <small class="form-text">{{ ui["ipreset.singular_hint"] }}</small>
           </div>
         </template>
 
         <div class="col-12">
-          <label class="form-label">Column captions</label>
+          <label class="form-label">{{ ui["ipreset.captions"] }}</label>
           <div class="row g-2">
             <div class="col-md-2">
-              <input class="form-control" type="text" x-model="editing.headers.quantity" placeholder="Qty column">
+              <input class="form-control" type="text" x-model="editing.headers.quantity" :placeholder="t('ipreset.caption_qty')">
             </div>
             <div class="col-md-7">
-              <input class="form-control" type="text" x-model="editing.headers.desc" placeholder="Description column">
+              <input class="form-control" type="text" x-model="editing.headers.desc" :placeholder="t('ipreset.caption_desc')">
             </div>
             <div class="col-md-3">
-              <input class="form-control" type="text" x-model="editing.headers.amount" placeholder="Amount column">
+              <input class="form-control" type="text" x-model="editing.headers.amount" :placeholder="t('ipreset.caption_amount')">
             </div>
           </div>
-          <small class="form-text">
-            Optional. Printed as the item table's header row and shown in the
-            invoice form; identical captions form one item type. All empty =
-            untyped preset, usable on any invoice.
-          </small>
+          <small class="form-text">{{ ui["ipreset.captions_hint"] }}</small>
           <div class="field-error" x-text="(errors.headers || []).join(', ')"></div>
         </div>
 
         <div class="col-12">
           <label class="form-label mb-0">
             <input class="form-check-input me-1" type="checkbox" x-model="editing.quantities">
-            Enable quantities by default
+            {{ ui["ipreset.quantities_flag"] }}
           </label>
-          <small class="form-text d-block">
-            When this preset adds the first item, the invoice's quantities
-            mode switches on (amounts become unit prices) - the checkbox in
-            the invoice form remains adjustable.
-          </small>
+          <small class="form-text d-block">{{ ui["ipreset.quantities_hint"] }}</small>
         </div>
 
         {# internal note: catalog metadata (per preset, so bulk authoring
@@ -213,25 +194,22 @@
            that line visually #}
         <div class="col-12" x-show="editing.id">
           <hr class="mt-1 mb-3">
-          <label class="form-label" for="item_preset_comment">Internal note</label>
+          <label class="form-label" for="item_preset_comment">{{ ui["common.internal_note"] }}</label>
           <textarea class="form-control" id="item_preset_comment" rows="2" x-model="editing.comment"></textarea>
-          <small class="form-text">
-            Stays in IMS - never printed on any document. Placeholders
-            are not substituted here.
-          </small>
+          <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
         </div>
       </div>
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"
-                x-text="editing.id ? 'Save preset' : 'Create presets'"></button>
+                x-text="editing.id ? t('preset.save') : t('ipreset.create_many')"></button>
         {# a copy of the working state INCLUDING unsaved edits; the name
            must differ (unique per user) - a 422 on the name field guides #}
         <button type="button" class="btn btn-outline-primary" x-show="editing.id"
-                :disabled="busy" @click="save(true)">Save as new</button>
-        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="editing = null">Cancel</button>
+                :disabled="busy" @click="save(true)">{{ ui["preset.save_as_new"] }}</button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="editing = null">{{ ui["common.cancel"] }}</button>
         <button type="button" class="btn btn-outline-danger ms-auto" x-show="editing.id"
-                :disabled="busy" @click="remove()">Delete</button>
+                :disabled="busy" @click="remove()">{{ ui["common.delete"] }}</button>
       </div>
     </form>
   </template>

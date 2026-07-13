@@ -3,9 +3,9 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-9" x-data="settingsPage" x-cloak>
-    <h1 class="h3 mb-4">Settings</h1>
+    <h1 class="h3 mb-4">{{ ui["settings.heading"] }}</h1>
 
-    <div class="alert alert-success" x-show="saved">Settings saved.</div>
+    <div class="alert alert-success" x-show="saved">{{ ui["settings.saved"] }}</div>
     <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
     <template x-if="user && !user.set_up">
       <div class="alert alert-info">
@@ -16,69 +16,69 @@
     <template x-if="refdata && user">
       <form @submit.prevent="save()">
         <fieldset class="mb-4">
-          <legend class="h5">Credentials</legend>
+          <legend class="h5">{{ ui["settings.credentials"] }}</legend>
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Username</label>
+              <label class="form-label">{{ ui["login.username"] }}</label>
               <input class="form-control" type="text" x-model="form.username" autocomplete="username">
               <div class="field-error" x-text="(errors.username || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">New password</label>
+              <label class="form-label">{{ ui["settings.new_password"] }}</label>
               <input class="form-control" type="password" x-model="form.password" autocomplete="new-password">
               <div class="field-error" x-text="(errors.password || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Repeat password</label>
+              <label class="form-label">{{ ui["settings.repeat_password"] }}</label>
               <input class="form-control" type="password" x-model="form.password_2" autocomplete="new-password">
             </div>
           </div>
         </fieldset>
 
         <fieldset class="mb-4">
-          <legend class="h5">Invoicer address</legend>
+          <legend class="h5">{{ ui["settings.address"] }}</legend>
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Type</label>
+              <label class="form-label">{{ ui["client.type"] }}</label>
               <select class="form-select" x-model.number="form.entity">
-                <option value="0">Organisation</option>
-                <option value="1">Mr.</option>
-                <option value="2">Mrs.</option>
+                <option value="0">{{ ui["entity.org"] }}</option>
+                <option value="1">{{ ui["entity.mr"] }}</option>
+                <option value="2">{{ ui["entity.mrs"] }}</option>
               </select>
             </div>
             <template x-if="form.entity > 0">
               <div class="col-md-4">
-                <label class="form-label">First name</label>
+                <label class="form-label">{{ ui["client.name_first"] }}</label>
                 <input class="form-control" type="text" x-model="form.name_first">
               </div>
             </template>
             <div class="col-md-4">
-              <label class="form-label" x-text="form.entity > 0 ? 'Last name' : 'Name of organisation'"></label>
+              <label class="form-label" x-text="form.entity > 0 ? t('client.name_last') : t('client.name_org')"></label>
               <input class="form-control" type="text" x-model="form.name">
               <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
             </div>
             <div class="col-md-9">
-              <label class="form-label">Street</label>
+              <label class="form-label">{{ ui["client.street"] }}</label>
               <input class="form-control" type="text" x-model="form.street">
               <div class="field-error" x-text="(errors.street || []).join(', ')"></div>
             </div>
             <div class="col-md-3">
-              <label class="form-label">No.</label>
+              <label class="form-label">{{ ui["client.house_nr"] }}</label>
               <input class="form-control" type="text" x-model="form.house_nr">
               <div class="field-error" x-text="(errors.house_nr || []).join(', ')"></div>
             </div>
             <div class="col-md-3">
-              <label class="form-label">Postal code</label>
+              <label class="form-label">{{ ui["client.zip"] }}</label>
               <input class="form-control" type="text" x-model="form.zip_code">
               <div class="field-error" x-text="(errors.zip_code || []).join(', ')"></div>
             </div>
             <div class="col-md-9">
-              <label class="form-label">City</label>
+              <label class="form-label">{{ ui["client.city"] }}</label>
               <input class="form-control" type="text" x-model="form.city">
               <div class="field-error" x-text="(errors.city || []).join(', ')"></div>
             </div>
             <div class="col-md-8">
-              <label class="form-label">Country</label>
+              <label class="form-label">{{ ui["client.country"] }}</label>
               <select class="form-select" x-model="form.country_id" @change="guessFromCountry()" x-effect="refdata; form.country_id; $nextTick(() => $el.value = form.country_id)">
                 <template x-for="c in refdata.countries" :key="c.id">
                   <option :value="c.id" x-text="c.name"></option>
@@ -87,22 +87,22 @@
               <div class="field-error" x-text="(errors.country_id || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">E-mail</label>
+              <label class="form-label">{{ ui["client.email"] }}</label>
               <input class="form-control" type="email" x-model="form.email">
               <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Website (optional)</label>
+              <label class="form-label">{{ ui["settings.www"] }}</label>
               <input class="form-control" type="text" x-model="form.www">
               <div class="field-error" x-text="(errors.www || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Phone (optional)</label>
+              <label class="form-label">{{ ui["settings.phone"] }}</label>
               <input class="form-control" type="text" x-model="form.phone">
               <div class="field-error" x-text="(errors.phone || []).join(', ')"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Mobile (optional)</label>
+              <label class="form-label">{{ ui["settings.mobile"] }}</label>
               <input class="form-control" type="text" x-model="form.mobile">
               <div class="field-error" x-text="(errors.mobile || []).join(', ')"></div>
             </div>
@@ -112,12 +112,12 @@
         {# order matters: the issuer type (VAT scheme vs small business)
            decides which identifiers below even apply #}
         <fieldset class="mb-4">
-          <legend class="h5">Taxation</legend>
+          <legend class="h5">{{ ui["settings.taxation"] }}</legend>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">VAT scheme (country)</label>
+              <label class="form-label">{{ ui["settings.vat_scheme"] }}</label>
               <select class="form-select" x-model="form.vats_id" :disabled="form.no_vat || frozen" x-effect="refdata; form.vats_id; $nextTick(() => $el.value = form.vats_id)">
-                <option value="">choose...</option>
+                <option value="">{{ ui["common.choose"] }}</option>
                 <template x-for="v in refdata.vat_rates" :key="v.id">
                   <option :value="v.id" x-text="v.name + ' (' + v.rates.join(', ') + ')'"></option>
                 </template>
@@ -125,68 +125,54 @@
               <div class="form-check mt-2">
                 <input class="form-check-input" type="checkbox" id="user_no_vat"
                        x-model="form.no_vat" :disabled="frozen">
-                <label class="form-check-label" for="user_no_vat">I do not state VAT (small business, § 19 UStG)</label>
+                <label class="form-check-label" for="user_no_vat">{{ ui["settings.no_vat"] }}</label>
               </div>
-              <small class="form-text" x-show="frozen">
-                Frozen while the current business year contains invoices.
-              </small>
+              <small class="form-text" x-show="frozen">{{ ui["settings.frozen_short"] }}</small>
               <div class="field-error" x-text="(errors.vats_id || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Tax number (Steuernummer) *</label>
+              <label class="form-label">{{ ui["settings.tax_number"] }}</label>
               <input class="form-control" type="text" x-model="form.tax_number">
-              <small class="form-text">
-                Required - the number your Finanzamt issued for the
-                business. NOT the personal 11-digit Steuer-ID.
-              </small>
+              <small class="form-text">{{ ui["settings.tax_number_hint"] }}</small>
               <div class="field-error" x-text="(errors.tax_number || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Additional EU identifier</label>
+              <label class="form-label">{{ ui["settings.eu_id"] }}</label>
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="euid_none" value="none" x-model="euIdKind">
-                <label class="form-check-label" for="euid_none">None - invoices state the Steuernummer</label>
+                <label class="form-check-label" for="euid_none">{{ ui["settings.eu_id_none"] }}</label>
               </div>
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="euid_vat" value="vat" x-model="euIdKind">
-                <label class="form-check-label" for="euid_vat">USt-IdNr. (VAT ID; needed for reverse charge / intra-EU)</label>
+                <label class="form-check-label" for="euid_vat">{{ ui["settings.eu_id_vat"] }}</label>
               </div>
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="euid_ku" value="ku"
                        x-model="euIdKind" :disabled="!form.no_vat">
                 <label class="form-check-label" for="euid_ku"
                        :class="{ 'text-body-secondary': !form.no_vat }">
-                  Kleinunternehmer-IdNr. (EU small business scheme)
-                  <small class="form-text" x-show="!form.no_vat">
-                    - requires the small-business profile ("I do not state
-                    VAT" above)
-                  </small>
+                  {{ ui["settings.eu_id_ku"] }}
+                  <small class="form-text" x-show="!form.no_vat">{{ ui["settings.eu_id_ku_hint"] }}</small>
                 </label>
               </div>
               <input class="form-control mt-2" type="text" x-show="euIdKind === 'vat'"
                      x-model="form.vat_id" placeholder="e.g. DE123456789">
               <input class="form-control mt-2" type="text" x-show="euIdKind === 'ku'"
                      x-model="form.ku_id">
-              <small class="form-text" x-show="euIdKind !== 'none'">
-                When set, this identifier is printed on invoices instead of
-                the Steuernummer.
-              </small>
+              <small class="form-text" x-show="euIdKind !== 'none'">{{ ui["settings.eu_id_hint"] }}</small>
               <div class="field-error" x-text="(errors.vat_id || []).concat(errors.ku_id || []).join(', ')"></div>
             </div>
           </div>
         </fieldset>
 
         <fieldset class="mb-4" :disabled="frozen">
-          <legend class="h5">Business essentials</legend>
-          <div class="alert alert-warning" x-show="frozen">
-            An invoice has already been issued in the current business year;
-            these settings are frozen until the next business year starts.
-          </div>
+          <legend class="h5">{{ ui["settings.essentials"] }}</legend>
+          <div class="alert alert-warning" x-show="frozen">{{ ui["settings.frozen_long"] }}</div>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Invoice number generator</label>
+              <label class="form-label">{{ ui["settings.nr_generator"] }}</label>
               <select class="form-select" x-model="form.invoice_nr_generator_id" x-effect="refdata; form.invoice_nr_generator_id; $nextTick(() => $el.value = form.invoice_nr_generator_id)">
-                <option value="">choose...</option>
+                <option value="">{{ ui["common.choose"] }}</option>
                 <template x-for="g in refdata.number_generators" :key="g.id">
                   <option :value="g.id" x-text="g.name"></option>
                 </template>
@@ -196,7 +182,7 @@
                 <small class="form-text">
                   <span x-text="generator.desc"></span>
                   <span x-show="generator.examples">
-                    Examples:
+                    {{ ui["settings.examples"] }}:
                     <template x-for="ex in generator.examples || []">
                       <code class="me-2" x-text="ex[0]"></code>
                     </template>
@@ -205,9 +191,9 @@
               </template>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Currency</label>
+              <label class="form-label">{{ ui["settings.currency"] }}</label>
               <select class="form-select" x-model="form.currency" x-effect="refdata; form.currency; $nextTick(() => $el.value = form.currency)">
-                <option value="">choose...</option>
+                <option value="">{{ ui["common.choose"] }}</option>
                 <template x-for="c in refdata.currencies" :key="c.id">
                   <option :value="c.id" x-text="c.id + ' - ' + c.name"></option>
                 </template>
@@ -215,12 +201,12 @@
               <div class="field-error" x-text="(errors.currency || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">First day of business year</label>
+              <label class="form-label">{{ ui["settings.businessyear"] }}</label>
               <input class="form-control" type="date" x-model="form.date_businessyear_start"
                      :disabled="anchorLocked">
               <small class="form-text">
-                Ends: <span x-text="businessYearEnd"></span>
-                <span x-show="anchorLocked"> - fixed once invoices exist</span>
+                {{ ui["settings.by_ends"] }}: <span x-text="businessYearEnd"></span>
+                <span x-show="anchorLocked"> - {{ ui["settings.by_locked"] }}</span>
               </small>
               <div class="field-error" x-text="(errors.date_businessyear_start || []).join(', ')"></div>
             </div>
@@ -231,46 +217,43 @@
            terms only affect FUTURE invoices and were never backend-frozen -
            editable any time, business year active or not #}
         <fieldset class="mb-4">
-          <legend class="h5">Payment</legend>
+          <legend class="h5">{{ ui["detail.payment"] }}</legend>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Bank account (printed on invoices, optional)</label>
-              <input class="form-control mb-1" type="text" x-model="form.bank_name" placeholder="Bank name">
+              <label class="form-label">{{ ui["settings.bank"] }}</label>
+              <input class="form-control mb-1" type="text" x-model="form.bank_name" :placeholder="t('settings.bank_name')">
               <input class="form-control mb-1" type="text" x-model="form.iban" placeholder="IBAN">
-              <input class="form-control" type="text" x-model="form.bic" placeholder="BIC (optional - SEPA is IBAN-only)">
+              <input class="form-control" type="text" x-model="form.bic" :placeholder="t('settings.bic')">
               <div class="field-error" x-text="(errors.iban || []).concat(errors.bic || []).concat(errors.bank_name || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Payment term (Zahlungsziel, days)</label>
+              <label class="form-label">{{ ui["settings.payment_days"] }}</label>
               <input class="form-control" type="number" min="0" max="365"
                      x-model.number="form.default_payment_days" :disabled="!form.default_due_notice">
               <div class="form-check mt-1">
                 <input class="form-check-input" type="checkbox" id="due_notice_default"
                        x-model="form.default_due_notice">
                 <label class="form-check-label" for="due_notice_default">
-                  State a due date on invoices by default
+                  {{ ui["settings.due_default"] }}
                 </label>
               </div>
-              <small class="form-text">
-                Default due date for new invoices: date of invoice + this
-                many days. Both can be overridden per invoice.
-              </small>
+              <small class="form-text">{{ ui["settings.payment_days_hint"] }}</small>
               <div class="field-error" x-text="(errors.default_payment_days || []).join(', ')"></div>
             </div>
           </div>
         </fieldset>
 
         <fieldset class="mb-4">
-          <legend class="h5">Localisation</legend>
+          <legend class="h5">{{ ui["settings.l10n"] }}</legend>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Locale for invoices</label>
+              <label class="form-label">{{ ui["settings.locale_invoices"] }}</label>
               <input class="form-control" type="text" list="locales_list" x-model="form.locale_invoices"
                      placeholder="e.g. de_DE">
               <div class="field-error" x-text="(errors.locale_invoices || []).join(', ')"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Locale for the interface (numbers, dates)</label>
+              <label class="form-label">{{ ui["settings.locale_interface"] }}</label>
               <input class="form-control" type="text" list="locales_list" x-model="form.locale_interface"
                      placeholder="e.g. en_GB">
               <div class="field-error" x-text="(errors.locale_interface || []).join(', ')"></div>
@@ -284,44 +267,44 @@
         </fieldset>
 
         <fieldset class="mb-4">
-          <legend class="h5">Invoice defaults</legend>
+          <legend class="h5">{{ ui["settings.defaults"] }}</legend>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Default template</label>
+              <label class="form-label">{{ ui["settings.default_template"] }}</label>
               <select class="form-select" x-model="form.defaults.template_id" x-effect="refdata; form.defaults.template_id; $nextTick(() => $el.value = form.defaults.template_id)">
-                <option value="">none</option>
+                <option value="">{{ ui["common.none"] }}</option>
                 <template x-for="t in refdata.invoice_templates.filter((t) => !t.deprecated)" :key="t.id">
                   <option :value="t.id" x-text="t.name"></option>
                 </template>
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Entered amounts are by default</label>
+              <label class="form-label">{{ ui["settings.default_vat_incl"] }}</label>
               <select class="form-select" x-model.number="form.defaults.vat_incl" :disabled="form.no_vat">
-                <option value="0">depending on client (organisation: net, person: gross)</option>
-                <option value="1">net (VAT excluded)</option>
-                <option value="2">gross (VAT included)</option>
+                <option value="0">{{ ui["settings.vat_incl_auto"] }}</option>
+                <option value="1">{{ ui["settings.vat_incl_net"] }}</option>
+                <option value="2">{{ ui["settings.vat_incl_gross"] }}</option>
               </select>
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Default text preset</label>
+              <label class="form-label">{{ ui["settings.default_preset"] }}</label>
               <select class="form-select" x-model.number="form.defaults.text_preset_id"
                       x-effect="textPresets; form.defaults.text_preset_id; $nextTick(() => $el.value = form.defaults.text_preset_id || '')">
-                <option value="">none - use the built-in defaults</option>
+                <option value="">{{ ui["settings.preset_none"] }}</option>
                 <template x-for="p in textPresets" :key="p.id">
                   <option :value="p.id" x-text="p.name + ' (' + p.language + ')'"></option>
                 </template>
               </select>
               <small class="form-text">
-                Prefills new invoices; manage presets on the
-                <a href="{{ request.route_url('text_presets') }}">Text presets</a> page.
+                {{ ui["settings.preset_hint"] }}
+                <a href="{{ request.route_url('text_presets') }}">{{ ui["nav.text_presets"] }}</a>
               </small>
             </div>
           </div>
         </fieldset>
 
-        <button type="submit" class="btn btn-primary" :disabled="busy">Save settings</button>
+        <button type="submit" class="btn btn-primary" :disabled="busy">{{ ui["settings.save"] }}</button>
       </form>
     </template>
   </div>

@@ -1,10 +1,10 @@
 {% extends "layout.jinja2" %}
-{% block title %}Invoices - IMS{% endblock %}
+{% block title %}{{ ui["nav.invoices"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="invoicesPage" x-cloak>
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Invoices</h1>
-    <a class="btn btn-primary" href="{{ request.route_url('invoice_new') }}">New invoice</a>
+    <h1 class="h3 mb-0">{{ ui["nav.invoices"] }}</h1>
+    <a class="btn btn-primary" href="{{ request.route_url('invoice_new') }}">{{ ui["invoice.new"] }}</a>
   </div>
 
   <div class="alert alert-danger" x-show="error" x-text="error"></div>
@@ -13,16 +13,16 @@
      no place inside it. The row label is an on-the-fly display slug -
      never persisted, may collide, changes as the draft is edited. #}
   <div class="mb-4" x-show="drafts.length">
-    <h2 class="h6 text-body-secondary">Drafts</h2>
+    <h2 class="h6 text-body-secondary">{{ ui["invoices.drafts"] }}</h2>
     <div class="list-group record-rows client-rows">
       <template x-for="d in drafts" :key="d.id">
         <a class="list-group-item list-group-item-action" :href="'/invoices/new?draft=' + d.id">
           <span class="record-name text-truncate">
-            <span class="badge text-bg-secondary me-2">draft</span>
+            <span class="badge text-bg-secondary me-2">{{ ui["badge.draft"] }}</span>
             <span class="badge text-bg-info me-2" x-show="d.periodic_name"
-                  x-text="'periodic: ' + d.periodic_name"></span>
+                  x-text="t('badge.periodic') + ': ' + d.periodic_name"></span>
             <span class="badge text-bg-info me-2" x-show="d.comment"
-                  :title="d.comment">note</span>
+                  :title="d.comment">{{ ui["badge.note"] }}</span>
             <span x-text="draftSlug(d)"></span>
           </span>
           {# disabled, not hidden, when a periodic owns the draft; the
@@ -30,12 +30,11 @@
              events); a disabled button also fires no click at all, so
              the row link does not navigate either #}
           <span :title="d.periodic_name
-                  ? 'This draft is the template of periodic \u201c' + d.periodic_name
-                    + '\u201d - stop the periodic first.'
+                  ? t('invoices.draft_locked', {name: d.periodic_name})
                   : ''">
             <button type="button" class="btn btn-sm btn-outline-danger"
                     :disabled="!!d.periodic_name"
-                    @click.prevent.stop="removeDraft(d)">delete</button>
+                    @click.prevent.stop="removeDraft(d)">{{ ui["common.delete_lc"] }}</button>
           </span>
         </a>
       </template>
@@ -44,12 +43,12 @@
 
   <nav class="justify-content-center align-items-center gap-3 mb-3"
      :class="loaded ? 'd-flex' : 'd-none'">
-    <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; previous year</button>
+    <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; {{ ui["invoices.prev_year"] }}</button>
     <strong x-text="year"></strong>
-    <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">next year &raquo;</button>
+    <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">{{ ui["invoices.next_year"] }} &raquo;</button>
   </nav>
 
-  <p class="text-body-secondary" x-show="loaded && !invoices.length">No invoices in this year.</p>
+  <p class="text-body-secondary" x-show="loaded && !invoices.length">{{ ui["invoices.empty"] }}</p>
 
   {# same list idiom as the clients page: hoverable rows, row = link to
      the detail page (the former accordion body only duplicated facts
@@ -66,7 +65,7 @@
           {# presence marker, not a state: the note itself is on the
              detail page (and in the hover tooltip) #}
           <span class="badge ms-1 text-bg-info" x-show="inv.comment"
-                :title="inv.comment">note</span>
+                :title="inv.comment">{{ ui["badge.note"] }}</span>
         </span>
         <span class="invoice-row-amount" x-text="money(inv.amount_gross)"></span>
       </a>

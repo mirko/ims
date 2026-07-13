@@ -5,51 +5,51 @@
 
 <div class="row g-3">
   <div class="col-12">
-    <label class="form-label">Type</label>
+    <label class="form-label">{{ ui["client.type"] }}</label>
     <select class="form-select" x-model.number="client.entity">
-      <option value="0">Organisation</option>
-      <option value="1">Mr.</option>
-      <option value="2">Mrs.</option>
+      <option value="0">{{ ui["entity.org"] }}</option>
+      <option value="1">{{ ui["entity.mr"] }}</option>
+      <option value="2">{{ ui["entity.mrs"] }}</option>
     </select>
   </div>
 
   <template x-if="client.entity > 0">
     <div class="col-md-6">
-      <label class="form-label">First name</label>
+      <label class="form-label">{{ ui["client.name_first"] }}</label>
       <input class="form-control" type="text" x-model="client.name_first">
       <div class="field-error" x-text="(errors.name_first || []).join(', ')"></div>
     </div>
   </template>
   <div :class="client.entity > 0 ? 'col-md-6' : 'col-12'">
-    <label class="form-label" x-text="client.entity > 0 ? 'Last name' : 'Name of organisation'"></label>
+    <label class="form-label" x-text="client.entity > 0 ? t('client.name_last') : t('client.name_org')"></label>
     <input class="form-control" type="text" x-model="client.name">
     <div class="field-error" x-text="(errors.name || []).join(', ')"></div>
   </div>
 
   <div class="col-md-9">
-    <label class="form-label">Street</label>
+    <label class="form-label">{{ ui["client.street"] }}</label>
     <input class="form-control" type="text" x-model="client.street">
     <div class="field-error" x-text="(errors.street || []).join(', ')"></div>
   </div>
   <div class="col-md-3">
-    <label class="form-label">No.</label>
+    <label class="form-label">{{ ui["client.house_nr"] }}</label>
     <input class="form-control" type="text" x-model="client.house_nr">
     <div class="field-error" x-text="(errors.house_nr || []).join(', ')"></div>
   </div>
 
   <div class="col-md-3">
-    <label class="form-label">Postal code</label>
+    <label class="form-label">{{ ui["client.zip"] }}</label>
     <input class="form-control" type="text" x-model="client.zip_code">
     <div class="field-error" x-text="(errors.zip_code || []).join(', ')"></div>
   </div>
   <div class="col-md-9">
-    <label class="form-label">City</label>
+    <label class="form-label">{{ ui["client.city"] }}</label>
     <input class="form-control" type="text" x-model="client.city">
     <div class="field-error" x-text="(errors.city || []).join(', ')"></div>
   </div>
 
   <div class="col-12">
-    <label class="form-label">Country</label>
+    <label class="form-label">{{ ui["client.country"] }}</label>
     <select class="form-select" x-model="client.country_id" x-effect="countries; client.country_id; $nextTick(() => $el.value = client.country_id)">
       <template x-for="c in countries" :key="c.id">
         <option :value="c.id" x-text="c.name" :selected="c.id === client.country_id"></option>
@@ -59,39 +59,36 @@
   </div>
 
   <div class="col-md-6">
-    <label class="form-label">Phone</label>
+    <label class="form-label">{{ ui["client.phone"] }}</label>
     <input class="form-control" type="text" x-model="client.phone">
     <div class="field-error" x-text="(errors.phone || []).join(', ')"></div>
   </div>
   <div class="col-md-6">
-    <label class="form-label">E-mail</label>
+    <label class="form-label">{{ ui["client.email"] }}</label>
     <input class="form-control" type="email" x-model="client.email">
     <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
   </div>
 
   <div class="col-md-6">
-    <label class="form-label">VAT ID (optional)</label>
+    <label class="form-label">{{ ui["client.vat_id"] }}</label>
     <input class="form-control" type="text" x-model="client.vat_id" placeholder="e.g. DE123456789">
-    <small class="form-text">Required before reverse-charge invoices can be issued to this client.</small>
+    <small class="form-text">{{ ui["client.vat_id_hint"] }}</small>
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
   </div>
 
   {# the rule draws the line between document data and IMS-only #}
   <div class="col-12">
     <hr class="mt-1 mb-3">
-    <label class="form-label">Internal note</label>
+    <label class="form-label">{{ ui["common.internal_note"] }}</label>
     <textarea class="form-control" rows="2" x-model="client.comment"></textarea>
-    <small class="form-text">
-      Stays in IMS - never printed on any document. Placeholders are not
-      substituted here.
-    </small>
+    <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
   </div>
 
   <div class="col-12 d-flex gap-2">
-    <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">Save</button>
+    <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">{{ ui["common.save"] }}</button>
     {# delete lives in the edit view (no detail page), like the other
        entities' editors; clients with invoices are refused with a 409 #}
     <button type="button" class="btn btn-outline-danger ms-auto" x-show="clientId"
-            :disabled="busy" @click="remove()">Delete</button>
+            :disabled="busy" @click="remove()">{{ ui["common.delete"] }}</button>
   </div>
 </div>
