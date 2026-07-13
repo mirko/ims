@@ -13,6 +13,11 @@
 \usepackage[a-3b]{pdfx}
 \BLOCK{endif}
 \usepackage[utf8]{inputenc}
+% Latin Modern (T1) supplies Type-1 outlines for the T1/TS1 glyphs German
+% invoice text needs; without it pdfTeX falls back to bitmap (PK) fonts,
+% which cannot be generated on a read-only host and are invalid in PDF/A.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{csquotes}
 \usepackage{textcomp}
 \usepackage[pass,a4paper]{geometry}

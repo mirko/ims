@@ -472,3 +472,34 @@ BZSt responses are unsigned, so a server-fetched archive is equally
 self-recorded, and users can only write to their own clients. The
 browser test stubs `window.fetch` for the eVatR URL (the suite still
 never touches the network); API tests submit canned raw responses.
+
+## 2026-07-13 (LaTeX fonts: Latin Modern for embeddable outlines)
+
+**Both invoice templates (and the g-brief2 reminder) now load
+`\usepackage[T1]{fontenc}` + `\usepackage{lmodern}`.** Previously they
+loaded neither, leaving the default OT1 Computer Modern plus, via the
+kernel's TS1 support and German typography (babel ngerman, csquotes
+quotes, small-caps letterhead), EC/TS1 companion faces (`tcrm…`,
+`ecrm…`) that exist only as Metafont-generated **PK bitmaps**.
+
+Why this matters beyond aesthetics:
+
+- **PK bitmaps are invalid in PDF/A.** A PDF/A-3 e-invoice that embeds
+  bitmap fonts is not conformant, so the e-invoice output was not
+  actually valid PDF/A. Latin Modern ships Type-1 outlines for the T1
+  and TS1 encodings, which embed as real font programs - a
+  precondition for PDF/A-3. (Full conformance still depends on the
+  OutputIntent/XMP that pdfx provides and should be confirmed with
+  veraPDF; that remains a documented manual step. This change removes
+  the font blocker, which was the concrete defect.)
+- **It makes offline, compiler-free rendering possible.** PK fonts are
+  generated on demand by Metafont into a writable cache. With outline
+  fonts the document needs no font generation at render time - relevant
+  for the OpenWrt port (read-mostly target, no Metafont packaged) and
+  simply faster/cleaner everywhere.
+
+Discovered while porting IMS to OpenWrt: the cross-built pdfTeX (which
+cannot silently fall back to PK generation) refused to render until the
+fonts were outline. On the developer host the fallback was invisible
+because Metafont + a writable cache were present, which is why the
+latent PDF/A issue went unnoticed.
