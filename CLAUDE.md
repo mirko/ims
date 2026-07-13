@@ -23,6 +23,10 @@
   development; the history MAY be squashed (partially or fully) before
   release - which is why decisions must live in DECISIONS.md, not only
   in commit messages. "Greenfield" refers to runtime installations only.
+- README.md is the shop window: its Features and Limitations sections
+  must stay current - update them in the same commit whenever a feature
+  lands, a limitation appears, or one is lifted. Screenshots live in
+  docs/screenshots/ (curated, refreshed when views change materially).
 - Run the test suite (`.venv/bin/python -m pytest`) before committing;
   rendered-document assertions are part of the contract.
 - Read DEVELOPMENT.md for process conventions, the pitfall catalog and
