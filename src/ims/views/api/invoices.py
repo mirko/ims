@@ -59,6 +59,7 @@ def _apply_payload(invoice: Invoice, data) -> None:
             desc=item["desc"],
             amount=item["amount"],
             quantity=item.get("quantity"),
+            unit=item.get("unit"),
             vat_perc=item.get("vat_perc"),
         )
         for pos, item in enumerate(data.get("items", []), start=1)
@@ -139,6 +140,7 @@ def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
         invoice.items = [
             InvoiceItem(pos=pos, desc=item["desc"], amount=item["amount"],
                         quantity=item.get("quantity"),
+                        unit=item.get("unit"),
                         vat_perc=item.get("vat_perc"))
             for pos, item in enumerate(data["items"], start=1)
         ]

@@ -270,9 +270,8 @@ templates at once.
 
 - `GET/PUT /api/user` - current user profile/settings
 - `GET /api/refdata` - countries, currencies, VAT schemes, locales,
-  number generators, invoice templates
-- `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`,
-  `GET /api/clients/{id}/summary`
+  UN/ECE Rec 20 unit codes, number generators, invoice templates
+- `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`
 - `GET /api/invoices?year=` (envelope with `has_prev`/`has_next` - the
   "page" is one business year), `POST /api/invoices` (direct issue),
   `POST /api/invoices/preview`, `GET/PUT/PATCH/DELETE

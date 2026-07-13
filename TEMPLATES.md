@@ -106,9 +106,10 @@ receive under `invoice.`:
   three figures printed on a document always sum exactly. The backend
   never derives net from gross.
 - **Items**: `line_items` (`pos`, `desc`, `amount` = the LINE total,
-  `quantity` locale-formatted or None, `vat_perc`, `vat_abs`,
-  `amount_gross`) and `vat_groups` (`{perc, vat_abs, vat_label,
-  vat_excl_hint, lines}` per rate). `with_quantities` is the derived
+  `quantity` locale-formatted or None, `unit` = raw UN/ECE Rec 20 code
+  or None (e-invoice data; templates MAY print it, none does today),
+  `vat_perc`, `vat_abs`, `amount_gross`) and `vat_groups` (`{perc,
+  vat_abs, vat_label, vat_excl_hint, lines}` per rate). `with_quantities` is the derived
   invoice-level flag for template-wide layout decisions; the unit price
   is not part of the contract. `item_headers` (`{quantity, desc,
   amount}` captions, escaped, every key present or the whole value

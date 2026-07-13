@@ -182,6 +182,9 @@
                     <input class="form-control form-control-sm" type="text" placeholder="Qty"
                            x-model="itemHeaders.quantity" :disabled="locked">
                   </th>
+                  {# UN/ECE Rec 20 unit (e-invoice BT-130); not printed
+                     on paper documents unless a template opts in #}
+                  <th x-show="quantitiesEnabled" title="unit of measure (e-invoices)">Unit</th>
                   <th>
                     <input class="form-control form-control-sm" type="text" placeholder="Description"
                            x-model="itemHeaders.desc" :disabled="locked">
@@ -203,6 +206,10 @@
                     <td x-show="quantitiesEnabled" style="max-width: 6rem">
                       <input class="form-control text-end" type="text" inputmode="decimal"
                              x-model="item.quantity" :disabled="locked">
+                    </td>
+                    <td x-show="quantitiesEnabled" style="max-width: 6rem">
+                      <input class="form-control" type="text" list="unit_codes"
+                             x-model="item.unit" :disabled="locked" placeholder="e.g. HUR">
                     </td>
                     <td><input class="form-control" type="text" x-model="item.desc" :disabled="locked"></td>
                     <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount" :disabled="locked"></td>
@@ -332,6 +339,16 @@
               <div class="input-group mb-2">
                 <input class="form-control text-end" type="text" inputmode="decimal" :disabled="locked" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
+              </div>
+              {# e-invoice groundwork: the XML needs at least one line
+                 with an item name - this names the lump-sum line #}
+              <div class="mb-2">
+                <label class="form-label">Line description</label>
+                <input class="form-control" type="text" :disabled="locked" x-model="inv.amount_desc">
+                <small class="form-text">
+                  Names the single line on e-invoices; not printed on
+                  paper documents.
+                </small>
               </div>
               <div class="mb-3" x-show="withVat">
                 <label class="form-label">VAT %</label>
@@ -464,6 +481,13 @@
       </div>
     </div>
   </div>
+
+  {# UN/ECE Rec 20 unit codes for the item rows (shared by all rows) #}
+  <datalist id="unit_codes">
+    <template x-for="u in units" :key="u.id">
+      <option :value="u.id" :label="u.name"></option>
+    </template>
+  </datalist>
 
   {# a setting change (preset, due-date, client) would prefill different
      defaults, but some fields were edited by hand - let the user choose

@@ -13,6 +13,7 @@ from sqlalchemy import (
     LargeBinary,
     Numeric,
     String,
+    Unicode,
     UnicodeText,
 )
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
@@ -36,6 +37,9 @@ class InvoiceItem(Base):
     # carries a quantity or none does
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    # UN/ECE Rec 20 unit of measure (e-invoice BT-130, refdata.units());
+    # NULL = unstated, the e-invoice mapping defaults to C62 ("one")
+    unit: Mapped[str | None] = mapped_column(Unicode(8))
     vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
 
     invoice = relationship("Invoice", back_populates="items")
@@ -127,6 +131,14 @@ class Invoice(Base):
     # the render context or any document, no placeholder substitution,
     # not copied to cancellations or periodic-issued invoices
     comment: Mapped[str | None] = mapped_column(UnicodeText)
+    # e-invoice groundwork (EN 16931): an invoice entered as ONE SUM has
+    # no items, but the XML requires at least one line with an item name
+    # (BT-153) - this is that name (the synthetic line: quantity 1, unit
+    # LS "lump sum"). Not rendered on paper/PDF documents.
+    amount_desc: Mapped[str | None] = mapped_column(UnicodeText)
+    # the structured e-invoice document (EN 16931 CII XML), frozen at
+    # issue like `final` once generation lands - schema prepared ahead
+    einvoice: Mapped[bytes | None] = mapped_column(LargeBinary)
 
     # when THIS DOCUMENT came into being: set at row creation and reset
     # at issue time when a draft is consumed - the issued invoice is a new

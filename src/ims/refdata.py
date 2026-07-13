@@ -56,6 +56,18 @@ def currencies() -> dict[str, dict]:
 
 
 @lru_cache(maxsize=1)
+def units() -> dict[str, dict]:
+    """UN/ECE Recommendation N°20 units of measure (EN 16931's BT-130
+    code list), mirrored verbatim from KoSIT's XRepository
+    (urn:xoev-de:kosit:codeliste:rec20_3) - the exact list the XRechnung
+    validator enforces. Refresh procedure: DEVELOPMENT.md."""
+    data = _load("unit-codes.json")
+    return {
+        code: {"id": code, "name": name} for code, name in data["daten"]
+    }
+
+
+@lru_cache(maxsize=1)
 def vat_rates() -> dict[str, dict]:
     data = _load("vat-rates.json")
     result = {}

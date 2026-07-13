@@ -1,6 +1,7 @@
 from marshmallow import Schema, ValidationError, fields, validate, validates_schema
 
 from .. import refdata
+from .validators import member_of
 
 # the fixed item columns whose captions a preset (or invoice) may relabel
 HEADER_KEYS = ("quantity", "desc", "amount")
@@ -37,6 +38,10 @@ class ItemPresetSchema(Schema):
     amount = fields.Decimal(places=2, as_string=True, allow_none=True)
     gross = fields.Boolean(load_default=False)
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
+    # UN/ECE Rec 20 unit of measure prefill (e-invoice BT-130)
+    unit = fields.String(
+        allow_none=True, validate=member_of(refdata.units, "unit code")
+    )
     headers = fields.Dict(load_default=dict, allow_none=True)
     # default for the invoice's quantities mode when this preset opens
     # the item table (first item)
@@ -55,4 +60,4 @@ class ItemPresetSchema(Schema):
         data["headers"] = clean_headers(data.get("headers")) or {}
 
 
-ITEM_PRESET_WRITABLE = ("name", "language", "desc", "amount", "gross", "vat_perc", "headers", "quantities", "comment")
+ITEM_PRESET_WRITABLE = ("name", "language", "desc", "amount", "gross", "vat_perc", "unit", "headers", "quantities", "comment")
