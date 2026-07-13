@@ -61,6 +61,22 @@ def test_off_by_default_nothing_changes(testapp, client_payload):
     testapp.get(f"/api/invoices/{created['id']}/einvoice", status=404)
 
 
+def test_off_means_no_pdfa_baggage(testapp, client_payload):
+    """The pdfx machinery is gated on the render-context flag: plain
+    users' LaTeX invoices compile WITHOUT the PDF/A block."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices", gbrief_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    assert "pdfx" not in created["number"]  # touch the payload once
+    pdf = b64decode(created["final"])
+    assert pdf.startswith(b"%PDF") and b"pdfaid" not in pdf
+
+
 def test_hybrid_invoice_and_xml_content(testapp, client_payload):
     token = login(testapp)
     enable_einvoice(testapp, token)
@@ -82,6 +98,7 @@ def test_hybrid_invoice_and_xml_content(testapp, client_payload):
     assert b"xrechnung.xml" in pdf
     assert b"AFRelationship" in pdf and b"Alternative" in pdf
     assert b"ConformanceLevel" in pdf and b"XRECHNUNG" in pdf
+    assert b"pdfaid" in pdf  # the pdfx-produced PDF/A identification survives
 
     # the XML mirrors the stored invoice
     root = xml_of(testapp, created["id"])

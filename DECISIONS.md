@@ -391,3 +391,12 @@ Format: date - decision - why (and revisit trigger where one exists).
   veraPDF) is a documented manual acceptance step - the suite pins
   structure, mapping and hybrid markers. New dependency pikepdf (MPL-2.0,
   vetted 2026-07-13) for attachment + XMP surgery.
+- **PDF/A baggage is conditional** (amendment, user decision): the
+  templates gate the pdfx block on a new render-context flag
+  `invoice.einvoice` (= the user's setting; previews follow it, so a
+  preview matches what will be issued). Plain users' documents are
+  ordinary PDFs again - the incidental all-documents-are-PDF/A upgrade
+  from the first cut was dropped in favour of lean compiles.
+  features["pdfa3"] now means CAN-when-asked, not always-does
+  (TEMPLATES.md updated); pinned by a test asserting the absence of
+  PDF/A markers while the toggle is off.
