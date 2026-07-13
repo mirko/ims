@@ -157,6 +157,25 @@ def test_one_sum_invoice_uses_lump_sum_line(testapp, client_payload):
     assert qty.get("unitCode") == "LS" and qty.text == "1"
 
 
+def test_one_sum_einvoice_missing_amount_desc_is_keyed_to_the_field(
+    testapp, client_payload
+):
+    """A no-items e-invoice with an empty Positionsbezeichnung is refused,
+    and the 422 is keyed to `amount_desc` - the contract the invoice form
+    relies on to highlight that field (it previously had no inline error
+    element, so the failure looked silent)."""
+    token = login(testapp)
+    enable_einvoice(testapp, token)
+    client = einvoice_client(testapp, token, client_payload)
+    res = testapp.post_json(
+        "/api/invoices",
+        gbrief_payload(client["id"], amount_desc=""),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "amount_desc" in res["errors"]
+    assert res["errors"]["amount_desc"]  # carries a message to display
+
+
 def test_requiredness_matrix(testapp, client_payload):
     token = login(testapp)
     enable_einvoice(testapp, token)

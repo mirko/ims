@@ -6,7 +6,7 @@
     <h1 class="h3 mb-4">{{ ui["settings.heading"] }}</h1>
 
     <div class="alert alert-success" x-show="saved">{{ ui["settings.saved"] }}</div>
-    <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+    <div class="alert alert-danger" x-show="error" x-text="error"></div>
     <template x-if="user && !user.set_up">
       <div class="alert alert-info">
         Welcome! Please complete your profile before issuing invoices.
@@ -50,6 +50,7 @@
               <div class="col-md-4">
                 <label class="form-label">{{ ui["client.name_first"] }}</label>
                 <input class="form-control" type="text" x-model="form.name_first">
+                <div class="field-error" x-text="(errors.name_first || []).join(', ')"></div>
               </div>
             </template>
             <div class="col-md-4">

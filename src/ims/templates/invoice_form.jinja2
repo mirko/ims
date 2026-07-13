@@ -19,7 +19,7 @@
     {{ ui["invoice.edit_banner_2"] | safe }}
   </div>
 
-  <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+  <div class="alert alert-danger" x-show="error" x-text="error"></div>
 
   <div class="row g-4">
     <div class="col-lg-8">
@@ -343,6 +343,7 @@
               <div class="mb-2">
                 <label class="form-label">{{ ui["invoice.amount_desc"] }}</label>
                 <input class="form-control" type="text" :disabled="locked" x-model="inv.amount_desc">
+                <div class="field-error" x-text="(errors.amount_desc || []).join(', ')"></div>
                 <small class="form-text">{{ ui["invoice.amount_desc_hint"] }}</small>
               </div>
               <div class="mb-3" x-show="withVat">

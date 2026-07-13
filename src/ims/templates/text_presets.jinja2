@@ -7,7 +7,7 @@
     <button class="btn btn-primary" @click="startNew()" x-show="!editing">{{ ui["tpreset.new"] }}</button>
   </div>
 
-  <div class="alert alert-danger" x-show="alert" x-text="alert"></div>
+  <div class="alert alert-danger" x-show="error" x-text="error"></div>
   <p class="text-body-secondary" x-show="loaded && !presets.length && !editing">
     {{ ui["tpreset.empty"] }}
   </p>
