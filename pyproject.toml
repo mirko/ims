@@ -22,8 +22,12 @@ dependencies = [
     "argon2-cffi>=25.1",
     "python-dateutil>=2.9",
     "babel>=2.18",
-    # e-invoice hybrid assembly: XML attachment + XMP into the PDF/A-3
-    "pikepdf>=10",
+    # e-invoice hybrid assembly: XML attachment + XMP into the PDF/A-3.
+    # Floor is 8 (not 10): the API used here - open, AttachedFileSpec,
+    # Name/Array, make_indirect, open_metadata - is stable since 8.x, and
+    # 8.x is the last pybind11 line (9+ need nanobind + scikit-build-core),
+    # which the OpenWrt port packages far more easily. See DECISIONS.md.
+    "pikepdf>=8",
 ]
 
 [project.optional-dependencies]
