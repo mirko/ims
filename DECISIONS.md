@@ -351,3 +351,43 @@ Format: date - decision - why (and revisit trigger where one exists).
   encoded in ARCHITECTURE.md: Alpine x-for loop variables must not be
   named `t` (shadowing the lookup helper). Browser tests assert
   wording-free via l10n.ui_string.
+
+## 2026-07-13 (e-invoices)
+
+- **E-invoices ship as ZUGFeRD 2.3 hybrids, profile XRECHNUNG.** The
+  template pipeline's PDF/A-3 with an XRechnung-conformant CII XML
+  embedded (xrechnung.xml, AFRelationship /Alternative, Factur-X XMP
+  extension) - the XRechnung CIUS is a restriction of EN 16931, so the
+  document is EN 16931-conformant by construction and fulfils the
+  German B2B mandate (§ 14 UStG, verified). B2G is explicitly out of
+  scope (portals want naked XML + Leitweg-ID; the stored bare XML and
+  its download endpoint are the escape hatch). The naked-XML XRechnung
+  route was deliberately not taken (user decision: hybrid).
+- **Per-user toggle, default off, NOT year-frozen** - the duty is per
+  transaction (§ 14 Abs. 2), mixing e-invoices and sonstige Rechnungen
+  within a year is the normal case. No per-client override (user
+  decision): with the toggle on, EVERY issue must satisfy the CIUS
+  requiredness - client e-mail (BT-49) and buyer reference (BT-10,
+  new column clients.buyer_reference), own phone and IBAN (BR-DE),
+  one-sum invoices need their line description; enforced BEFORE the
+  number claim, and client saves refuse missing fields while the
+  toggle is on. Existing clients surface gaps at the next issue/edit.
+- **PDF/A-3 comes from the templates themselves** (pdfx a-3b via a
+  filecontents-written xmpdata block - probed compatible with g-brief2
+  and scrlttr2), declared as features["pdfa3"] and gated on the
+  DECLARATION, not on mimetype sniffing or runtime PDF/A validation
+  (not worth the baggage; the conformance suite compiles for real).
+  Non-capable templates stay visible but disabled in the picker.
+- **Stornorechnungen: type 384 with negative amounts + BG-3 reference**
+  (not 381 credit notes, which demand positive amounts and would
+  contradict the printed PDF inside the same hybrid). Cancellations
+  inherit amount_desc so their synthetic line stays named.
+- **VAT category mapping lives in VAT.md § 7a**; exemption reasons are
+  the SAME catalog notices the paper document prints. Category O
+  invoices omit VAT identifiers (BR-O), sellers identify via
+  Steuernummer/FC.
+- **Maintenance accepted**: the XRechnung guideline URN is version-
+  pinned and needs periodic bumps; full conformance (KoSIT validator,
+  veraPDF) is a documented manual acceptance step - the suite pins
+  structure, mapping and hybrid markers. New dependency pikepdf (MPL-2.0,
+  vetted 2026-07-13) for attachment + XMP surgery.

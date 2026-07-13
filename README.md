@@ -45,9 +45,12 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   captions form item "types", bulk authoring, unit codes).
 - **Localized UI** (English and German, proper invoicing terminology)
   and localized documents (separate catalogs; de/en shipped).
-- **E-invoice groundwork**: per-line UN/ECE Rec 20 unit codes
-  (mirrored from the XRechnung code list), lump-sum line descriptions
-  and a frozen-XML column are already in place for EN 16931 output.
+- **E-invoices (ZUGFeRD/XRechnung)**: optionally (off by default),
+  every issued invoice becomes a hybrid PDF/A-3 with embedded
+  XRechnung-conformant EN 16931 XML - fulfilling the German B2B
+  e-invoicing mandate; the bare XML downloads separately for public-
+  sector portals. Missing data (client e-mail/buyer reference, own
+  phone/IBAN) refuses the invoice before a number is consumed.
 - **Fully offline-capable**: IMS needs no internet access at runtime -
   ever. No CDN assets, no external fonts, no telemetry, no API calls
   leave the machine; PDF generation runs through a local LaTeX
@@ -60,9 +63,11 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Limitations (deliberate or not-yet)
 
-- **No e-invoice XML output yet** (XRechnung/ZUGFeRD): the data model
-  is prepared; generation is planned before the German B2B issuing
-  duty applies (2027/28). Receiving/parsing e-invoices is out of scope.
+- **E-invoices are B2B-oriented**: the hybrid targets the German B2B
+  mandate (EN 16931 via the XRechnung CIUS). B2G submission portals
+  often demand naked XML with a Leitweg-ID - the XML download covers
+  that, but portal workflows are out of scope, as is receiving/parsing
+  inbound e-invoices.
 - **No e-mail sending**: documents are downloaded and sent by you;
   IMS never talks to a mail server.
 - **Server-generated error messages are English** even in the German

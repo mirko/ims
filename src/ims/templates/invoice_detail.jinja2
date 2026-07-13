@@ -13,6 +13,9 @@
         </h1>
         <div class="btn-group">
           <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">{{ ui["common.download"] }}</button>
+          {# the bare XRechnung XML (B2G portals want it naked) #}
+          <a class="btn btn-outline-secondary" :href="'/api/invoices/' + inv.id + '/einvoice'"
+             x-show="inv.has_einvoice">{{ ui["detail.download_xml"] }}</a>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
           {# edit-last: same eligibility as Delete (and not a
              cancellation - its content derives from the original) #}

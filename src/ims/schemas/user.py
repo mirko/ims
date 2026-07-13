@@ -60,6 +60,9 @@ class UserSchema(Schema):
     )
     # whether new invoices carry a due date by default
     default_due_notice = fields.Boolean(load_default=True)
+    # issue e-invoices (ZUGFeRD XRECHNUNG profile); requiredness of the
+    # dependent fields is enforced at issue time, not here
+    einvoice = fields.Boolean(load_default=False)
 
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
@@ -182,4 +185,5 @@ USER_WRITABLE = (
     "locale_interface",
     "locale_invoices",
     "defaults",
+    "einvoice",
 )

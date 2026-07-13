@@ -35,6 +35,9 @@ class ClientSchema(Schema):
     # VAT identification number, e.g. DE123456789; must be present before
     # a reverse-charge invoice can be issued to this client
     vat_id = fields.String(allow_none=True, validate=validate.Length(max=32))
+    # e-invoice buyer reference (BT-10; Leitweg-ID for B2G); required
+    # on save and at issue while the user's e-invoice setting is on
+    buyer_reference = fields.String(allow_none=True, validate=validate.Length(max=64))
     # internal note: IMS-only, never rendered (same idiom everywhere)
     comment = fields.String(allow_none=True)
 
@@ -58,5 +61,6 @@ CLIENT_WRITABLE = (
     "mobile",
     "email",
     "vat_id",
+    "buyer_reference",
     "comment",
 )

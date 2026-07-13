@@ -64,8 +64,8 @@
     <div class="field-error" x-text="(errors.phone || []).join(', ')"></div>
   </div>
   <div class="col-md-6">
-    <label class="form-label">{{ ui["client.email"] }}</label>
-    <input class="form-control" type="email" x-model="client.email">
+    <label class="form-label">{{ ui["client.email"] }}<span x-show="user.einvoice"> *</span></label>
+    <input class="form-control" type="email" x-model="client.email" :required="user.einvoice">
     <div class="field-error" x-text="(errors.email || []).join(', ')"></div>
   </div>
 
@@ -74,6 +74,19 @@
     <input class="form-control" type="text" x-model="client.vat_id" placeholder="e.g. DE123456789">
     <small class="form-text">{{ ui["client.vat_id_hint"] }}</small>
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
+  </div>
+
+  {# e-invoice buyer reference (BT-10); required while the user's
+     e-invoice setting is on - the server refuses saves and issues #}
+  <div class="col-md-6">
+    <label class="form-label">
+      {{ ui["client.buyer_reference"] }}
+      <span x-show="user.einvoice"> *</span>
+    </label>
+    <input class="form-control" type="text" x-model="client.buyer_reference"
+           :required="user.einvoice">
+    <small class="form-text">{{ ui["client.buyer_reference_hint"] }}</small>
+    <div class="field-error" x-text="(errors.buyer_reference || []).join(', ')"></div>
   </div>
 
   {# the rule draws the line between document data and IMS-only #}

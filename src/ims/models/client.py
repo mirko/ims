@@ -26,6 +26,10 @@ class Client(Base):
     email: Mapped[str | None] = mapped_column(Unicode(64))
     # VAT identification number; required for reverse-charge invoices
     vat_id: Mapped[str | None] = mapped_column(Unicode(32))
+    # e-invoice buyer reference (EN 16931 BT-10; Leitweg-ID for public-
+    # sector clients, any agreed reference for B2B) - mandatory in the
+    # XRechnung CIUS, hence required at issue while user.einvoice is on
+    buyer_reference: Mapped[str | None] = mapped_column(Unicode(64))
     # internal note: IMS-only, never on documents - one idiom across the
     # schema (invoices/text_presets/item_presets carry the same column;
     # renamed from gen1's "notes" for exactly that consistency)

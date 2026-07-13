@@ -51,8 +51,14 @@
           {# only templates declaring support for the chosen VAT treatment #}
           <select class="form-select" x-model="inv.template_id" :disabled="locked" x-effect="templatesForTreatment; inv.template_id; $nextTick(() => $el.value = inv.template_id)">
             <option value="">{{ ui["common.choose"] }}</option>
-            <template x-for="t in templatesForTreatment" :key="t.id">
-              <option :value="t.id" x-text="t.name"></option>
+            {# loop var must not shadow t(); disabled (not hidden) when
+               e-invoicing is on and the template cannot produce the
+               PDF/A-3 container - house convention #}
+            <template x-for="tpl in templatesForTreatment" :key="tpl.id">
+              <option :value="tpl.id"
+                      :disabled="user.einvoice && !(tpl.features && tpl.features.pdfa3)"
+                      x-text="tpl.name + (user.einvoice && !(tpl.features && tpl.features.pdfa3)
+                        ? ' - ' + t('invoice.no_einvoice') : '')"></option>
             </template>
           </select>
           <div class="field-error" x-text="(errors.template_id || []).join(', ')"></div>

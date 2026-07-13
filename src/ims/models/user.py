@@ -71,6 +71,12 @@ class User(Base):
     # whether new invoices carry a due date at all by default; per invoice
     # overridable (an invoice without one is never "overdue")
     default_due_notice: Mapped[bool] = mapped_column(Boolean, default=True)
+    # issue e-invoices (ZUGFeRD XRECHNUNG profile: PDF/A-3 with embedded
+    # XRechnung-conformant CII XML). Default OFF; when on, additional
+    # data becomes mandatory at issue time (client e-mail and buyer
+    # reference, own phone and IBAN, pdfa3-capable template) - the duty
+    # is per transaction, so this is NOT part of the year-frozen set
+    einvoice: Mapped[bool] = mapped_column(Boolean, default=False)
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(

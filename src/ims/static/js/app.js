@@ -1646,6 +1646,7 @@ document.addEventListener("alpine:init", () => {
       phone: "",
       email: "",
       vat_id: "",
+      buyer_reference: "",
       comment: "",
     },
     errors: {},
@@ -1680,6 +1681,7 @@ document.addEventListener("alpine:init", () => {
       // an untouched field is ABSENT data, not an empty string - the
       // validator rightly rejects "" as an email address
       if (!body.email) body.email = null;
+      if (!body.buyer_reference) body.buyer_reference = null;
       try {
         const res = clientId
           ? await api("/api/clients/" + clientId, { method: "PUT", body })
@@ -2207,6 +2209,7 @@ document.addEventListener("alpine:init", () => {
         bic: u.bic || "",
         default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
         default_due_notice: u.default_due_notice !== false,
+        einvoice: !!u.einvoice,
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
         currency: u.currency || "",
         vats_id: u.vats_id || "",

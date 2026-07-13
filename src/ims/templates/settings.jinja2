@@ -216,6 +216,19 @@
         {# deliberately OUTSIDE the frozen fieldset: bank data and payment
            terms only affect FUTURE invoices and were never backend-frozen -
            editable any time, business year active or not #}
+        {# e-invoicing: per-user default, deliberately NOT year-frozen
+           (the duty is per transaction); the dependent requiredness is
+           enforced at issue time and on client saves #}
+        <fieldset class="mb-4">
+          <legend class="h5">{{ ui["settings.einvoice"] }}</legend>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="user_einvoice"
+                   x-model="form.einvoice">
+            <label class="form-check-label" for="user_einvoice">{{ ui["settings.einvoice_flag"] }}</label>
+          </div>
+          <small class="form-text">{{ ui["settings.einvoice_hint"] }}</small>
+        </fieldset>
+
         <fieldset class="mb-4">
           <legend class="h5">{{ ui["detail.payment"] }}</legend>
           <div class="row g-3">
