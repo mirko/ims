@@ -520,3 +520,30 @@ present since 8.0, so nothing in `services/einvoice.py` changes. The
 developer environment may keep a newer pikepdf; the floor just no longer
 forbids the version the OpenWrt package ships. Revisit if the e-invoice
 code starts needing a 9+/nanobind-only API.
+
+## 2026-07-13 (form error handling: naming + a no-silent-failure guard)
+
+Unified how forms surface server errors, after a validation error on a
+field with no inline element (the invoice `amount_desc`) failed with no
+visible highlight.
+
+- **Naming:** the general error banner is `this.error` in every Alpine
+  component; the per-field dict is `this.errors`. Previously the banner
+  was `this.error` in some components and `this.alert` in others - three
+  names (`error`/`alert`/`errors`) for two concepts. (Kept `error` for
+  the banner per the maintainer's call, though it stays one character
+  from `errors`; the guard below is what actually prevents the failure
+  mode.)
+- **No silent failure (the real fix):** `parseError` now builds the 422
+  banner from the actual field messages instead of a generic "Please
+  check the highlighted fields." So a validation error is always
+  readable even when a field lacks its own inline error element - the
+  systemic guard, not just per-field patches.
+- **Coverage:** every field that can return a 422 has an inline
+  `field-error` bound to `errors.<field>`. Added the two that were
+  missing: invoice `amount_desc` and settings `name_first`. Fields that
+  never validate (prose `salutation`/`body`/..., internal `comment`,
+  UI toggles) deliberately have none. Line items still surface via the
+  general `errors.items` box (per-cell highlighting is future work).
+- Every form submit handler sets both `errors` (inline) and `error`
+  (banner); the invoice-form preview goes through the same `_submit`.

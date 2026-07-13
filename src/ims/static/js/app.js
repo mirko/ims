@@ -103,7 +103,15 @@ function parseError(err) {
     out.message = t("error.network");
   } else if (err.status === 422 && err.data && err.data.errors) {
     out.fields = err.data.errors;
-    out.message = "Please check the highlighted fields.";
+    // Surface the actual messages in the banner too, so a validation error
+    // is never silent even when a field lacks its own inline error element.
+    const msgs = Object.values(err.data.errors)
+      .flat()
+      .map((m) => (typeof m === "string" ? m : JSON.stringify(m)))
+      .filter(Boolean);
+    out.message = msgs.length
+      ? msgs.join(" ")
+      : "Please check the highlighted fields.";
   } else if (err.data && err.data.error) {
     out.message = err.data.error;
   } else {
@@ -885,7 +893,7 @@ document.addEventListener("alpine:init", () => {
     pendingPrefill: null, // {field: newValue} conflicts awaiting the user's call
     loading: true, // suppress the conflict dialog while init populates fields
     errors: {},
-    alert: null,
+    error: null,
     busy: false,
     showNewClient: false,
     money,
@@ -916,7 +924,7 @@ document.addEventListener("alpine:init", () => {
         }
         this.clients = clients;
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
         return;
       }
       this.treatment = this.user.vats_id ? "standard" : "small_business";
@@ -947,7 +955,7 @@ document.addEventListener("alpine:init", () => {
             this.inv[f] = "";
           }
         } catch (err) {
-          this.alert = parseError(err).message;
+          this.error = parseError(err).message;
         }
       } else if (this.editId) {
         // edit-last: load the ISSUED invoice as-is (prose already
@@ -986,7 +994,7 @@ document.addEventListener("alpine:init", () => {
             this.proseEnabled[f] = !!this.inv[f];
           }
         } catch (err) {
-          this.alert = parseError(err).message;
+          this.error = parseError(err).message;
         }
       } else if (this.draftId) {
         try {
@@ -1021,7 +1029,7 @@ document.addEventListener("alpine:init", () => {
             this.proseEnabled[f] = !!this.inv[f];
           }
         } catch (err) {
-          this.alert = parseError(err).message;
+          this.error = parseError(err).message;
         }
       } else if (fromId) {
         try {
@@ -1047,7 +1055,7 @@ document.addEventListener("alpine:init", () => {
             { quantity: "", desc: "", amount: "" }, src.item_headers || {}
           );
         } catch (err) {
-          this.alert = parseError(err).message;
+          this.error = parseError(err).message;
         }
       }
       // Zahlungsziel: prefill from the profile defaults, follow the issue
@@ -1509,13 +1517,13 @@ document.addEventListener("alpine:init", () => {
     async deleteDraft() {
       if (!confirm(t("confirm.delete_draft_edits"))) return;
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       try {
         await api("/api/invoices/" + this.draftId, { method: "DELETE" });
         window.location.href = "/invoices";
       } catch (err) {
         // e.g. 409: a periodic claimed the draft meanwhile
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
         this.busy = false;
       }
     },
@@ -1528,7 +1536,7 @@ document.addEventListener("alpine:init", () => {
         t("confirm.save_periodic_template", {name: this.periodicName})
       )) return;
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.errors = {};
       try {
         if (this.draftId) {
@@ -1540,7 +1548,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -1548,7 +1556,7 @@ document.addEventListener("alpine:init", () => {
 
     async _submit(path, after) {
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.errors = {};
       try {
         const res = await api(path, { method: "POST", body: this.payload() });
@@ -1556,7 +1564,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -1578,11 +1586,11 @@ document.addEventListener("alpine:init", () => {
     async verifyClientVat() {
       if (!this.client) return;
       if (!(this.user && this.user.vat_id)) {
-        this.alert = t("vatcheck.own_id_missing");
+        this.error = t("vatcheck.own_id_missing");
         return;
       }
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       try {
         const response = await evatrQuery(this.user.vat_id, this.client);
         const res = await api("/api/clients/" + this.client.id + "/vat-check", {
@@ -1591,7 +1599,7 @@ document.addEventListener("alpine:init", () => {
         const idx = this.clients.findIndex((c) => c.id === res.id);
         if (idx >= 0) this.clients.splice(idx, 1, res);
       } catch (err) {
-        this.alert = err.evatr ? err.message : parseError(err).message;
+        this.error = err.evatr ? err.message : parseError(err).message;
       } finally {
         this.busy = false;
       }
@@ -1624,7 +1632,7 @@ document.addEventListener("alpine:init", () => {
 
     async _do_reissue() {
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.errors = {};
       try {
         const res = await api("/api/invoices/" + this.editId, {
@@ -1634,7 +1642,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -1644,7 +1652,7 @@ document.addEventListener("alpine:init", () => {
       if (this.cancelsId) {
         return (async () => {
           this.busy = true;
-          this.alert = null;
+          this.error = null;
           this.errors = {};
           try {
             const prose = {};
@@ -1658,7 +1666,7 @@ document.addEventListener("alpine:init", () => {
           } catch (err) {
             const parsed = parseError(err);
             this.errors = parsed.fields;
-            this.alert = parsed.message;
+            this.error = parsed.message;
           } finally {
             this.busy = false;
           }
@@ -1667,7 +1675,7 @@ document.addEventListener("alpine:init", () => {
       if (this.draftId) {
         return (async () => {
           this.busy = true;
-          this.alert = null;
+          this.error = null;
           this.errors = {};
           try {
             // persist current edits, then convert through the pipeline
@@ -1679,7 +1687,7 @@ document.addEventListener("alpine:init", () => {
           } catch (err) {
             const parsed = parseError(err);
             this.errors = parsed.fields;
-            this.alert = parsed.message;
+            this.error = parsed.message;
           } finally {
             this.busy = false;
           }
@@ -1740,7 +1748,7 @@ document.addEventListener("alpine:init", () => {
       comment: "",
     },
     errors: {},
-    alert: null,
+    error: null,
     busy: false,
 
     async init() {
@@ -1760,13 +1768,13 @@ document.addEventListener("alpine:init", () => {
                             result: existing.vat_check_result };
         }
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       }
     },
 
     async save() {
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.errors = {};
       const body = Object.assign({}, this.client);
       if (body.entity === 0 || body.entity === "0") body.name_first = null;
@@ -1787,7 +1795,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -1798,13 +1806,13 @@ document.addEventListener("alpine:init", () => {
 
     async verifyVat() {
       if (!(this.user && this.user.vat_id)) {
-        this.alert = t("vatcheck.own_id_missing");
+        this.error = t("vatcheck.own_id_missing");
         return;
       }
       // save first: the confirmation attests what is STORED (a save of
       // changed attested fields also resets any stale verification)
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.errors = {};
       const body = Object.assign({}, this.client);
       if (body.entity === 0 || body.entity === "0") body.name_first = null;
@@ -1823,11 +1831,11 @@ document.addEventListener("alpine:init", () => {
                           result: res.vat_check_result };
       } catch (err) {
         if (err.evatr) {
-          this.alert = err.message;
+          this.error = err.message;
         } else {
           const parsed = parseError(err);
           this.errors = parsed.fields;
-          this.alert = parsed.message;
+          this.error = parsed.message;
         }
       } finally {
         this.busy = false;
@@ -1842,7 +1850,7 @@ document.addEventListener("alpine:init", () => {
         window.location.href = "/clients";
       } catch (err) {
         // e.g. 409: clients with invoices are protected
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
         this.busy = false;
       }
     },
@@ -1856,7 +1864,7 @@ document.addEventListener("alpine:init", () => {
     editing: null,
     loaded: false,
     errors: {},
-    alert: null,
+    error: null,
     busy: false,
     money,
     fmtDate,
@@ -1874,7 +1882,7 @@ document.addEventListener("alpine:init", () => {
         this.drafts = listing;
         this.loaded = true;
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       }
     },
 
@@ -1927,7 +1935,7 @@ document.addEventListener("alpine:init", () => {
     async save() {
       this.busy = true;
       this.errors = {};
-      this.alert = null;
+      this.error = null;
       const body = {
         name: this.editing.name,
         template_id: this.editing.template_id,
@@ -1947,7 +1955,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -1961,7 +1969,7 @@ document.addEventListener("alpine:init", () => {
         this.editing = null;
         await this.load();
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       } finally {
         this.busy = false;
       }
@@ -1976,7 +1984,7 @@ document.addEventListener("alpine:init", () => {
     editing: null, // working copy; null = list view
     loaded: false,
     errors: {},
-    alert: null,
+    error: null,
     busy: false,
 
     async init() {
@@ -1992,7 +2000,7 @@ document.addEventListener("alpine:init", () => {
         this.proseByLanguage = refdata.prose_defaults_by_language || {};
         this.loaded = true;
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       }
     },
 
@@ -2072,7 +2080,7 @@ document.addEventListener("alpine:init", () => {
     async save(asNew = false) {
       this.busy = true;
       this.errors = {};
-      this.alert = null;
+      this.error = null;
       // three states per field: deselected -> explicit null (the preset
       // DISABLES the field); content -> stored; empty -> absent (falls
       // through to the built-in defaults)
@@ -2102,7 +2110,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
@@ -2116,7 +2124,7 @@ document.addEventListener("alpine:init", () => {
         this.editing = null;
         await this.load();
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       } finally {
         this.busy = false;
       }
@@ -2131,7 +2139,7 @@ document.addEventListener("alpine:init", () => {
     editing: null, // working copy; null = list view
     loaded: false,
     errors: {},
-    alert: null,
+    error: null,
     busy: false,
     money,
 
@@ -2154,7 +2162,7 @@ document.addEventListener("alpine:init", () => {
         ]);
         this.loaded = true;
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       }
     },
 
@@ -2226,7 +2234,7 @@ document.addEventListener("alpine:init", () => {
     async save(asNew = false) {
       this.busy = true;
       this.errors = {};
-      this.alert = null;
+      this.error = null;
       const e = this.editing;
       try {
         if (e.id) {
@@ -2269,7 +2277,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = (err._rowDesc ? '"' + err._rowDesc + '": ' : "") +
+        this.error = (err._rowDesc ? '"' + err._rowDesc + '": ' : "") +
           (parsed.fields.name ? parsed.fields.name.join(", ") : parsed.message);
         await this.load(); // already-created rows show up in the list
       } finally {
@@ -2285,7 +2293,7 @@ document.addEventListener("alpine:init", () => {
         this.editing = null;
         await this.load();
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
       } finally {
         this.busy = false;
       }
@@ -2301,7 +2309,7 @@ document.addEventListener("alpine:init", () => {
     // selected one is submitted, the backend enforces exclusivity
     euIdKind: "none",
     errors: {},
-    alert: null,
+    error: null,
     saved: false,
     busy: false,
 
@@ -2315,7 +2323,7 @@ document.addEventListener("alpine:init", () => {
         // form ignores such a default anyway)
         this.textPresets = this.textPresets.filter((p) => !p.reminder);
       } catch (err) {
-        this.alert = parseError(err).message;
+        this.error = parseError(err).message;
         return;
       }
       const u = this.user;
@@ -2403,7 +2411,7 @@ document.addEventListener("alpine:init", () => {
 
     async save() {
       this.busy = true;
-      this.alert = null;
+      this.error = null;
       this.saved = false;
       this.errors = {};
       const body = Object.assign({}, this.form);
@@ -2437,7 +2445,7 @@ document.addEventListener("alpine:init", () => {
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
-        this.alert = parsed.message;
+        this.error = parsed.message;
       } finally {
         this.busy = false;
       }
