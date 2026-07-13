@@ -48,9 +48,14 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 - **E-invoice groundwork**: per-line UN/ECE Rec 20 unit codes
   (mirrored from the XRechnung code list), lump-sum line descriptions
   and a frozen-XML column are already in place for EN 16931 output.
+- **Fully offline-capable**: IMS needs no internet access at runtime -
+  ever. No CDN assets, no external fonts, no telemetry, no API calls
+  leave the machine; PDF generation runs through a local LaTeX
+  toolchain. It works the same on an air-gapped host.
 - **Self-contained**: SQLite by default, vendored frontend libraries
-  verified against registry integrity hashes, reference data mirrored
-  as replaceable files with documented provenance
+  verified against registry integrity hashes, reference data (country,
+  currency, VAT-rate and unit-code lists) mirrored as replaceable
+  files with documented provenance
   ([SOURCES.md](src/ims/data/SOURCES.md)).
 
 ## Limitations (deliberate or not-yet)
