@@ -62,6 +62,14 @@ cold and continue with the same priorities.
   0.0.1a - never regenerate it. (Pre-release, schema changes were
   folded into that single revision; that convention ended with the
   tag.)
+- **Vendored reference data** (src/ims/data/): country-codes.json
+  (frictionlessdata dataset, gen1 heritage), vat-rates.json, and
+  unit-codes.json - the UN/ECE Rec 20 unit list mirrored VERBATIM from
+  KoSIT's XRepository (the list the XRechnung validator enforces).
+  Refresh: download
+  https://www.xrepository.de/api/xrepository/urn:xoev-de:kosit:codeliste:rec20_3/download/UN_ECE_Recommendation_N_20_3.json
+  (or a newer version URN), replace the file, DIFF IT like a dependency
+  bump (supply-chain rule), commit. No runtime network access.
 - **Tests before commit**, and every found bug gets a pinning test.
   Assertions go against *rendered documents* (decoded base64 output)
   where the contract is the document, not just the model.

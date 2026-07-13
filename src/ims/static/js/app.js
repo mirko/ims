@@ -774,6 +774,7 @@ document.addEventListener("alpine:init", () => {
     templates: [],
     treatments: [],
     textPresets: [], // presets matching the invoice locale's language
+    units: [], // UN/ECE Rec 20 unit codes (refdata; e-invoice BT-130)
     presetId: "", // selected text preset ("" = built-in l10n defaults)
     proseDefaults: {}, // l10n baseline (weakest prefill layer)
     inv: {
@@ -790,6 +791,7 @@ document.addEventListener("alpine:init", () => {
       payment_terms: "",
       signature: "",
       comment: "",
+      amount_desc: "",
       vat_perc: "",
       items: [],
       amount: "",
@@ -828,6 +830,7 @@ document.addEventListener("alpine:init", () => {
         this.templates = refdata.invoice_templates;
         this.treatments = refdata.vat_treatments;
         this.proseDefaults = refdata.prose_defaults || {};
+        this.units = refdata.units || [];
         // language-specific presets: offer only those matching the
         // invoice locale (matched by language part, like the l10n chain)
         const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
@@ -862,7 +865,7 @@ document.addEventListener("alpine:init", () => {
             date_service_end: isoDay(src.date_service_end),
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", unit: i.unit || "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -894,13 +897,14 @@ document.addEventListener("alpine:init", () => {
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             comment: src.comment || "",
+            amount_desc: src.amount_desc || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_issued: isoDay(src.date_issued),
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
             date_due: src.date_due ? isoDay(src.date_due) : "",
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", unit: i.unit || "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -928,13 +932,14 @@ document.addEventListener("alpine:init", () => {
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             comment: src.comment || "",
+            amount_desc: src.amount_desc || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : (src.amount || ""),
             date_issued: src.date_issued ? isoDay(src.date_issued) : this.inv.date_issued,
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
             date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", unit: i.unit || "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -965,7 +970,7 @@ document.addEventListener("alpine:init", () => {
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
-            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
+            items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", unit: i.unit || "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
@@ -1308,6 +1313,7 @@ document.addEventListener("alpine:init", () => {
         desc: row.desc || "",
         amount,
         quantity: this.quantitiesEnabled ? "1" : "",
+        unit: row.unit || "",
         vat_perc: rate,
       });
       // captions: a typed preset that OPENS the table establishes the type
@@ -1356,6 +1362,7 @@ document.addEventListener("alpine:init", () => {
       this.inv.items.push({
         _uid: ++this._itemUid,
         desc: "", amount: "", quantity: this.quantitiesEnabled ? "1" : "",
+        unit: "",
         vat_perc: this.withVat ? this.vats[0] || "" : "",
       });
     },
@@ -1388,6 +1395,8 @@ document.addEventListener("alpine:init", () => {
         // internal note; null when empty (no deselect semantics - the
         // note is either there or not)
         comment: this.inv.comment || null,
+        // e-invoice line name for one-sum invoices (unused with items)
+        amount_desc: this.inv.amount_desc || null,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
         item_headers: (() => {
@@ -1398,6 +1407,7 @@ document.addEventListener("alpine:init", () => {
           desc: item.desc,
           amount: this.itemNet(item).toFixed(2),
           quantity: this.quantitiesEnabled ? String(this.qtyOf(item)) : null,
+          unit: item.unit || null,
           vat_perc: this.withVat && item.vat_perc !== "" ? item.vat_perc : null,
         })),
       };
@@ -1982,6 +1992,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("itemPresetsPage", () => ({
     user: IMSUser(),
     presets: [],
+    units: [], // UN/ECE Rec 20 unit codes (refdata; e-invoice BT-130)
     editing: null, // working copy; null = list view
     loaded: false,
     errors: {},
@@ -2002,7 +2013,10 @@ document.addEventListener("alpine:init", () => {
 
     async load() {
       try {
-        this.presets = await api("/api/item-presets");
+        [this.presets, this.units] = await Promise.all([
+          api("/api/item-presets"),
+          this.units.length ? this.units : api("/api/refdata").then((r) => r.units || []),
+        ]);
         this.loaded = true;
       } catch (err) {
         this.alert = parseError(err).message;
@@ -2034,6 +2048,7 @@ document.addEventListener("alpine:init", () => {
         id: null, language: "",
         rows: [],
         gross: "false",
+        unit: "", // shared by all bulk rows, like gross
         headers: { quantity: "", desc: "", amount: "" },
         quantities: true,
       };
@@ -2049,6 +2064,7 @@ document.addEventListener("alpine:init", () => {
         amount: p.amount ? String(parseFloat(p.amount)) : "",
         gross: p.gross ? "true" : "false",
         vat_perc: p.vat_perc ? String(parseFloat(p.vat_perc)) : "",
+        unit: p.unit || "",
         headers: Object.assign(
           { quantity: "", desc: "", amount: "" }, p.headers || {}
         ),
@@ -2065,6 +2081,7 @@ document.addEventListener("alpine:init", () => {
         amount: String(e.amount).trim() ? String(e.amount).trim().replace(",", ".") : null,
         gross: e.gross === "true",
         vat_perc: e.vat_perc ? e.vat_perc : null,
+        unit: e.unit || null,
         headers: e.headers,
         quantities: e.quantities,
         comment: (e.comment || "").trim() || null,
@@ -2099,6 +2116,7 @@ document.addEventListener("alpine:init", () => {
               amount: String(r.amount).trim() ? String(r.amount).trim().replace(",", ".") : null,
               gross: e.gross === "true",
               vat_perc: r.vat_perc ? r.vat_perc : null,
+              unit: e.unit || null,
               headers: e.headers,
               quantities: e.quantities,
             } }).catch((err) => {

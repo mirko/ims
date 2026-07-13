@@ -40,6 +40,11 @@ class InvoiceItemSchema(Schema):
         places=3, as_string=True, allow_none=True,
         validate=validate.Range(min=0, min_inclusive=False),
     )
+    # UN/ECE Rec 20 unit of measure (e-invoice BT-130); absent = the
+    # e-invoice mapping defaults to C62 ("one")
+    unit = fields.String(
+        allow_none=True, validate=member_of(refdata.units, "unit code")
+    )
     vat_perc = fields.Decimal(places=2, as_string=True, allow_none=True)
 
     no_vat = fields.Boolean(dump_only=True)
@@ -82,6 +87,9 @@ class InvoiceSchema(Schema):
     signature = fields.String(allow_none=True)
     # internal note: stored and shown in the frontend only, never rendered
     comment = fields.String(allow_none=True)
+    # e-invoice line name for one-sum invoices (EN 16931 BT-153): the
+    # synthetic lump-sum line's description; not on paper documents
+    amount_desc = fields.String(allow_none=True)
     items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
     # column captions for the item table; validated/normalized like the
     # preset's headers (same-type identity is content comparison)
@@ -173,4 +181,5 @@ INVOICE_WRITABLE = (
     "payment_terms",
     "signature",
     "comment",
+    "amount_desc",
 )

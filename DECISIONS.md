@@ -299,3 +299,23 @@ Format: date - decision - why (and revisit trigger where one exists).
   ix_item_presets_user_id) and verified drift-free via an empty
   autogenerate. Package version 2.0.0.dev0 -> 0.0.1a0 (the "gen2"
   numbering was aspirational; the tag says what it is).
+- **E-invoice groundwork (minimal data prep, no XML generation yet).**
+  EN 16931 needs three things IMS lacked; all landed data-only:
+  (1) per-line UN/ECE Rec 20 unit codes (BT-130): `invoice_items.unit`
+  + `item_presets.unit` prefill, validated against
+  `data/unit-codes.json` - the Rec 20 list mirrored VERBATIM from
+  KoSIT's XRepository (rec20_3, the list the XRechnung validator
+  enforces; refresh procedure in DEVELOPMENT.md). Served via refdata,
+  entered through a datalist; NULL defaults to C62 ("one") at mapping
+  time. Units ride the render context (`line_items[].unit`, raw code) -
+  no template prints them today.
+  (2) one-sum invoices have no line, but the XML requires one with an
+  item name (BT-153): `invoices.amount_desc` names the synthetic
+  lump-sum line (quantity 1, unit LS - constants, deliberately not
+  selectable). Never rendered on paper documents.
+  (3) `invoices.einvoice` (BLOB) prepared for the frozen CII XML once
+  generation lands. Deliberately OUT of the minimal scope: BT-10
+  buyer reference / Leitweg-ID (strict-CIUS/B2G only), requiredness of
+  client email / seller phone (enforced by the future generator, not
+  the forms), any XML generation. First per-change Alembic revision of
+  the 0.0.1a era (45585ccc69dc), applied to the dev DB via upgrade.

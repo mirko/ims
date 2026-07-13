@@ -34,6 +34,8 @@ class ItemPreset(Base):
     gross: Mapped[bool] = mapped_column(Boolean, default=False)
     # prefill for the item's VAT rate dropdown - adjustable as usual
     vat_perc: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # UN/ECE Rec 20 unit of measure prefill (e-invoice BT-130)
+    unit: Mapped[str | None] = mapped_column(Unicode(8))
     # column captions {quantity, desc, amount} - free text, all optional;
     # empty dict = untyped preset (usable on any invoice, proposes nothing)
     headers: Mapped[dict] = mapped_column(JSON, default=dict)

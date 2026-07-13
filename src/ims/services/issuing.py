@@ -234,6 +234,8 @@ def build_render_context(
                     # is implied, not part of the render contract
                     "amount": item.line_total,
                     "quantity": item.quantity,
+                    # UN/ECE Rec 20 code; templates MAY print it
+                    "unit": item.unit,
                     "vat_perc": item.vat_perc,
                     "vat_abs": item.vat_abs,
                     "amount_gross": item.amount_gross,
@@ -541,6 +543,7 @@ def make_cancellation(invoice: Invoice) -> Invoice:
                 # rounding is symmetric, so the line totals negate exactly
                 amount=-item.amount,
                 quantity=item.quantity,
+                unit=item.unit,
                 vat_perc=item.vat_perc,
             )
             for item in invoice.items

@@ -561,3 +561,53 @@ def test_edit_last_invoice_reissues_under_same_number(testapp, client_payload):
     testapp.put_json(
         f"/api/invoices/{cancellation['id']}", invoice_payload(client_id),
         headers=api_headers(token), status=409)
+
+
+def test_einvoice_groundwork_units_and_line_description(testapp, client_payload):
+    """E-invoice data groundwork (EN 16931): per-item UN/ECE Rec 20 unit
+    codes (BT-130, validated against the mirrored KoSIT list), the
+    lump-sum line description for one-sum invoices (BT-153), both
+    round-tripping; units survive onto cancellations; the code list is
+    served via refdata."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    units = testapp.get("/api/refdata", status=200).json["units"]
+    codes = {u["id"] for u in units}
+    assert len(units) > 1000 and {"HUR", "C62", "LS"} <= codes
+
+    # per-item unit round-trips and is copied onto the cancellation
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None, items=[
+            {"desc": "Beratung", "amount": "100.00", "quantity": "2",
+             "unit": "HUR", "vat_perc": "19.00"},
+        ]),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["items"][0]["unit"] == "HUR"
+    cancellation = testapp.post(
+        f"/api/invoices/{created['id']}/cancel", headers=api_headers(token),
+        status=200,
+    ).json
+    assert cancellation["items"][0]["unit"] == "HUR"
+
+    # unknown codes are rejected against the mirrored list
+    res = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None, items=[
+            {"desc": "X", "amount": "1.00", "unit": "NOPE", "vat_perc": "19.00"},
+        ]),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "items" in res["errors"]
+
+    # one-sum invoices carry the synthetic line's name; frozen like the rest
+    solo = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount_desc="Beratungsleistungen Juni 2026"),
+        headers=api_headers(token), status=201,
+    ).json
+    assert solo["amount_desc"] == "Beratungsleistungen Juni 2026"
+    # ...and is NOT part of the rendered paper document
+    assert "Beratungsleistungen Juni" not in b64decode(solo["final"]).decode("utf-8")

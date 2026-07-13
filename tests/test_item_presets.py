@@ -179,3 +179,19 @@ def test_item_preset_internal_comment(testapp):
         headers=api_headers(token), status=200,
     ).json
     assert updated["comment"] is None
+
+
+def test_item_preset_unit_code(testapp):
+    """Unit prefill (e-invoice BT-130): round-trips, validated against
+    the mirrored Rec 20 list."""
+    token = login(testapp)
+    created = testapp.post_json(
+        "/api/item-presets", _preset_payload(unit="HUR"),
+        headers=api_headers(token), status=201,
+    ).json
+    assert created["unit"] == "HUR"
+    res = testapp.post_json(
+        "/api/item-presets", _preset_payload(name="Kaputt", unit="XXXX"),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "unit" in res["errors"]
