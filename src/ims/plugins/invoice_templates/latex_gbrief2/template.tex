@@ -1,11 +1,18 @@
+\begin{filecontents*}[overwrite]{\jobname.xmpdata}
+\Title{\VAR{invoice.number}}
+\Author{\VAR{invoice.user.name_full}}
+\end{filecontents*}
 \documentclass[a4paper,11pt,\VAR{invoice.latex_language}]{g-brief2}
+% PDF/A-3b (ISO 19005-3): the container e-invoices require (ZUGFeRD) -
+% XMP identification, sRGB output intent, full font embedding. Load
+% BEFORE inputenc (pdfx manual); metadata comes from \jobname.xmpdata
+% written by the filecontents block above.
+\usepackage[a-3b]{pdfx}
 \usepackage[utf8]{inputenc}
 \usepackage{csquotes}
 \usepackage{textcomp}
 \usepackage[pass,a4paper]{geometry}
 \usepackage{xltabular}
-\usepackage{lmodern}
-\usepackage[T1]{fontenc}
 \BLOCK{if invoice.draft}
 % draftwatermark clashes with the g-brief classes' output routine
 % (unbalanced color group at shipout); eso-pic renders the same watermark

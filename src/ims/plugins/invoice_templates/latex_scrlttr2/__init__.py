@@ -35,6 +35,9 @@ class LatexScrlttr2(LatexTemplateBase):
         "body": True,
         "items": {"pos": False, "desc": True, "amount": True, "vat": True},
         "multi_page": True,
+        # output is PDF/A-3b (pdfx) - the container property e-invoice
+        # embedding requires; gate for user.einvoice
+        "pdfa3": True,
         "cancellation": True,
         "footer": True,
     }
