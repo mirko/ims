@@ -424,3 +424,29 @@ def test_reminder_preset_prefills_composer(server, browser, testapp, client_payl
     )
     assert visible_errors(browser) == []
     assert severe_console(browser) == []
+
+
+def test_client_form_saves_without_email(server, browser, testapp):
+    """Email is optional: the form must submit an untouched email field
+    as null, not as "" (which the Email validator rightly rejects) -
+    the bug made email LOOK required."""
+    login(testapp)
+    browser_login(browser, server)
+    browser.get(server + "/clients/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'input[x-model="client.name"]')
+    )
+    for model, value in (("client.name", "Mailless GmbH"),
+                         ("client.street", "Weg"), ("client.house_nr", "1"),
+                         ("client.zip_code", "1"), ("client.city", "Ort")):
+        browser.execute_script(f"""
+          const el = document.querySelector('input[x-model="{model}"]');
+          el.value = {value!r}; el.dispatchEvent(new Event('input'));
+        """)
+    browser.execute_script(
+        "[...document.querySelectorAll('button')]"
+        ".find(b => b.textContent.trim() === 'Save').click()")
+    WebDriverWait(browser, 10).until(lambda d: d.current_url.endswith("/clients"))
+    clients = testapp.get("/api/clients", status=200).json
+    created = next(c for c in clients if c["name"] == "Mailless GmbH")
+    assert created["email"] is None

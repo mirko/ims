@@ -1668,6 +1668,9 @@ document.addEventListener("alpine:init", () => {
       const body = Object.assign({}, this.client);
       if (body.entity === 0 || body.entity === "0") body.name_first = null;
       if (!body.vat_id) body.vat_id = null;
+      // an untouched field is ABSENT data, not an empty string - the
+      // validator rightly rejects "" as an email address
+      if (!body.email) body.email = null;
       try {
         const res = clientId
           ? await api("/api/clients/" + clientId, { method: "PUT", body })
