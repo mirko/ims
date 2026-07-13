@@ -186,6 +186,11 @@ def build_render_context(
     return {
         "invoice": {
             "draft": invoice.draft,
+            # whether this render must produce the e-invoice container
+            # (PDF/A-3): templates gate the pdfx baggage on it, so plain
+            # invoices keep compiling without it. Previews follow the
+            # setting too - what you preview is what will be issued.
+            "einvoice": bool(user.einvoice),
             "number": invoice.number,
             # number generators derive their year prefix from this
             "businessyear_start": businessyear_start,

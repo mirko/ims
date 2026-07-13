@@ -63,16 +63,18 @@ correctly - a document is rejected, never rendered incompletely:
   visible DRAFT marker; `cancellation`: prints the formatted reference
   label; `salutation`/`body`/`footer`: prose capability flags;
   `multi_page`.
-- `pdfa3`: the output is a PDF/A-3 conforming file (the LaTeX
-  templates achieve this via the `pdfx` package, `a-3b`, with
-  `\jobname.xmpdata` written by a `filecontents*` block in the
-  template itself). REQUIRED for e-invoicing: while `user.einvoice` is
-  on, the pipeline refuses templates without it, and after rendering
-  the final PDF is post-processed - the XRechnung CII XML is attached
-  (`xrechnung.xml`, AFRelationship /Alternative) and the Factur-X XMP
-  extension merged in (`services/einvoice.py`). A template declaring
-  `pdfa3` must therefore tolerate that its output is re-written by
-  pikepdf/qpdf after the compile.
+- `pdfa3`: the template CAN produce a PDF/A-3 conforming file and
+  MUST do so whenever the render context carries
+  `invoice.einvoice = true` (the LaTeX templates gate
+  `pdfx [a-3b]` + a `filecontents*`-written `\jobname.xmpdata` on
+  exactly that flag, so plain invoices compile without the baggage).
+  REQUIRED for e-invoicing: while `user.einvoice` is on, the pipeline
+  refuses templates without it, and after rendering the final PDF is
+  post-processed - the XRechnung CII XML is attached (`xrechnung.xml`,
+  AFRelationship /Alternative) and the Factur-X XMP extension merged
+  in (`services/einvoice.py`). A template declaring `pdfa3` must
+  therefore tolerate that its output is re-written by pikepdf/qpdf
+  after the compile.
 - `deprecated`: hidden for new invoices, still resolvable for stored
   ones.
 
@@ -90,7 +92,8 @@ never see ORM objects or the session); the renderer-specific
 locale-formats and escapes every user-controlled string. What templates
 receive under `invoice.`:
 
-- **Identity**: `number`, `draft`, `date_issued`, `date_service`
+- **Identity**: `number`, `draft`, `einvoice` (this render must
+  produce the PDF/A-3 e-invoice container), `date_issued`, `date_service`
   (list of one or two formatted strings), `date_due`,
   `businessyear_start`, `latex_language` (LaTeX plugins).
 - **Parties**: `user` / `client` dicts (name variants, address,

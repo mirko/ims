@@ -1,10 +1,14 @@
+\BLOCK{if invoice.einvoice}
 \begin{filecontents*}[overwrite]{\jobname.xmpdata}
 \Title{\VAR{invoice.number}}
 \Author{\VAR{invoice.user.name_full}}
 \end{filecontents*}
+\BLOCK{endif}
 \documentclass[a4paper,fontsize=11pt,DIN,parskip=half,fromalign=right]{scrlttr2}
 % PDF/A-3b - see the g-brief2 template for the why; load before inputenc
+\BLOCK{if invoice.einvoice}
 \usepackage[a-3b]{pdfx}
+\BLOCK{endif}
 \usepackage[utf8]{inputenc}
 \usepackage{csquotes}
 \usepackage[\VAR{invoice.latex_language}, provide=*]{babel}
