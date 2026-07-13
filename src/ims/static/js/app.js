@@ -2154,6 +2154,10 @@ document.addEventListener("alpine:init", () => {
         [this.refdata, this.user, this.textPresets] = await Promise.all([
           api("/api/refdata"), api("/api/user"), api("/api/text-presets"),
         ]);
+        // reminder presets prefill payment reminders, never invoices -
+        // they are not offerable as the invoice default (the invoice
+        // form ignores such a default anyway)
+        this.textPresets = this.textPresets.filter((p) => !p.reminder);
       } catch (err) {
         this.alert = parseError(err).message;
         return;
