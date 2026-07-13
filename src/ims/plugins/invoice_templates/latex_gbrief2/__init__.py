@@ -14,7 +14,7 @@ SUPPORTED_LANGUAGES = ["de", "en"]
 class LatexGBrief2(LatexTemplateBase):
     id = "gbrief2"
     version = "0.2"
-    name = "LaTeX G-Brief2"
+    name = "LaTeX G-Brief2 (DIN-A4)"
     desc = (
         "Letter-style invoice based on a customized LaTeX g-brief2 class: "
         "letterhead with sender/tax-id/bank columns, items, multiple VAT "
@@ -36,6 +36,9 @@ class LatexGBrief2(LatexTemplateBase):
         "body": True,
         "items": {"pos": False, "desc": True, "amount": True, "vat": True},
         "multi_page": True,
+        # output is PDF/A-3b (pdfx) - the container property e-invoice
+        # embedding requires; gate for user.einvoice
+        "pdfa3": True,
         "cancellation": True,
         "footer": True,
         "reminders": True,

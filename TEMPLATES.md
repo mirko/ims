@@ -63,6 +63,16 @@ correctly - a document is rejected, never rendered incompletely:
   visible DRAFT marker; `cancellation`: prints the formatted reference
   label; `salutation`/`body`/`footer`: prose capability flags;
   `multi_page`.
+- `pdfa3`: the output is a PDF/A-3 conforming file (the LaTeX
+  templates achieve this via the `pdfx` package, `a-3b`, with
+  `\jobname.xmpdata` written by a `filecontents*` block in the
+  template itself). REQUIRED for e-invoicing: while `user.einvoice` is
+  on, the pipeline refuses templates without it, and after rendering
+  the final PDF is post-processed - the XRechnung CII XML is attached
+  (`xrechnung.xml`, AFRelationship /Alternative) and the Factur-X XMP
+  extension merged in (`services/einvoice.py`). A template declaring
+  `pdfa3` must therefore tolerate that its output is re-written by
+  pikepdf/qpdf after the compile.
 - `deprecated`: hidden for new invoices, still resolvable for stored
   ones.
 
