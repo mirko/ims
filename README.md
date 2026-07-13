@@ -1,14 +1,89 @@
 # IMS
 
-A small self-hosted invoice management system: clients, invoices (with
-items, multiple VAT rates, cancellations, recurring invoices), PDF
-generation via LaTeX, per-business-year invoice numbering.
+A small self-hosted invoice management system for freelancers and
+one-person businesses invoicing under German VAT law: clients, invoices
+(items with quantities and per-line VAT rates, cancellations, recurring
+invoices), payment reminders and dunning notices, PDF generation via
+LaTeX, and strictly gap-free per-business-year invoice numbering.
 
 Second generation: Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend,
-server-rendered pages with Alpine.js and Bootstrap 5 (all assets vendored,
-no build step). The original code base is preserved on the `master` branch;
-see [ARCHITECTURE.md](ARCHITECTURE.md) for the review and the reasoning
-behind the rewrite.
+server-rendered pages with Alpine.js and Bootstrap 5 (all assets
+vendored, no build step, no CDN at runtime). The first generation is
+preserved on the `master` branch; see [HISTORY.md](HISTORY.md) for the
+review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+
+## Features
+
+- **Accounting integrity first**: invoice numbers are claimed
+  transactionally per business year - no duplicates, no gaps, even
+  under concurrent issuing; anything that would produce a legally
+  incomplete document fails loudly *before* a number is consumed.
+- **Invoices**: drafts (raw stencils, freely editable) are consumed
+  into immutable issued documents; items with quantities, units and
+  multiple VAT rates per invoice, or a plain one-sum amount;
+  placeholder substitution (client/user names, due date) frozen at
+  issue time; corrections via cancellation (Stornorechnung) - or, for
+  slips that never left the building, deletion/re-issue of the LAST
+  invoice with loud GoBD warnings.
+- **VAT treatments** as an explicit, enforced model: standard, small
+  business (§ 19 UStG), exempt, reverse charge, non-taxable abroad -
+  each with its statutory notice on the document and its identifier
+  rules checked before issuing (see [VAT.md](VAT.md), the legal single
+  point of truth with verified statute links).
+- **Documents via plugins**: LaTeX letterheads (g-brief2, scrlttr2) and
+  a plain-text example template; pluggable invoice-number generators;
+  document language separate from the UI language.
+- **Payment reminders / Mahnungen**: overdue invoices surface as
+  dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
+  - escalation by preset, no rigid enum) render on the same letterhead,
+  keep an audit trail, and snooze/mute bookkeeping stays internal.
+- **Recurring invoices (Dauerrechnungen)**: a protected template draft
+  plus a schedule; due runs appear on the dashboard, service periods
+  derive from the anchor date (no month-end drift).
+- **Catalogs**: text presets (gendered salutations, per-language,
+  reminder presets with printed subjects) and item presets (column
+  captions form item "types", bulk authoring, unit codes).
+- **Localized UI** (English and German, proper invoicing terminology)
+  and localized documents (separate catalogs; de/en shipped).
+- **E-invoice groundwork**: per-line UN/ECE Rec 20 unit codes
+  (mirrored from the XRechnung code list), lump-sum line descriptions
+  and a frozen-XML column are already in place for EN 16931 output.
+- **Self-contained**: SQLite by default, vendored frontend libraries
+  verified against registry integrity hashes, reference data mirrored
+  as replaceable files with documented provenance
+  ([SOURCES.md](src/ims/data/SOURCES.md)).
+
+## Limitations (deliberate or not-yet)
+
+- **No e-invoice XML output yet** (XRechnung/ZUGFeRD): the data model
+  is prepared; generation is planned before the German B2B issuing
+  duty applies (2027/28). Receiving/parsing e-invoices is out of scope.
+- **No e-mail sending**: documents are downloaded and sent by you;
+  IMS never talks to a mail server.
+- **Server-generated error messages are English** even in the German
+  UI (API validation texts; localizing them needs an error-code
+  contract, not a string sweep).
+- **One currency and one VAT scheme per profile**; no per-invoice
+  currency, no historical restatement.
+- **No partial payments** - an invoice is open or paid.
+- **No advance/final invoice pairs** (§ 14 Abs. 5 UStG) and no
+  interest/collection-cost calculation on dunning (deliberately:
+  reminder letters chase exactly the invoiced amount).
+- **Single instance, simple multi-user**: per-user data isolation
+  exists, but there is no admin UI; users are created via CLI.
+- **Cross-border VAT is advisory only**: IMS validates identifiers and
+  notices, and warns - it does not decide place-of-supply questions.
+
+## Screenshots
+
+UI shown in English; the interface is fully available in German.
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/01-dashboard.png) Dashboard: overdue offers, due periodics, revenue | ![Invoices](docs/screenshots/02-invoices-list.png) Invoice list: drafts and state badges |
+| ![Invoice detail](docs/screenshots/03-invoice-detail-reminders.png) Invoice with reminder history and PDF | ![Reminder letter](docs/screenshots/04-reminder-letter-overlay.png) A finished reminder letter |
+| ![Invoice form](docs/screenshots/06-invoice-form-crossborder-vat-open.png) Invoice form: items, VAT treatments, cross-border advisory | ![Edit last](docs/screenshots/07-invoice-form-edit-last.png) Re-issuing the last invoice, loudly warned |
+| ![Text presets](docs/screenshots/13-text-presets-list.png) Text preset catalog | ![Settings](docs/screenshots/19-settings.png) Settings: taxation, business essentials |
 
 ## Getting started
 
