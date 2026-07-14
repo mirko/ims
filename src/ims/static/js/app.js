@@ -19,15 +19,32 @@ async function api(path, opts = {}) {
   if (opts.method && opts.method !== "GET") {
     headers["X-CSRF-Token"] = csrfToken();
   }
-  const res = await fetch(path, Object.assign({}, opts, { headers, credentials: "same-origin" }));
-  let data = null;
+  // Preview and issue run the invoice template renderer, which can be slow on
+  // small hardware - the LaTeX/pdfTeX engine today, but another engine (e.g. a
+  // web-based one) could take as long or longer. Show a blocking,
+  // non-dismissable overlay for the duration so the user knows work is afoot.
+  const rendering = path === "/api/invoices/preview" || path.endsWith("/issue");
+  if (rendering) renderOverlay(true);
   try {
-    data = await res.json();
-  } catch (e) {
-    /* empty body */
+    const res = await fetch(path, Object.assign({}, opts, { headers, credentials: "same-origin" }));
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      /* empty body */
+    }
+    if (!res.ok) throw { status: res.status, data };
+    return data;
+  } finally {
+    if (rendering) renderOverlay(false);
   }
-  if (!res.ok) throw { status: res.status, data };
-  return data;
+}
+
+/* Blocking overlay shown only while the server renders an invoice template
+ * (any engine). */
+function renderOverlay(show) {
+  const el = document.getElementById("render-overlay");
+  if (el) el.style.display = show ? "flex" : "none";
 }
 
 /* UI string lookup (bootstrap.i18n, server-resolved for the user's

@@ -9,6 +9,16 @@
   <link rel="stylesheet" href="{{ request.static_url('ims:static/css/app.css') }}">
 </head>
 <body>
+{# Blocking overlay while the invoice template renderer runs (any engine);
+   shown and hidden by the api() helper in app.js. Non-dismissable on purpose. #}
+<div id="render-overlay" role="alert" aria-live="assertive" aria-busy="true"
+     style="display:none; position:fixed; inset:0; z-index:2000;
+            background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+  <div class="text-center text-white px-4">
+    <div class="spinner-border mb-3" style="width:3rem; height:3rem;" role="status"></div>
+    <div class="fs-5">{{ ui["render.busy"] if ui else "Preparing the invoice…" }}</div>
+  </div>
+</div>
 {% if bootstrap and bootstrap.user %}
 <nav class="navbar navbar-expand-md bg-dark border-bottom mb-4" data-bs-theme="dark">
   <div class="container">

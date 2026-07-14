@@ -248,6 +248,7 @@
   "reminder.save": "Erinnerung speichern",
   "reminder.snooze7": "Später - in 7 Tagen erneut fragen",
   "reminder.unmute": "Erinnerungen wieder aktivieren",
+  "render.busy": "Die Rechnung wird erstellt…",
   "settings.address": "Rechnungssteller",
   "settings.bank": "Bankverbindung (wird auf Rechnungen gedruckt, optional)",
   "settings.bank_name": "Name der Bank",
