@@ -577,3 +577,22 @@ visible highlight.
   editable dev install reads from `src/` and masked it. Made the glob
   recursive to match the `static/**/*` and `plugins/**/*` entries and to
   catch any future nested l10n data.
+
+## 2026-07-14 (validation banner: generic pointer, not echoed messages)
+
+- **The error banner no longer concatenates every field's raw message.**
+  That produced meaningless strings like "Length must be between 5 and 64.
+  Length must be between 8 and 128." with no field context. The banner now
+  shows one generic pointer (`error.validation`: "Please correct the
+  highlighted fields below."); the inline per-field errors carry the detail
+  and description, as they already did.
+- **No-silent-failure is preserved, by a different guard.** 1c713c8 echoed
+  messages in the banner precisely so a field lacking an inline slot was not
+  silent. Every actual form field now has an inline slot, so the banner
+  instead surfaces only the messages for 422 keys that are NOT single form
+  fields and thus have no slot: currently `user` (account-level, e.g. a
+  missing seller IBAN/phone for e-invoices, keyed to the settings not the
+  form), plus marshmallow's `_schema`/`""` global keys. parseError lists
+  these in FIELDLESS.
+- Partial reversal of 1c713c8 (drops the "banner echoes all messages"
+  guard) while keeping its inline-coverage and error-naming work.
