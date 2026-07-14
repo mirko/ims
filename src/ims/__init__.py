@@ -5,7 +5,7 @@ from pyramid.session import SignedCookieSessionFactory
 from pyramid.settings import asbool
 
 from .plugins import load_builtin_plugins
-from .security import Root, SecurityPolicy
+from .security import Root, SecurityPolicy, configure_hasher
 
 
 def _secret(settings, env_var: str, ini_key: str) -> str:
@@ -23,6 +23,7 @@ def main(global_config, **settings):
     auth_secret = _secret(settings, "IMS_AUTH_SECRET", "auth.secret")
     session_secret = _secret(settings, "IMS_SESSION_SECRET", "session.secret")
     secure_cookies = asbool(settings.get("ims.secure_cookies", "false"))
+    configure_hasher(settings)  # ims.argon2_memory_cost (KiB), default 32 MiB
 
     # 4xx/5xx responses abort the request transaction
     settings.setdefault("tm.commit_veto", "pyramid_tm.default_commit_veto")

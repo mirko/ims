@@ -547,3 +547,22 @@ visible highlight.
   general `errors.items` box (per-cell highlighting is future work).
 - Every form submit handler sets both `errors` (inline) and `error`
   (banner); the invoice-form preview goes through the same `_submit`.
+
+## 2026-07-14 (Argon2 memory cost: lower default + per-deployment setting)
+
+- **Argon2id `memory_cost` default 64 MiB -> 32 MiB, and made
+  configurable** via the `ims.argon2_memory_cost` app setting (KiB). The
+  64 MiB library default risks OOM on small-RAM OpenWrt routers - not only
+  when hashing but on every login, since Argon2 reads the cost from the
+  stored hash and re-allocates it to verify. 32 MiB with the unchanged
+  t=3/p=4 stays well above the OWASP Argon2id minimum. `configure_hasher()`
+  in security.py applies the setting; it is called from the app factory
+  (`main`) and from `ims-initialize-db` (which hashes outside the app), so
+  both the running service and the seed creation honour it. time_cost and
+  parallelism are not exposed yet - add them the same way if a device
+  needs them.
+- Consequence for the OpenWrt port: the image's pre-seeded database is
+  generated with this cost, and production.ini ships `ims.argon2_memory_cost
+  = 32768`. An existing hash keeps the cost embedded in it, so changing the
+  setting only affects newly created/changed hashes - the seed had to be
+  regenerated for the shipped `admin` hash to be 32 MiB.

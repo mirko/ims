@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from ..models import ItemPreset, TextPreset, User, get_engine, get_session_factory, get_tm_session
 from ..schemas import ItemPresetSchema, TextPresetSchema
-from ..security import hash_password
+from ..security import configure_hasher, hash_password
 
 STARTER_DIR = Path(__file__).parent.parent / "data" / "starter"
 
@@ -67,6 +67,7 @@ def main(argv=None):
     command.upgrade(alembic_cfg, "head")
 
     settings = get_appsettings(args.config_uri)
+    configure_hasher(settings)  # honour ims.argon2_memory_cost for the seed hash
 
     # the database holds password hashes and all client/invoice PII -
     # never leave it world-readable

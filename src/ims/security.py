@@ -5,11 +5,32 @@ from pyramid.authorization import ACLHelper, Allow, Authenticated, Deny, Everyon
 
 from .models import User
 
-_hasher = PasswordHasher()  # Argon2id with library defaults
+# Argon2id. memory_cost defaults to 32 MiB rather than the 64 MiB library
+# default, so hashing/verification fits on small-RAM embedded targets (e.g.
+# OpenWrt routers) without risking OOM; still well above the OWASP Argon2id
+# minimum. Tunable per deployment via `ims.argon2_memory_cost` (KiB) - see
+# configure_hasher(), called from the app factory and ims-initialize-db.
+_DEFAULT_ARGON2_MEMORY_COST = 32 * 1024  # KiB (= 32 MiB)
+
+_hasher = PasswordHasher(memory_cost=_DEFAULT_ARGON2_MEMORY_COST)
 
 
 def hash_password(password: str) -> str:
     return _hasher.hash(password)
+
+
+def configure_hasher(settings) -> None:
+    """(Re)build the module password hasher from app settings. Honours
+    `ims.argon2_memory_cost` (KiB), falling back to the 32 MiB default.
+    Call once at startup, before any hashing or verification, so new hashes
+    and login verifications use the configured cost. Existing stored hashes
+    keep the cost recorded in them regardless."""
+    global _hasher, _DUMMY_HASH
+    memory_cost = int(
+        settings.get("ims.argon2_memory_cost", _DEFAULT_ARGON2_MEMORY_COST)
+    )
+    _hasher = PasswordHasher(memory_cost=memory_cost)
+    _DUMMY_HASH = None  # recompute lazily against the reconfigured hasher
 
 
 # verified against on login attempts for UNKNOWN usernames, so the
