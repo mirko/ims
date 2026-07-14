@@ -248,6 +248,7 @@
   "reminder.save": "Save reminder",
   "reminder.snooze7": "Not now - ask again in 7 days",
   "reminder.unmute": "Re-enable reminders",
+  "render.busy": "Preparing the invoice…",
   "settings.address": "Invoicer address",
   "settings.bank": "Bank account (printed on invoices, optional)",
   "settings.bank_name": "Bank name",

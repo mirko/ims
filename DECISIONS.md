@@ -621,3 +621,21 @@ visible highlight.
 - Existing installations: a user already on `einvoice` without the data
   cannot save settings until they fill it (they were relying on the
   issue-time message before); no stored data is invalidated.
+
+## 2026-07-14 (blocking overlay while the invoice template renderer runs)
+
+- **A non-dismissable full-screen overlay is shown while the invoice
+  template renderer runs** (preview and issue), regardless of engine.
+  Rendering can be slow on small targets - concretely, the LaTeX/pdfTeX
+  engine on a 128 MB OpenWrt router takes minutes on a PDF/A-3 invoice and
+  thrashes memory; a future engine (e.g. a web/HTML-based one) could be as
+  slow or slower - so the user needs a clear "work in progress" signal. The
+  wording is deliberately engine-agnostic ("Rendering the invoice…"), not
+  LaTeX/PDF-specific.
+- Gated centrally in the `api()` helper (app.js): it shows the overlay for
+  `/api/invoices/preview` and any `*/issue` endpoint - the only requests
+  that render a template - and hides it in a `finally`. No per-call-site
+  plumbing; the fast text engine merely makes it flicker. Overlay markup in
+  layout.jinja2; string `render.busy`. The overlay text is kept generic and
+  free of engine/output ("PDF") detail or hardware caveats - noise to the
+  user; the slowness rationale lives here, not on screen.
