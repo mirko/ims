@@ -55,7 +55,7 @@ ims = [
     "data/*.json",
     "data/*.csv",
     "data/SOURCES.md",
-    "data/l10n/*.json",
+    "data/l10n/**/*.json",
     "data/starter/*.json",
     "templates/*.jinja2",
     "static/**/*",
