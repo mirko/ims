@@ -433,9 +433,15 @@ reference for Stornorechnungen (decision 2026-07-13: 381 credit notes
 demand positive amounts and would contradict the printed PDF inside the
 same hybrid). One-sum invoices emit a synthetic line: quantity 1, unit
 LS ("lump sum"), name = `invoices.amount_desc`. Unstated item units
-default to C62. Requiredness beyond § 14 Abs. 4 (client e-mail = BT-49,
-buyer reference = BT-10, seller contact phone, IBAN payment means) is
-XRechnung CIUS (BR-DE rules), enforced before the number claim.
+default to C62. Requiredness beyond § 14 Abs. 4 is XRechnung CIUS (BR-DE
+rules), enforced where each datum lives. The seller's contact number
+(phone or mobile) and IBAN payment means are required when `user.einvoice`
+is saved on (`schemas.user.check_einvoice_requirements`), so the toggle
+cannot be enabled - nor those fields cleared while it is on - without
+them, and the issue path never re-checks the seller. The per-client and
+per-invoice parts (client e-mail = BT-49, buyer reference = BT-10, a named
+line, a due date or payment terms, a PDF/A-3-capable template) are
+enforced before the number claim (`issuing._check_einvoice_requirements`).
 
 ---
 

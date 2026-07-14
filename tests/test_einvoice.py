@@ -221,16 +221,47 @@ def test_requiredness_matrix(testapp, client_payload):
     assert "e-mail address" in res["errors"]["client_id"][0]
     assert "buyer reference" in res["errors"]["client_id"][0]
 
-    # missing seller data: drop the IBAN
+    # missing seller data is refused at SAVE, not at issue: e-invoicing
+    # cannot be kept on without an IBAN, so the issue path no longer
+    # re-checks the seller (see test_einvoice_seller_requirements_on_save).
     body = _current_settings(testapp)
     body.update(einvoice=True, iban="", phone="+49 30 123456")
-    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
-    res = testapp.post_json(
-        "/api/invoices",
-        gbrief_payload(complete["id"], amount_desc="Leistung"),
-        headers=api_headers(token), status=422,
+    res = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=422
     ).json
-    assert "IBAN" in res["errors"]["user"][0]
+    assert "iban" in res["errors"]
+
+
+def test_einvoice_seller_requirements_on_save(testapp):
+    """Turning e-invoicing on requires the seller data it depends on
+    (a phone or mobile number, and an IBAN) at SAVE time, so the invariant
+    holds and the invoice issue path need not re-check the seller."""
+    token = login(testapp)
+    body = _current_settings(testapp)
+    # on without any contact number and without an IBAN: both flagged at once
+    body.update(einvoice=True, phone="", mobile="", iban="")
+    res = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=422
+    ).json
+    assert set(res["errors"]) == {"phone", "iban"}
+
+    # a mobile number satisfies the phone-or-mobile requirement
+    body.update(mobile="+49 170 12345")
+    res = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=422
+    ).json
+    assert set(res["errors"]) == {"iban"}
+
+    # complete -> saves
+    body.update(iban="DE02120300000000202051")
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    # and it stays enforced: cannot drop the IBAN while the toggle is on
+    body.update(iban="")
+    res = testapp.put_json(
+        "/api/user", body, headers=api_headers(token), status=422
+    ).json
+    assert "iban" in res["errors"]
 
 
 def test_reverse_charge_category_and_reason(testapp, client_payload):

@@ -596,3 +596,28 @@ visible highlight.
   these in FIELDLESS.
 - Partial reversal of 709a202 (drops the "banner echoes all messages"
   guard) while keeping its inline-coverage and error-naming work.
+
+## 2026-07-14 (e-invoice seller preconditions enforced at settings-save)
+
+- **Enabling `user.einvoice` now requires the seller data it depends on
+  (a phone or mobile number, and an IBAN) at settings-save time**
+  (`schemas.user.check_einvoice_requirements`), reported on the `phone`
+  and `iban` fields (both keys reported together). Previously the toggle
+  could be saved on with those fields empty and the gap only surfaced at
+  invoice-issue time as a `user`-keyed banner error.
+- **Consequently the seller checks were removed from
+  `issuing._check_einvoice_requirements`.** The save-time invariant
+  ("einvoice on => phone/mobile + IBAN present", and they cannot be
+  cleared while on) means the issue path never has to re-check the seller.
+  The per-invoice / per-client checks (PDF/A-3 template, client e-mail +
+  buyer reference for legacy clients saved before the toggle, a named
+  line, BR-CO-25 due date/terms) STAY at issue time - they cannot be
+  preconditioned in the seller's settings.
+- The `user` error key is therefore no longer emitted; dropped from
+  parseError's FIELDLESS (which now covers only marshmallow's
+  `_schema`/`""` globals). Generic non-field errors on the invoice form
+  (e.g. a template compilation failure) are unaffected - they arrive as
+  `err.data.error`, not a 422 field map.
+- Existing installations: a user already on `einvoice` without the data
+  cannot save settings until they fill it (they were relying on the
+  issue-time message before); no stored data is invalidated.

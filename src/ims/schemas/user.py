@@ -60,8 +60,10 @@ class UserSchema(Schema):
     )
     # whether new invoices carry a due date by default
     default_due_notice = fields.Boolean(load_default=True)
-    # issue e-invoices (ZUGFeRD XRECHNUNG profile); requiredness of the
-    # dependent fields is enforced at issue time, not here
+    # issue e-invoices (ZUGFeRD XRECHNUNG profile); the seller data this
+    # depends on (phone/mobile, IBAN) is required here when the toggle is on
+    # (check_einvoice_requirements). Per-invoice / per-client requirements
+    # stay at issue time (see issuing._check_einvoice_requirements).
     einvoice = fields.Boolean(load_default=False)
 
     date_businessyear_start = fields.Date(required=True)
@@ -141,6 +143,23 @@ class UserSchema(Schema):
                 "profile (no VAT scheme configured)",
                 "ku_id",
             )
+
+    @validates_schema
+    def check_einvoice_requirements(self, data, **kwargs):
+        # E-invoices (XRechnung) need seller data plain invoices do not.
+        # Enforce it when the toggle is saved so the invariant "einvoice on
+        # => phone/mobile + IBAN present" always holds; the invoice issue
+        # path then need not re-check the seller (see VAT.md). Both fields
+        # are reported together so the form need not be fixed twice.
+        if not data.get("einvoice"):
+            return
+        errors = {}
+        if not (data.get("phone") or data.get("mobile")):
+            errors["phone"] = ["A phone or mobile number is required for e-invoices"]
+        if not data.get("iban"):
+            errors["iban"] = ["An IBAN is required for e-invoices"]
+        if errors:
+            raise ValidationError(errors)
 
     @validates_schema
     def check_businessyear_anchor(self, data, **kwargs):

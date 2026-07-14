@@ -103,13 +103,13 @@ function parseError(err) {
     out.message = t("error.network");
   } else if (err.status === 422 && err.data && err.data.errors) {
     out.fields = err.data.errors;
-    // Field errors are shown inline next to each field, with their own
-    // description; the banner only points the user there. Exception: a few
-    // 422 keys have no inline slot because they are account-/cross-field
-    // level rather than a single form field (e.g. "user" - a missing seller
-    // IBAN/phone for e-invoices, keyed to the settings, not this form).
-    // Surface those messages in the banner so they are never silent.
-    const FIELDLESS = ["user", "_schema", ""];
+    // Field errors are shown inline next to each field; the banner only
+    // points the user there. Exception: marshmallow's schema-level keys
+    // ("_schema"/"") have no inline slot - surface those in the banner so a
+    // cross-field/global validation error is never silent. (Generic non-422
+    // errors, e.g. a template compilation failure, arrive as err.data.error
+    // and are handled below.)
+    const FIELDLESS = ["_schema", ""];
     const orphan = FIELDLESS.flatMap((k) => err.data.errors[k] || []).filter(
       (m) => typeof m === "string",
     );

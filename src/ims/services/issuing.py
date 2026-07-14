@@ -381,14 +381,9 @@ def _check_einvoice_requirements(template, invoice: Invoice, user: User, client:
             "client does not fulfil the e-invoice requirements: "
             + ", ".join(missing) + " missing",
         )
-    if not (user.phone or user.mobile):
-        raise InvoiceValidationError(
-            "user", "e-invoices need your phone number - add it in the settings"
-        )
-    if not user.iban:
-        raise InvoiceValidationError(
-            "user", "e-invoices need your IBAN - add it in the settings"
-        )
+    # Seller data (phone/mobile, IBAN) is guaranteed present by UserSchema:
+    # user.einvoice cannot be saved on without it (see
+    # schemas.user.check_einvoice_requirements), so no re-check here.
     if not invoice.items and not invoice.amount_desc:
         raise InvoiceValidationError(
             "amount_desc",
