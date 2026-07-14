@@ -639,3 +639,15 @@ visible highlight.
   layout.jinja2; string `render.busy`. The overlay text is kept generic and
   free of engine/output ("PDF") detail or hardware caveats - noise to the
   user; the slowness rationale lives here, not on screen.
+
+## 2026-07-14 (previews skip PDF/A-3)
+
+- **The pdfx (PDF/A-3) wrapper is gated on `einvoice and not draft`, not
+  just `einvoice`**, in both LaTeX templates (the xmpdata metadata block and
+  `\usepackage[a-3b]{pdfx}`). A preview is always a draft; PDF/A-3
+  conformance is invisible on screen and only matters for the issued
+  document, and the pikepdf XML-embed was already draft-gated
+  (`issuing`, `user.einvoice and not invoice.draft`). So previews for
+  e-invoice users no longer pay the pdfx cost (sRGB intent embedding,
+  glyph-to-unicode maps, XMP) - a large share of render time on small
+  hardware. The issued invoice (draft=False) is unchanged: full PDF/A-3.
