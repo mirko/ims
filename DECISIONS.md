@@ -566,3 +566,14 @@ visible highlight.
   = 32768`. An existing hash keeps the cost embedded in it, so changing the
   setting only affects newly created/changed hashes - the seed had to be
   regenerated for the shipped `admin` hash to be 32 MiB.
+
+## 2026-07-14 (packaging: UI translations missing from the wheel)
+
+- **`[tool.setuptools.package-data]` `data/l10n/*.json` -> `data/l10n/**/*.json`.**
+  The non-recursive glob shipped `data/l10n/{de,en}.json` but silently
+  dropped the `data/l10n/ui/` subtree, so any *wheel* install (not just
+  OpenWrt) lacked the interface translations; `ui_languages()` then crashed
+  the first rendered view with FileNotFoundError on `.../data/l10n/ui`. The
+  editable dev install reads from `src/` and masked it. Made the glob
+  recursive to match the `static/**/*` and `plugins/**/*` entries and to
+  catch any future nested l10n data.
