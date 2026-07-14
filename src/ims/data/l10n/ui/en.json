@@ -105,6 +105,7 @@
   "entity.mrs": "Mrs.",
   "entity.org": "Organisation",
   "error.network": "Network error",
+  "error.validation": "Please correct the highlighted fields below.",
   "invoice.add_from_preset": "+ add from preset...",
   "invoice.add_item": "+ add item",
   "invoice.amount_desc": "Line description",

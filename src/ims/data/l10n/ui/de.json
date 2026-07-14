@@ -105,6 +105,7 @@
   "entity.mrs": "Frau",
   "entity.org": "Organisation",
   "error.network": "Netzwerkfehler",
+  "error.validation": "Bitte korrigieren Sie die unten markierten Felder.",
   "invoice.add_from_preset": "+ aus Vorlage…",
   "invoice.add_item": "+ Position",
   "invoice.amount_desc": "Positionsbezeichnung",
