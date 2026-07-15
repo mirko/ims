@@ -97,6 +97,7 @@
   "detail.mark_paid_on": "Mark as paid on",
   "detail.mark_refunded_on": "Mark as refunded on",
   "detail.note_hint": "Not part of the document - visible only here.",
+  "detail.number": "Invoice number",
   "detail.paid_btn": "Paid",
   "detail.paid_on": "Paid on",
   "detail.payment": "Payment",

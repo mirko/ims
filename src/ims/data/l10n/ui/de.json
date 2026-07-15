@@ -97,6 +97,7 @@
   "detail.mark_paid_on": "Als bezahlt markieren am",
   "detail.mark_refunded_on": "Als erstattet markieren am",
   "detail.note_hint": "Nicht Teil des Dokuments - nur hier sichtbar.",
+  "detail.number": "Rechnungsnummer",
   "detail.paid_btn": "Bezahlt",
   "detail.paid_on": "Bezahlt am",
   "detail.payment": "Zahlung",

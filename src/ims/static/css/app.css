@@ -51,6 +51,14 @@
   font-variant-numeric: tabular-nums;
   margin-bottom: 0.25rem;
 }
+/* section separators inside the facts grid (number | core facts |
+   document format): a full-width rule; a div is the only dl-legal
+   non-dt/dd element, role=separator carries the semantics */
+.invoice-facts .facts-sep {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--bs-border-color);
+  margin: 0.25rem 0 0.5rem;
+}
 
 /* Record lists (invoices, clients): ONE set of column tracks shared by
    all rows via subgrid, sized by the widest content. Per-row flexbox

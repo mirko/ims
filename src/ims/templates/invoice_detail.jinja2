@@ -87,6 +87,12 @@
                  display:contents wrappers (d-contents) so their dt/dd
                  join the SAME grid #}
               <dl class="invoice-facts mb-0">
+                {# three sections: the document's identity (number), the
+                   business facts, and the document format - separated
+                   by full-width rules #}
+                <dt>{{ ui["detail.number"] }}</dt>
+                <dd class="font-monospace" x-text="inv.number"></dd>
+                <div class="facts-sep" role="separator"></div>
                 <dt>{{ ui["detail.issued"] }}</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
                 <template x-if="inv.date_due">
                   <div class="d-contents">
@@ -112,6 +118,7 @@
                     <dd x-text="treatmentLabel"></dd>
                   </div>
                 </template>
+                <div class="facts-sep" role="separator"></div>
                 <dt>{{ ui["invoice.template"] }}</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
                 {# explicit either way: an invoice is an e-invoice or it
                    is not - the reader should not have to infer it from
