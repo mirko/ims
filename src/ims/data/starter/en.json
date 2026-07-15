@@ -105,19 +105,6 @@
       "comment": "Example - per-minute billing (net). Adapt or delete freely."
     },
     {
-      "name": "Travel / km",
-      "language": "en",
-      "gross": false,
-      "unit": "KMT",
-      "quantities": true,
-      "headers": {
-        "quantity": "km",
-        "desc": "Description",
-        "amount": "Total"
-      },
-      "comment": "Example - mileage (net). Adapt or delete freely."
-    },
-    {
       "name": "Area / m²",
       "language": "en",
       "gross": false,

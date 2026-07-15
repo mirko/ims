@@ -105,19 +105,6 @@
       "comment": "Beispiel - Abrechnung im Minutentakt (netto). Frei anpassbar oder löschbar."
     },
     {
-      "name": "Fahrtkosten / km",
-      "language": "de",
-      "gross": false,
-      "unit": "KMT",
-      "quantities": true,
-      "headers": {
-        "quantity": "km",
-        "desc": "Beschreibung",
-        "amount": "Summe"
-      },
-      "comment": "Beispiel - Kilometerpauschale (netto). Frei anpassbar oder löschbar."
-    },
-    {
       "name": "Fläche / m²",
       "language": "de",
       "gross": false,
