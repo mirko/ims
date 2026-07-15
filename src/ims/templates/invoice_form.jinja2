@@ -44,7 +44,7 @@
           </template>
           {# BZSt USt-IdNr. verification of the SELECTED client - the
              user-triggered outbound call, mirrored from the client form #}
-          <div class="d-flex align-items-center gap-2 mt-1"
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-1"
                x-show="client && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
             <button type="button" class="btn btn-sm btn-outline-secondary"
                     :disabled="busy" @click="verifyClientVat()">{{ ui["vatcheck.button"] }}</button>
@@ -146,7 +146,7 @@
         </div>
 
         <div class="col-12">
-          <div class="d-flex align-items-center gap-3">
+          <div class="d-flex flex-wrap align-items-center gap-3">
             <label class="form-label mb-0">{{ ui["invoice.items"] }}</label>
             <button type="button" class="btn btn-sm btn-outline-secondary" @click="addItem()" x-show="!locked">{{ ui["invoice.add_item"] }}</button>
             {# picker, not a value holder: inserts the chosen preset's item

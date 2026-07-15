@@ -76,7 +76,7 @@
     {# BZSt eVatR: user-triggered only (offline-first; the one outbound
        call). Foreign EU ids only; saves the form first so the check
        attests what is stored. #}
-    <div class="d-flex align-items-center gap-2 mt-1" x-show="clientId && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-1" x-show="clientId && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
       <button type="button" class="btn btn-sm btn-outline-secondary"
               :disabled="busy" @click="verifyVat()">{{ ui["vatcheck.button"] }}</button>
       <span class="badge" x-show="vatCheck.status" :class="vatCheckBadge().cls"
@@ -106,7 +106,7 @@
     <small class="form-text">{{ ui["common.internal_note_hint"] }}</small>
   </div>
 
-  <div class="col-12 d-flex gap-2">
+  <div class="col-12 d-flex flex-wrap gap-2">
     <button type="button" class="btn btn-primary" :disabled="busy" @click="save()">{{ ui["common.save"] }}</button>
     {# delete lives in the edit view (no detail page), like the other
        entities' editors; clients with invoices are refused with a 409 #}

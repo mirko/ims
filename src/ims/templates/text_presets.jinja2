@@ -2,7 +2,7 @@
 {% block title %}{{ ui["nav.text_presets"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="textPresetsPage" x-cloak>
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h3 mb-0">{{ ui["nav.text_presets"] }}</h1>
     <button class="btn btn-primary" @click="startNew()" x-show="!editing">{{ ui["tpreset.new"] }}</button>
   </div>
@@ -167,7 +167,7 @@
         </div>
       </div>
 
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary" :disabled="busy"
                 x-text="editing.id ? t('preset.save') : t('preset.create')"></button>
         {# a copy of the working state INCLUDING unsaved edits; the name
