@@ -12,8 +12,12 @@
           <span class="font-monospace" x-text="inv.number"></span>
         </h1>
         <div class="btn-group">
-          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">{{ ui["common.download"] }}</button>
-          {# the bare XRechnung XML (B2G portals want it naked) #}
+          {# e-invoices: the label says what the download IS (the hybrid
+             PDF with embedded XML) and a second button serves the bare
+             XRechnung XML (B2G portals want it naked). Plain invoices
+             keep the plain "Download". #}
+          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final"
+                  x-text="inv.has_einvoice ? t('detail.download_einvoice_pdf') : t('common.download')"></button>
           <a class="btn btn-outline-secondary" :href="'/api/invoices/' + inv.id + '/einvoice'"
              x-show="inv.has_einvoice">{{ ui["detail.download_xml"] }}</a>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
@@ -31,6 +35,9 @@
         <template x-for="b in stateBadges(inv)" :key="b.text">
           <span class="badge me-1" :class="b.cls" x-text="b.text"></span>
         </template>
+        {# document property, orthogonal to the payment/cancellation
+           state badges (same idiom as the note badge in the list) #}
+        <span class="badge me-1 text-bg-info" x-show="inv.has_einvoice">{{ ui["badge.einvoice"] }}</span>
       </div>
 
       <div class="alert alert-warning" x-show="inv.cancelled">
@@ -94,6 +101,11 @@
                   </div>
                 </template>
                 <dt>{{ ui["invoice.template"] }}</dt><dd x-text="inv.template ? inv.template.name : inv.template_id"></dd>
+                {# explicit either way: an invoice is an e-invoice or it
+                   is not - the reader should not have to infer it from
+                   the presence of a button #}
+                <dt>{{ ui["detail.einvoice"] }}</dt>
+                <dd x-text="inv.has_einvoice ? t('detail.einvoice_yes') : t('detail.einvoice_no')"></dd>
               </dl>
             </div>
           </div>
