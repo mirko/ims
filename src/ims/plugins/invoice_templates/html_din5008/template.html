@@ -83,7 +83,7 @@
     position: fixed;
     top: 50%; left: 50%;
     font-size: 128pt; font-weight: bold;
-    color: rgba(216, 191, 191, 0.55);
+    color: rgba(255, 191, 191, 0.55);
     transform: translate(-50%, -50%) rotate(-30deg);
     z-index: -1;
   }
@@ -98,7 +98,7 @@
 <div class="foldmark f1"></div>
 <div class="foldmark f2"></div>
 {% if invoice.draft %}
-<div class="watermark">DRAFT</div>
+<div class="watermark">{{ invoice.labels.draft }}</div>
 {% endif %}
 
 <div class="head">
@@ -124,11 +124,11 @@
     </div>
     <div class="group">
       <table>
-        {% if invoice.user.email %}
-        <tr><td class="label">Mail</td><td>{{ invoice.user.email }}</td></tr>
-        {% endif %}
         {% if invoice.user.www %}
         <tr><td class="label">Web</td><td>{{ invoice.user.www }}</td></tr>
+        {% endif %}
+        {% if invoice.user.email %}
+        <tr><td class="label">Mail</td><td>{{ invoice.user.email }}</td></tr>
         {% endif %}
         {% if invoice.user.phone %}
         <tr><td class="label">Fon</td><td>{{ invoice.user.phone }}</td></tr>

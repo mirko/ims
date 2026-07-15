@@ -10,6 +10,7 @@
   "doc_label.invoice": "Rechnung",
   "doc_label.cancellation": "Stornorechnung zu {number} vom {date}",
   "doc_label.date": "Datum",
+  "doc_label.draft": "ENTWURF",
   "doc_label.total": "Gesamtbetrag",
   "doc_label.service_period": "Leistungszeitraum",
   "doc_label.vat_added": "zzgl. {perc}% USt.",

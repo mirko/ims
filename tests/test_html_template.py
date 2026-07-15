@@ -17,6 +17,7 @@ import pikepdf  # noqa: E402
 
 from ims.plugins.invoice_templates.html_din5008 import HtmlDin5008  # noqa: E402
 from ims.plugins.invoice_templates.html_nova import HtmlNova  # noqa: E402
+from ims.l10n import document_string  # noqa: E402
 from ims.services import einvoice  # noqa: E402
 
 HTML_TEMPLATES = [HtmlDin5008, HtmlNova]
@@ -59,7 +60,7 @@ def test_draft_skips_pdfa_and_carries_marker(template):
     ctx = _context(draft=True)
     ctx["invoice"]["einvoice"] = True  # even for e-invoice users ...
     source, pdf = template().render(ctx)
-    assert "DRAFT" in source
+    assert document_string("doc_label.draft", "de") in source
     # ... previews skip the conformance work (decision 2026-07-14)
     assert _pdfa_id(pdf) == (None, None)
 

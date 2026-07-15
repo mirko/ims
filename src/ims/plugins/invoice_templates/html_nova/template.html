@@ -143,9 +143,9 @@
     position: fixed;
     top: 50%; left: 50%;
     font-size: 110pt; font-weight: bold; letter-spacing: 0.08em;
-    color: rgba(13, 92, 99, 0.09);
+    color: rgba(200, 92, 99, 0.15);
     transform: translate(-50%, -50%) rotate(-42deg);
-    z-index: -1;
+    z-index: 0;
   }
 </style>
 </head>
@@ -159,7 +159,7 @@
 <div class="foldmark f1"></div>
 <div class="foldmark f2"></div>
 {% if invoice.draft %}
-<div class="watermark">DRAFT</div>
+<div class="watermark">{{ invoice.labels.draft }}</div>
 {% endif %}
 
 <div class="foot">
