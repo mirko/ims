@@ -69,7 +69,7 @@ def test_reminder_renders_pdf(template):
     notice = {
         "name": "1. Mahnung",
         "re_line": "zu Rechnung 26-00042 vom 08.07.2026",
-        "date_created": "15. Juli 2026",
+        "date_created": "15.07.2026",
         "salutation": "Sehr geehrte Damen und Herren,",
         "body": "es ist noch offen: 119,00 EUR.\nBitte zahlen Sie sofort.",
         "valediction": "Mit freundlichen Grüßen",

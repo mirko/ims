@@ -80,7 +80,7 @@ def test_gbrief2_source_renders(render_context, monkeypatch):
     # newline in body became a LaTeX line break
     assert "erste Zeile~\\\\zweite Zeile" in source
     # Babel formatting with the invoice locale (de_DE)
-    assert "4. Juli 2026" in source
+    assert "04.07.2026" in source
     # full-month service period collapses to the month name (gen1 rule)
     assert "Juni 2026" in source
     # both VAT groups are stated

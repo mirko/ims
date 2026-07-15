@@ -114,7 +114,7 @@ def build_notice_context(
             # re-authored notices keep their ORIGINAL letter date - a typo
             # fix must not redate the document
             "date_created": format_date(
-                print_date or date.today(), format="d. MMMM y", locale=loc
+                print_date or date.today(), format="dd.MM.y", locale=loc
             ),
             "labels": {
                 key: l10n.document_string(f"doc_label.{key}", loc)

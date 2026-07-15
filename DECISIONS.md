@@ -824,3 +824,15 @@ visible highlight.
 - nova title: the invoice number lives ONLY in the facts panel; the
   title is the document kind alone (cancellations keep the formatted
   reference label - legally load-bearing).
+
+## 2026-07-15 (all printed dates numeric dd.MM.y - REVERSES today's earlier direction)
+
+- Every date printed on documents is now numeric dd.MM.y: date_issued,
+  exact service-period dates, the reminder letters' print date. This
+  REVERSES the same-day decision that aligned everything on the
+  word-month register ("d. MMMM y") - the consistency goal stands,
+  the register flipped to numeric. The placeholder dates
+  (::invoice_date::, ::date_due::) and the cancellation reference
+  already used the locale's numeric medium format, so the whole
+  document family is now uniform. Whole-calendar-month service periods
+  stay NAMED ("Juni 2026"): that is a period label, not a date.

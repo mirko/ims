@@ -53,11 +53,12 @@ _number = _perc
 def _service_period(start, end, loc) -> list[str]:
     """One or two strings describing the service period (rules from gen1):
     same day -> one date; full calendar months -> month names; else the
-    exact date range. Exact dates use the same word-month register as
-    date_issued ("d. MMMM y") so one document never mixes date formats
-    (changed 2026-07-15; gen1 printed dd.MM.y here)."""
+    exact date range. Exact dates use dd.MM.y, the same numeric format
+    as every other date on the document (decision 2026-07-15); whole
+    calendar months stay NAMED ("Juni 2026") - a period label, not a
+    date."""
     if start == end:
-        return [format_date(start, format="d. MMMM y", locale=loc)]
+        return [format_date(start, format="dd.MM.y", locale=loc)]
     if start.day == 1 and end.day == monthrange(end.year, end.month)[1]:
         if (start.year, start.month) == (end.year, end.month):
             return [format_date(start, format="MMMM y", locale=loc)]
@@ -66,8 +67,8 @@ def _service_period(start, end, loc) -> list[str]:
             format_date(end, format="MMMM y", locale=loc),
         ]
     return [
-        format_date(start, format="d. MMMM y", locale=loc),
-        format_date(end, format="d. MMMM y", locale=loc),
+        format_date(start, format="dd.MM.y", locale=loc),
+        format_date(end, format="dd.MM.y", locale=loc),
     ]
 
 
@@ -81,7 +82,7 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     issued = inv["date_issued"]
     if hasattr(issued, "date"):
         issued = issued.date()
-    inv["date_issued"] = format_date(issued, format="d. MMMM y", locale=loc)
+    inv["date_issued"] = format_date(issued, format="dd.MM.y", locale=loc)
     inv["date_service"] = _service_period(
         inv["date_service_start"], inv["date_service_end"], loc
     )
