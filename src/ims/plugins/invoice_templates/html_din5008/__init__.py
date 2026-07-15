@@ -1,74 +1,23 @@
-"""HTML/CSS invoice template rendered with WeasyPrint - the reference
-for HTML-based template plugins and the QA target for the HTML render
-pipeline, feature-par with latex_gbrief2 (THE reference template).
+"""HTML/CSS invoice template rendered with WeasyPrint - the first HTML
+template and the QA target for the HTML render pipeline, feature-par
+with latex_gbrief2 (THE reference template) and visually its sibling:
+centered small-caps letterhead, right-hand info column, fold marks.
 
-Deliberate differences from the LaTeX plugins:
+The engine mechanics (escaping, environment, the html_to_pdf seam,
+PDF/A-3b gating) live in .._html.HtmlTemplateBase; see its docstring
+and TEMPLATES.md. Language-neutral: every fixed string comes from the
+context's `labels` catalog entries, so there is NO `languages` feature
+bound (gbrief2 is limited to de/en by its class text sets)."""
 
-- Standard Jinja2 delimiters ({{ }}/{% %}) - HTML has no syntax
-  collision with them, so the LaTeX-safe \\VAR/\\BLOCK forms are not
-  needed.
-- The context is escaped with html.escape (the render contract:
-  templates receive PRE-escaped values and escape nothing themselves);
-  the environment therefore runs WITHOUT autoescape - double-escaping
-  would print entities.
-- Language-neutral: every fixed string comes from the context's
-  `labels` catalog entries, so there is NO `languages` feature bound -
-  any invoice locale renders (gbrief2 is bounded to de/en by its class
-  text sets).
-- PDF/A-3b comes from WeasyPrint's `pdf_variant` instead of pdfx,
-  gated on the same `invoice.einvoice and not draft` condition; the
-  XRechnung XML is embedded afterwards by services/einvoice.py exactly
-  as for LaTeX output.
-"""
-
-from html import escape as _html_escape
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from jinja2 import TemplateError as JinjaTemplateError
-
-from ... import PluginError
 from ...renderers import html_to_pdf  # noqa: F401  (tests monkeypatch this name)
-from .._context import formatted_context
+from .._html import HtmlTemplateBase
 
 HERE = Path(__file__).parent
 
 
-def escape_html(value: str) -> str:
-    return _html_escape(str(value), quote=True)
-
-
-def _nl2br(value: str) -> str:
-    """Prose fields carry newlines; the values are already escaped, so
-    inserting markup here is safe."""
-    return (value or "").replace("\n", "<br>\n")
-
-
-def _environment() -> Environment:
-    env = Environment(
-        loader=FileSystemLoader(HERE),
-        trim_blocks=True,
-        lstrip_blocks=True,
-        # the context arrives escaped (render contract); autoescape on
-        # top of that would double-escape into visible entities
-        autoescape=False,
-        undefined=StrictUndefined,
-    )
-    env.filters["nl2br"] = _nl2br
-    return env
-
-
-def _compile(source: str, pdf_variant: str | None):
-    # resolved through the module namespace so tests can monkeypatch
-    # `html_din5008.html_to_pdf` (mirrors the latex_to_pdf seam)
-    import sys
-
-    module = sys.modules[__name__]
-    compile_fn = getattr(module, "html_to_pdf")
-    return compile_fn(source, pdf_variant=pdf_variant)
-
-
-class HtmlDin5008:
+class HtmlDin5008(HtmlTemplateBase):
     id = "html5008"
     version = "0.1"
     name = "HTML letter (DIN 5008)"
@@ -79,7 +28,7 @@ class HtmlDin5008:
         "watermark, e-invoice PDF/A-3b output. Language-neutral; the "
         "reference for HTML template plugins."
     )
-    output_mime = "application/pdf"
+    resource_dir = HERE
     features = {
         "preview": True,
         # NO "languages" key: all fixed wording comes from the context's
@@ -101,34 +50,3 @@ class HtmlDin5008:
         "footer": True,
         "reminders": True,
     }
-
-    def render(self, ctx: dict) -> tuple[str, bytes]:
-        prepared = formatted_context(ctx, escape=escape_html)
-        inv = prepared["invoice"]
-        # same gating as the LaTeX templates: previews (drafts) skip the
-        # PDF/A-3 conformance work, issued e-invoices always carry it
-        variant = "pdf/a-3b" if (inv["einvoice"] and not inv["draft"]) else None
-        try:
-            source = _environment().get_template("template.html").render(**prepared)
-        except JinjaTemplateError as exc:
-            raise PluginError(f"Template rendering failed: {exc}") from exc
-        return source, _compile(source, variant)
-
-    def render_reminder(self, ctx: dict) -> tuple[str, bytes]:
-        """Payment-reminder letter (reminder.html); context arrives
-        pre-substituted and unescaped - escape here like render()."""
-        notice = dict(ctx["notice"])
-        for key in ("name", "re_line", "salutation", "body", "valediction",
-                    "signature"):
-            notice[key] = escape_html(str(notice.get(key) or ""))
-        notice["labels"] = {k: escape_html(v) for k, v in notice["labels"].items()}
-        for party in ("user", "client"):
-            notice[party] = {
-                k: (escape_html(str(v)) if isinstance(v, str) else v)
-                for k, v in notice[party].items()
-            }
-        try:
-            source = _environment().get_template("reminder.html").render(notice=notice)
-        except JinjaTemplateError as exc:
-            raise PluginError(f"Template rendering failed: {exc}") from exc
-        return source, _compile(source, None)
