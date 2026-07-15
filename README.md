@@ -123,13 +123,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 ## Screenshots
 
 UI shown in English; the interface is fully available in German.
+Regenerate against seeded demo data with
+[docs/screenshots/generate.py](docs/screenshots/generate.py).
 
 | | |
 |---|---|
-| ![Dashboard](docs/screenshots/01-dashboard.png) Dashboard: overdue offers, due periodics, revenue | ![Invoices](docs/screenshots/02-invoices-list.png) Invoice list: drafts and state badges |
-| ![Invoice detail](docs/screenshots/03-invoice-detail-reminders.png) Invoice with reminder history and PDF | ![Reminder letter](docs/screenshots/04-reminder-letter-overlay.png) A finished reminder letter |
-| ![Invoice form](docs/screenshots/06-invoice-form-crossborder-vat-open.png) Invoice form: items, VAT treatments, cross-border advisory | ![Edit last](docs/screenshots/07-invoice-form-edit-last.png) Re-issuing the last invoice, loudly warned |
-| ![Text presets](docs/screenshots/13-text-presets-list.png) Text preset catalog | ![Settings](docs/screenshots/19-settings.png) Settings: taxation, business essentials |
+| ![Dashboard](docs/screenshots/01-dashboard.png) Dashboard: overdue offer with reminder escalation, due periodic, revenue | ![Invoices](docs/screenshots/02-invoices-list.png) Invoice list: drafts (periodic template) and every state badge - paid, overdue, snoozed, cancelled/refunded, e-invoice, note |
+| ![Invoice detail](docs/screenshots/03-invoice-detail.png) Invoice detail: e-invoice download dropdown (hybrid PDF / bare XRechnung XML), sectioned facts, one-page PDF, reminder history | ![Reminder letter](docs/screenshots/04-reminder-letter.png) A finished reminder letter on the invoice letterhead |
+| ![Invoice form](docs/screenshots/05-invoice-form.png) Invoice form: verified VAT-ID (BZSt eVatR), cross-border advisory, VAT treatments, items with quantities/units, presets | ![Text presets](docs/screenshots/07-text-presets.png) Text preset editor: gendered salutations, per-field opt-out, reminder subject |
+| ![Settings](docs/screenshots/06-settings.png) Settings: taxation and identifiers, frozen business essentials, e-invoicing | |
 
 ## Getting started
 
