@@ -1403,6 +1403,12 @@ document.addEventListener("alpine:init", () => {
       // Untyped preset or untyped invoice matches anything; otherwise the
       // captions CONTENT must be identical (headers content IS the type)
       if (!this.inv.items.length) return true;
+      // the unit-code is part of the type: item units come ONLY from
+      // presets (the form has no unit field), so admitting a preset
+      // with a different unit would silently mix units on one invoice.
+      // Strict equality - unlike captions there is no untyped leniency,
+      // because units live per item and would actually diverge.
+      if ((p.unit || "") !== (this.inv.items[0].unit || "")) return false;
       const mine = this._headersValue(this.itemHeaders);
       const theirs = this._headersValue(p.headers);
       if (!Object.keys(theirs).length || !Object.keys(mine).length) return true;
@@ -1489,7 +1495,10 @@ document.addEventListener("alpine:init", () => {
       this.inv.items.push({
         _uid: ++this._itemUid,
         desc: "", amount: "", quantity: this.quantitiesEnabled ? "1" : "",
-        unit: "",
+        // inherit the invoice's unit (= the type's unit): the form has
+        // no unit field, and a bare "" row would break the same-type
+        // homogeneity the preset matching enforces
+        unit: (this.inv.items[0] || {}).unit || "",
         vat_perc: this.withVat ? this.vats[0] || "" : "",
       });
     },

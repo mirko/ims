@@ -73,7 +73,7 @@
               </div>
               {# shared like the net/gross meaning; UN/ECE Rec 20 #}
               <div class="col-md-3">
-                <small class="form-text d-block">{{ ui["ipreset.unit_bulk"] }}</small>
+                <small class="form-text d-block" :title="t('ipreset.unit_hint')">{{ ui["ipreset.unit_bulk"] }}</small>
                 <select class="form-select form-select-sm" x-model="editing.unit">
                   <option value="">-</option>
                   <template x-for="u in units" :key="u.id">
@@ -146,6 +146,7 @@
                   </template>
                 </select>
                 <div class="field-error" x-text="(errors.unit || []).join(', ')"></div>
+                <small class="form-text">{{ ui["ipreset.unit_hint"] }}</small>
               </div>
               <div class="col-md-2">
                 <label class="form-label">{{ ui["item.vat_perc"] }}</label>
