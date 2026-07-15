@@ -31,9 +31,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# the HTML template plugin's render engine (plus system pango/pangoft2);
+# without it every other template still works (lazy import, PluginError)
+html = [
+    "weasyprint>=69",
+]
 dev = [
     "pytest>=9",
     "webtest>=3",
+    "weasyprint>=69",  # the html template's compile tests
     "pip-audit",
     # browser tests drive the DISTRO chromium via the DISTRO chromedriver
     # (apt: chromium chromium-driver); selenium is only the client library

@@ -54,8 +54,10 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   documented contract ([TEMPLATES.md](TEMPLATES.md), incl. an
   authoring checklist) - adding a letterhead or a numbering scheme
   means writing one class; a conformance test suite runs against every
-  registered template. Shipped: LaTeX letterheads (g-brief2, scrlttr2)
-  and a plain-text example template. Document language is separate
+  registered template. Shipped: LaTeX letterheads (g-brief2, scrlttr2),
+  an HTML/CSS letter (DIN 5008, rendered in-process by WeasyPrint -
+  optional `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
+  plain-text example template. Document language is separate
   from the UI language; previews and drafts render with a DRAFT
   watermark.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
@@ -147,8 +149,10 @@ Regenerate against seeded demo data with
 
 For PDF invoices a LaTeX toolchain is required at runtime: `latexmk` or
 `pdflatex` and the `eso-pic` package (the customized `g-brief2` class ships vendored)
-(Debian: `texlive-latex-extra`). The plain-text invoice template works
-without it.
+(Debian: `texlive-latex-extra`). The HTML template instead needs the
+`html` extra (`pip install -e ".[dev,html]"`) plus the pango system
+libraries (Debian: `libpango-1.0-0 libpangoft2-1.0-0`). The plain-text
+invoice template works without either.
 
 ## Tests
 

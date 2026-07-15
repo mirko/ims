@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+{# Payment-reminder letter: same DIN 5008 letterhead as template.html
+   but deliberately self-contained (see DECISIONS.md on keeping document
+   kinds in separate files) and deliberately WITHOUT any tax identifiers
+   or amounts table - a dunning letter is correspondence referencing an
+   invoice, not a tax document. Prose arrives pre-substituted. #}
+<html lang="">
+<head>
+<meta charset="utf-8">
+<title>{{ notice.name }}</title>
+<meta name="author" content="{{ notice.user.name_full }}">
+<style>
+  @page {
+    size: A4;
+    margin: 45mm 20mm 20mm 25mm;
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-size: 8pt;
+      color: #666;
+    }
+  }
+  html { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.45; color: #000; }
+  body { margin: 0; }
+
+  .letterhead {
+    position: fixed;
+    top: -33mm; left: 0; right: 0;
+    text-align: center;
+  }
+  .letterhead .sender-name {
+    font-variant: small-caps;
+    letter-spacing: 0.15em;
+    font-size: 16pt;
+  }
+  .letterhead hr { border: 0; border-top: 0.4pt solid #000; margin: 2mm 0 0 0; }
+
+  .foldmark { position: fixed; left: -21mm; width: 4mm; border-top: 0.3pt solid #888; }
+  .foldmark.f1 { top: 60mm; }
+  .foldmark.f2 { top: 165mm; }
+
+  .head { display: flex; justify-content: space-between; }
+  .window { width: 85mm; }
+  .return-address {
+    font-size: 7pt;
+    border-bottom: 0.3pt solid #000;
+    padding-bottom: 1mm; margin-bottom: 3mm;
+  }
+  .address { min-height: 30mm; }
+
+  .infoblock { width: 60mm; font-size: 8pt; }
+  .infoblock table { border-collapse: collapse; }
+  .infoblock td { padding: 0 0 0.5mm 0; vertical-align: top; }
+  .infoblock td.label { font-weight: bold; padding-right: 2mm; white-space: nowrap; }
+  .infoblock .group { margin-bottom: 3mm; }
+
+  .dateline { text-align: right; margin: 6mm 0 4mm 0; }
+  .dateline .tiny, .infoblock .tiny { font-size: 7pt; color: #333; }
+  .subject { font-weight: bold; margin: 4mm 0 6mm 0; }
+
+  .closing { margin-top: 8mm; }
+  .signature { margin-top: 10mm; }
+</style>
+</head>
+<body>
+
+<div class="letterhead">
+  <div class="sender-name">{{ notice.user.name_full }}</div>
+  <hr>
+</div>
+<div class="foldmark f1"></div>
+<div class="foldmark f2"></div>
+
+<div class="head">
+  <div class="window">
+    <div class="return-address">
+      {{ notice.user.name_full }} - {{ notice.user.street }} {{ notice.user.house_nr }} - {{ notice.user.country.id }}-{{ notice.user.zip_code }} {{ notice.user.city }}
+    </div>
+    <div class="address">
+      {{ notice.client.name_full }}<br>
+      {{ notice.client.street }} {{ notice.client.house_nr }}<br>
+      {{ notice.client.country.id }}-{{ notice.client.zip_code }} {{ notice.client.city }}<br>
+      {% if notice.user.country.id != notice.client.country.id %}
+      {{ notice.client.country.name|upper }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="infoblock">
+    <div class="group">
+      {{ notice.user.street }} {{ notice.user.house_nr }}<br>
+      {{ notice.user.zip_code }} {{ notice.user.city }}<br>
+      {{ notice.user.country.name }}
+    </div>
+    <div class="group">
+      <table>
+        {% if notice.user.email %}
+        <tr><td class="label">Mail</td><td>{{ notice.user.email }}</td></tr>
+        {% endif %}
+        {% if notice.user.www %}
+        <tr><td class="label">Web</td><td>{{ notice.user.www }}</td></tr>
+        {% endif %}
+        {% if notice.user.phone %}
+        <tr><td class="label">Fon</td><td>{{ notice.user.phone }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+    {% if notice.user.bank_name or notice.user.iban %}
+    <div class="group">
+      <table>
+        {% if notice.user.bank_name %}
+        <tr><td class="label">{{ notice.labels.bank }}</td><td>{{ notice.user.bank_name }}</td></tr>
+        {% endif %}
+        {% if notice.user.iban %}
+        <tr><td class="label">{{ notice.labels.iban }}</td><td>{{ notice.user.iban }}</td></tr>
+        {% endif %}
+        {% if notice.user.bic %}
+        <tr><td class="label">{{ notice.labels.bic }}</td><td>{{ notice.user.bic }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="dateline">
+  <span class="tiny">{{ notice.labels.date }}</span> {{ notice.date_created }}
+</div>
+
+<div class="subject">{{ notice.name }} {{ notice.re_line }}</div>
+
+{% if notice.salutation %}
+<p>{{ notice.salutation }}</p>
+{% endif %}
+
+<p>{{ notice.body|nl2br }}</p>
+
+<div class="closing">
+  {{ notice.valediction }}
+  <div class="signature">{{ notice.signature }}</div>
+</div>
+
+</body>
+</html>

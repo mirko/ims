@@ -113,3 +113,28 @@ def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
             log.error("LaTeX run succeeded but produced no PDF (%s)", tmpdir)
             raise PluginError("LaTeX compilation produced no PDF")
         return pdf.read_bytes()
+
+
+def html_to_pdf(source: str, pdf_variant: str | None = None) -> bytes:
+    """Render an HTML document string to PDF via WeasyPrint (in-process,
+    no browser). `pdf_variant` selects a conformance target, e.g.
+    "pdf/a-3b" - the container property e-invoice embedding requires.
+
+    WeasyPrint is an OPTIONAL dependency (`pip install ims[html]`; the
+    OpenWrt package gates it behind IMS_RENDERER_HTML): imported lazily
+    so installations without it still serve every other template."""
+    try:
+        import weasyprint
+    except ImportError as exc:
+        raise PluginError(
+            "HTML rendering needs WeasyPrint, which is not installed "
+            "(pip install ims[html], plus the pango/pangoft2 system "
+            "libraries)"
+        ) from exc
+    try:
+        return weasyprint.HTML(string=source).write_pdf(
+            pdf_variant=pdf_variant
+        )
+    except Exception as exc:  # weasyprint has no single error base class
+        log.error("HTML rendering failed: %s", exc)
+        raise PluginError(f"HTML rendering failed: {exc}") from exc

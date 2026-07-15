@@ -45,6 +45,17 @@ Jinja environment (LaTeX-safe delimiters `\VAR{...}`/`\BLOCK{...}`,
 files) and keep a module-level `latex_to_pdf` import - tests monkeypatch
 that name, and the conformance suite detects LaTeX plugins by it.
 
+HTML templates (reference: `html_din5008`) render standard-delimiter
+Jinja to HTML and compile via `renderers.html_to_pdf` (WeasyPrint,
+lazily imported - an OPTIONAL dependency, `pip install ims[html]`; a
+missing engine raises PluginError at render time, everything else keeps
+working). They escape the context with `html.escape` and run WITHOUT
+Jinja autoescape (the contract: values arrive pre-escaped - autoescape
+on top would double-escape). The module-level `html_to_pdf` import is
+the monkeypatch/detection seam, mirroring `latex_to_pdf`. PDF/A-3b
+comes from WeasyPrint's `pdf_variant`, gated on the same
+`invoice.einvoice and not draft` condition as pdfx in LaTeX.
+
 ### The `features` schema (load-bearing, not decorative)
 
 The pipeline refuses to issue an invoice the template cannot render
@@ -198,6 +209,12 @@ invoice; it carries NO amounts table and no VAT content.
   maintained class instead of forking it; bank details in the
   first-page footer; languages bounded only by the shared babel mapping
   (`renderers.LATEX_BABEL_LANGUAGES`).
+- `html5008` - PDF via WeasyPrint (HTML/CSS, DIN 5008 form B):
+  content parity with gbrief2 (letterhead info column, items,
+  multi-rate, all treatments, cancellations, draft watermark,
+  PDF/A-3b); language-neutral (catalog labels only, no `languages`
+  bound). THE reference for HTML template plugins and the QA target
+  for the HTML render pipeline.
 - `3460dc0e` (simple_text) - plain text, language-neutral (catalog
   labels only); doubles as the fast test target.
 
@@ -225,4 +242,6 @@ able to reproduce the same number on retry.
    escaped for your renderer).
 4. Print everything VAT.md § 6 mandates for the treatments you declare.
 5. Add the template to the compile matrix in `tests/test_latex_template.py`
-   if it is LaTeX; conformance picks it up automatically.
+   if it is LaTeX (HTML compile coverage lives in
+   `tests/test_html_template.py`); conformance picks it up
+   automatically.

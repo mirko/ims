@@ -748,3 +748,38 @@ visible highlight.
   (the frontend is a mirror, not the authority - and authoring a
   reminder early is harmless; it becomes wrong only when SENT, which
   IMS does not do).
+
+## 2026-07-15 (HTML invoice template: html5008, the WeasyPrint reference)
+
+- **First non-LaTeX PDF template**: `html5008`, an HTML/CSS DIN 5008
+  letter rendered in-process by WeasyPrint - feature parity with
+  gbrief2 (letterhead info column with contact/bank/tax-id, items with
+  quantities, per-rate VAT breakdown, all five treatments,
+  cancellations, draft watermark, reminders) and the QA reference for
+  the HTML render pipeline. Engine choice per the 2026-07-15 evaluation:
+  WeasyPrint is the only option satisfying HTML+CSS fidelity, native
+  PDF/A-3b (`pdf_variant`) and small-footprint in-process rendering at
+  once (Chromium needs a Ghostscript rewrite pass and a browser;
+  xhtml2pdf's CSS subset is inadequate).
+- **Language-neutral by construction**: every fixed string comes from
+  the context's `labels` catalog - so NO `languages` feature bound,
+  unlike gbrief2 (class text sets limit it to de/en). Any invoice
+  locale renders.
+- **Escaping**: the context is escaped with `html.escape` via
+  `formatted_context(escape=...)`; the Jinja env (STANDARD delimiters -
+  HTML has no collision, the \VAR/\BLOCK forms are LaTeX-specific) runs
+  with autoescape OFF, because autoescape on pre-escaped values would
+  double-escape. A `nl2br` filter converts prose newlines.
+- **Seam parity**: `renderers.html_to_pdf` mirrors `latex_to_pdf` - a
+  module-level import in the plugin that tests monkeypatch and the
+  conformance suite detects; WeasyPrint imports lazily inside it, as an
+  OPTIONAL dependency (`ims[html]` extra; OpenWrt: IMS_RENDERER_HTML) -
+  a missing engine raises PluginError at render time, all other
+  templates keep working. PDF/A-3b gating (`einvoice and not draft`)
+  and the pikepdf XML-embed post-processing are identical to LaTeX.
+- **reminder.html is self-contained** (no shared partial with
+  template.html), consistent with the same-day decision on the tex
+  files: at two document kinds, duplication beats coupling.
+- Compile coverage in `tests/test_html_template.py` (real WeasyPrint,
+  skips when absent): plain PDF, PDF/A-3b XMP identification, embed
+  tolerance, draft gating, reminder letter.
