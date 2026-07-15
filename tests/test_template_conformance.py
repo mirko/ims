@@ -122,14 +122,15 @@ def test_items_render_quantities(template, monkeypatch):
     ))
     assert ctx["invoice"]["with_quantities"] is True  # render-contract flag
     source = _render_source(template, ctx, monkeypatch)
-    # layout is the template's business (inline "23 desc" or a dedicated
-    # column "23 & desc") - required is the bare count before the
-    # description on the same line (no "x" suffix: where captions exist
-    # the header states the meaning; decision 2026-07-15)
-    assert re.search(r"23\s*&?\s*POSTEN-EINS", source), (
+    # layout is the template's business (inline "23 desc", a LaTeX
+    # column "23 & desc" or an HTML column "23</td><td>desc") - required
+    # is the bare count before the description (no "x" suffix: where
+    # captions exist the header states the meaning; decision 2026-07-15)
+    SEP = r"\s*(?:&|</td>\s*<td[^>]*>)?\s*"
+    assert re.search("23" + SEP + "POSTEN-EINS", source), (
         f"{template.id} drops the quantity")
     assert "46,00" in source, f"{template.id} shows the unit price, not the line total"
-    assert re.search(r"2,5\s*&?\s*POSTEN-ZWEI", source), (
+    assert re.search("2,5" + SEP + "POSTEN-ZWEI", source), (
         f"{template.id} mangles fractional quantities")
     assert "2,48" in source  # per-line rounding of 2.5 x 0.99
 

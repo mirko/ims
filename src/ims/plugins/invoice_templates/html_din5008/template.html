@@ -65,6 +65,11 @@
 
   table.items { width: 100%; border-collapse: collapse; margin: 4mm 0; }
   table.items td, table.items th { padding: 1mm 2mm; vertical-align: top; }
+  /* quantity column: numbers right-aligned, so descriptions start
+     flush-left underneath each other in their own column */
+  table.items td.qty, table.items th.qty {
+    text-align: right; white-space: nowrap; width: 1%;
+  }
   table.items th { text-align: left; border-bottom: 0.4pt solid #000; }
   table.items td.amount, table.items th.amount { text-align: right; white-space: nowrap; }
   table.items td.currency { width: 10mm; }
@@ -180,9 +185,8 @@
 <table class="items">
   {% if invoice.item_headers and invoice.line_items %}
   <tr>
-    {# quantities render inline ("2x Beratung"), so the quantity caption
-       joins the description header instead of owning an empty column #}
-    <th>{% if invoice.with_quantities and invoice.item_headers.quantity %}{{ invoice.item_headers.quantity }} / {% endif %}{{ invoice.item_headers.desc }}</th>
+    {% if invoice.with_quantities %}<th class="qty">{{ invoice.item_headers.quantity }}</th>{% endif %}
+    <th>{{ invoice.item_headers.desc }}</th>
     <th class="amount">{{ invoice.item_headers.amount }}</th>
     <th></th>
   </tr>
@@ -192,14 +196,15 @@
   {% if not invoice.cancels %}
   {% for item in group.lines %}
   <tr>
-    <td>{% if invoice.with_quantities %}{{ item.quantity }} {% endif %}{{ item.desc }}</td>
+    {% if invoice.with_quantities %}<td class="qty">{{ item.quantity }}</td>{% endif %}
+    <td>{{ item.desc }}</td>
     <td class="amount">{{ item.amount }}</td>
     <td class="currency">{{ invoice.user.currency }}</td>
   </tr>
   {% endfor %}
   {% endif %}
   <tr class="vat">
-    <td>{{ group.vat_label }}</td>
+    <td{% if invoice.with_quantities %} colspan="2"{% endif %}>{{ group.vat_label }}</td>
     <td class="amount">{{ group.vat_abs }}</td>
     <td class="currency">{{ invoice.user.currency }}</td>
   </tr>
@@ -212,7 +217,8 @@
   {% if not invoice.cancels %}
   {% for item in invoice.line_items %}
   <tr>
-    <td>{% if invoice.with_quantities %}{{ item.quantity }} {% endif %}{{ item.desc }}</td>
+    {% if invoice.with_quantities %}<td class="qty">{{ item.quantity }}</td>{% endif %}
+    <td>{{ item.desc }}</td>
     <td class="amount">{{ item.amount }}</td>
     <td class="currency">{{ invoice.user.currency }}</td>
   </tr>
@@ -239,7 +245,7 @@
   </tr>
   {% endif %}
   <tr class="total">
-    <td>{{ invoice.labels.total }}</td>
+    <td{% if invoice.with_quantities %} colspan="2"{% endif %}>{{ invoice.labels.total }}</td>
     <td class="amount">{{ invoice.amount_gross }}</td>
     <td class="currency">{{ invoice.user.currency }}</td>
   </tr>

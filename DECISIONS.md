@@ -855,3 +855,14 @@ visible highlight.
   print the bare locale-formatted count ("23 Widget", "2,5 Stunden");
   the conformance contract (test_items_render_quantities) asserts the
   bare count before the description.
+
+## 2026-07-15 (HTML templates: dedicated right-aligned quantity column)
+
+- html5008 and htmlnova rendered quantities inline in the description
+  cell ("23 Widget"), which let description start positions wander with
+  the quantity's width. Both now use a dedicated narrow quantity column
+  (numbers right-aligned, descriptions flush-left beneath each other);
+  the quantity caption gets its own header cell again, and the
+  VAT/total rows span accordingly. The conformance contract's
+  quantity-before-description check now accepts an HTML column boundary
+  alongside inline and the LaTeX "&" forms.
