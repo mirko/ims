@@ -716,3 +716,12 @@ visible highlight.
   Bootstrap's dropdown data-api is event-delegated, so it works inside the
   Alpine x-if template that stamps the toggle in only for e-invoices. The
   explicit e-invoice facts row and the badges are unchanged.
+
+## 2026-07-15 (detail facts card: number on top, sectioned)
+
+- The Details card's facts list is sectioned by full-width rules into
+  identity (invoice number, monospace, on top), business facts (dates,
+  amounts, treatment) and document format (template, e-invoice yes/no).
+  Implemented as ONE dl grid with spanning `role=separator` divs
+  (.facts-sep), not three separate dls - separate grids would each size
+  their own label column and break the vertical label alignment.
