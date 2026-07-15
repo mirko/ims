@@ -28,8 +28,13 @@
       "language": "de",
       "amount": "100.00",
       "gross": false,
+      "unit": "HUR",
       "quantities": true,
-      "headers": {"quantity": "Std.", "desc": "Beschreibung", "amount": "Summe"},
+      "headers": {
+        "quantity": "Std.",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
       "comment": "Beispiel - Stundensatz (netto). Frei anpassbar oder löschbar."
     },
     {
@@ -37,17 +42,27 @@
       "language": "de",
       "amount": "800.00",
       "gross": false,
+      "unit": "DAY",
       "quantities": true,
-      "headers": {"quantity": "Tage", "desc": "Beschreibung", "amount": "Summe"},
+      "headers": {
+        "quantity": "Tage",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
       "comment": "Beispiel - Tagessatz (netto). Frei anpassbar oder löschbar."
     },
     {
       "name": "Sonstiger Artikel",
       "language": "de",
       "gross": true,
+      "unit": "H87",
       "vat_perc": "19.00",
       "quantities": true,
-      "headers": {"quantity": "Anz.", "desc": "Ding / Sache", "amount": "Preis"},
+      "headers": {
+        "quantity": "Anz.",
+        "desc": "Ding / Sache",
+        "amount": "Preis"
+      },
       "comment": "Beispiel - brutto, 19% USt. Frei anpassbar oder löschbar."
     }
   ]

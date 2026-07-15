@@ -28,8 +28,13 @@
       "language": "en",
       "amount": "100.00",
       "gross": false,
+      "unit": "HUR",
       "quantities": true,
-      "headers": {"quantity": "hrs", "desc": "Description", "amount": "Total"},
+      "headers": {
+        "quantity": "hrs",
+        "desc": "Description",
+        "amount": "Total"
+      },
       "comment": "Example - hourly rate (net). Adapt or delete freely."
     },
     {
@@ -37,17 +42,27 @@
       "language": "en",
       "amount": "800.00",
       "gross": false,
+      "unit": "DAY",
       "quantities": true,
-      "headers": {"quantity": "days", "desc": "Description", "amount": "Total"},
+      "headers": {
+        "quantity": "days",
+        "desc": "Description",
+        "amount": "Total"
+      },
       "comment": "Example - daily rate (net). Adapt or delete freely."
     },
     {
       "name": "Other item",
       "language": "en",
       "gross": true,
+      "unit": "H87",
       "vat_perc": "19.00",
       "quantities": true,
-      "headers": {"quantity": "qty", "desc": "Item", "amount": "Price"},
+      "headers": {
+        "quantity": "qty",
+        "desc": "Item",
+        "amount": "Price"
+      },
       "comment": "Example - gross, 19% VAT. Adapt or delete freely."
     }
   ]
