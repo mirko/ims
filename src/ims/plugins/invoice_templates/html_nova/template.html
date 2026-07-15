@@ -251,7 +251,7 @@
   {% if not invoice.cancels %}
   {% for item in group.lines %}
   <tr class="line">
-    <td>{% if invoice.with_quantities %}{{ item.quantity }}x {% endif %}{{ item.desc }}</td>
+    <td>{% if invoice.with_quantities %}{{ item.quantity }} {% endif %}{{ item.desc }}</td>
     <td class="amount num">{{ item.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
   </tr>
   {% endfor %}
@@ -269,7 +269,7 @@
   {% if not invoice.cancels %}
   {% for item in invoice.line_items %}
   <tr class="line">
-    <td>{% if invoice.with_quantities %}{{ item.quantity }}x {% endif %}{{ item.desc }}</td>
+    <td>{% if invoice.with_quantities %}{{ item.quantity }} {% endif %}{{ item.desc }}</td>
     <td class="amount num">{{ item.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
   </tr>
   {% endfor %}
