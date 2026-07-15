@@ -10,6 +10,7 @@
   "doc_label.invoice": "Invoice",
   "doc_label.cancellation": "Cancellation of invoice {number} dated {date}",
   "doc_label.date": "Date",
+  "doc_label.draft": "DRAFT",
   "doc_label.total": "Total",
   "doc_label.service_period": "Service period",
   "doc_label.vat_added": "+ {perc}% VAT",

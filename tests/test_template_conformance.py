@@ -192,12 +192,13 @@ def test_cancellation_capability_renders_reference(template, monkeypatch):
 def test_preview_capability_marks_drafts(template, monkeypatch):
     if not template.features.get("preview"):
         pytest.skip("template declares no preview support")
+    marker = document_string("doc_label.draft", "de")
     source = _render_source(template, _context(draft=True), monkeypatch)
-    assert "DRAFT" in source, (
+    assert marker in source, (
         f"{template.id} declares preview but a draft renders without a "
         "visible draft marker")
     source = _render_source(template, _context(draft=False), monkeypatch)
-    assert "DRAFT" not in source
+    assert marker not in source
 
 
 @pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)

@@ -102,11 +102,13 @@ def test_gbrief2_draft_watermark(render_context, monkeypatch):
     monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
     render_context["invoice"]["draft"] = True
     source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
-    assert "eso-pic" in source and "{DRAFT}" in source
+    marker = document_string("doc_label.draft", "de")
+    assert "eso-pic" in source and ("{%s}" % marker) in source
 
     render_context["invoice"]["draft"] = False
     source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
-    assert "eso-pic" not in source and "DRAFT" not in source
+    assert "eso-pic" not in source
+    assert document_string("doc_label.draft", "de") not in source
 
 
 def test_gbrief2_cancellation_subject(render_context, monkeypatch):

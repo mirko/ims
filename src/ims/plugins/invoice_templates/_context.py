@@ -145,7 +145,7 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
     # generic document labels for language-neutral templates
     inv["labels"] = {
         key: escape(l10n.document_string(f"doc_label.{key}", loc))
-        for key in ("invoice", "cancellation", "date", "total",
+        for key in ("invoice", "cancellation", "date", "draft", "total",
                     "service_period", "bank", "iban", "bic",
                     "invoice_number", "invoice_number_short")
     }

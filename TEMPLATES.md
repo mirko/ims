@@ -71,7 +71,7 @@ correctly - a document is rejected, never rendered incompletely:
   without the key must use only context-provided localized strings and
   thereby serve any locale.
 - `items`: whether line items render; `preview`: draft rendering with a
-  visible DRAFT marker; `cancellation`: prints the formatted reference
+  visible draft marker (`labels.draft`); `cancellation`: prints the formatted reference
   label; `salutation`/`body`/`footer`: prose capability flags;
   `multi_page`.
 - `pdfa3`: the template CAN produce a PDF/A-3 conforming file and
@@ -155,9 +155,11 @@ receive under `invoice.`:
   reference imports the detail; the per-rate negated VAT breakdown and
   totals stay printed. Built-ins guard their item loops with
   `\BLOCK{if not invoice.cancels}`.
-- **Draft marker**: when `draft` is true (previews), a visible DRAFT
-  marker must render (`eso-pic` watermark in the LaTeX templates - not
-  `draftwatermark`, which breaks the g-brief output routine).
+- **Draft marker**: when `draft` is true (previews), a visible draft
+  marker must render, using the localized `labels.draft` catalog string
+  ("ENTWURF"/"DRAFT") - never a hardcoded literal (`eso-pic` watermark
+  in the LaTeX templates - not `draftwatermark`, which breaks the
+  g-brief output routine).
 
 ### Payment-reminder letters
 

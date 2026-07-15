@@ -836,3 +836,14 @@ visible highlight.
   already used the locale's numeric medium format, so the whole
   document family is now uniform. Whole-calendar-month service periods
   stay NAMED ("Juni 2026"): that is a period label, not a date.
+
+## 2026-07-15 (draft watermark localized: labels.draft)
+
+- The draft marker was a hardcoded literal "DRAFT" in every template.
+  It is now a document-catalog string (`doc_label.draft`: "ENTWURF" de,
+  "DRAFT" en) exposed as `labels.draft` in the render context, so it
+  follows the INVOICE locale like every other document label - and the
+  language-neutral templates (simple_text, html5008, htmlnova) no
+  longer carry an English literal that contradicted their neutrality.
+  The conformance and compile tests assert the marker via the catalog
+  (wording-free convention), not a literal.
