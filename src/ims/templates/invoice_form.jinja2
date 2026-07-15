@@ -182,9 +182,6 @@
                     <input class="form-control form-control-sm" type="text" :placeholder="t('ipreset.caption_qty_short')"
                            x-model="itemHeaders.quantity" :disabled="locked">
                   </th>
-                  {# UN/ECE Rec 20 unit (e-invoice BT-130); not printed
-                     on paper documents unless a template opts in #}
-                  <th x-show="quantitiesEnabled" :title="t('item.unit_hint')">{{ ui["item.unit"] }}</th>
                   <th>
                     <input class="form-control form-control-sm" type="text" :placeholder="t('item.desc')"
                            x-model="itemHeaders.desc" :disabled="locked">
@@ -206,16 +203,6 @@
                     <td x-show="quantitiesEnabled" style="max-width: 6rem">
                       <input class="form-control text-end" type="text" inputmode="decimal"
                              x-model="item.quantity" :disabled="locked">
-                    </td>
-                    <td x-show="quantitiesEnabled" style="max-width: 8rem">
-                      {# type-ahead works natively: focus and type "hour" #}
-                      <select class="form-select" x-model="item.unit" :disabled="locked"
-                              x-effect="units; item.unit; $nextTick(() => $el.value = item.unit || '')">
-                        <option value="">-</option>
-                        <template x-for="u in units" :key="u.id">
-                          <option :value="u.id" x-text="u.name + ' (' + u.id + ')'"></option>
-                        </template>
-                      </select>
                     </td>
                     <td><input class="form-control" type="text" x-model="item.desc" :disabled="locked"></td>
                     <td><input class="form-control text-end" type="text" inputmode="decimal" x-model="item.amount" :disabled="locked"></td>

@@ -866,3 +866,22 @@ visible highlight.
   VAT/total rows span accordingly. The conformance contract's
   quantity-before-description check now accepts an HTML column boundary
   alongside inline and the LaTeX "&" forms.
+
+## 2026-07-15 (unit dropdown leaves the invoice form; unit joins the item type)
+
+- The per-item UN/ECE Rec 20 unit select (1756 entries, English-only
+  names from the KoSIT source, near-unusable without knowing the code)
+  is REMOVED from the invoice form. Units now come exclusively from
+  item presets; the model, schema, API and e-invoice pipeline are
+  untouched (units still store, copy onto cancellations, serialize, and
+  default to C62/"LS" in the XML as before), so the change is a pure
+  form simplification and fully reversible.
+- Consequence: the unit-code becomes PART of the item type. The
+  same-type rule (identical captions per invoice) now also requires an
+  identical unit - strict equality, unlike the captions' untyped
+  leniency, because units live per item and would genuinely diverge.
+  Manually added rows inherit the invoice's unit so homogeneity holds
+  by construction. The preset editor gains a visible hint explaining
+  the unit field (BT-130, not printed on paper, empty = C62, part of
+  the type); the type-rule wording in the ipreset strings names the
+  unit.
