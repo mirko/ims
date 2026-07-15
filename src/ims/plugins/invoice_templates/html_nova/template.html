@@ -61,9 +61,15 @@
   }
   .foot .col { max-width: 32%; }
   .foot .cap {
+    display: inline-block;
     text-transform: uppercase; letter-spacing: 0.12em;
-    font-size: 5.8pt; color: #0d5c63;
+    font-size: 6.4pt; font-weight: bold; color: #0d5c63;
+    border-bottom: 0.3pt solid #b8bfc0;
+    padding-bottom: 0.6mm; margin-bottom: 1mm;
   }
+  /* 2) an address, a phone number or an IBAN must never break
+     mid-element - each datum is one unbreakable line */
+  .foot .item { display: block; white-space: nowrap; }
 
   /* fold marks (DIN: 105mm / 210mm from the top edge) */
   .foldmark { position: fixed; left: -21mm; width: 4mm; border-top: 0.3pt solid #b8bfc0; }
@@ -157,27 +163,27 @@
 
 <div class="foot">
   <div class="col">
-    <span class="cap">{{ invoice.user.name_full }}</span><br>
-    {{ invoice.user.street }} {{ invoice.user.house_nr }}, {{ invoice.user.zip_code }} {{ invoice.user.city }}<br>
-    {% if invoice.user.email %}{{ invoice.user.email }}<br>{% endif %}
-    {% if invoice.user.www %}{{ invoice.user.www }}{% endif %}
-    {% if invoice.user.phone %} · {{ invoice.user.phone }}{% endif %}
-    {% if invoice.user.mobile %} · {{ invoice.user.mobile }}{% endif %}
+    <span class="cap">{{ invoice.user.name_full }}</span>
+    <span class="item">{{ invoice.user.street }} {{ invoice.user.house_nr }}, {{ invoice.user.zip_code }} {{ invoice.user.city }}</span>
+    {% if invoice.user.email %}<span class="item">{{ invoice.user.email }}</span>{% endif %}
+    {% if invoice.user.www %}<span class="item">{{ invoice.user.www }}</span>{% endif %}
+    {% if invoice.user.phone %}<span class="item">{{ invoice.user.phone }}</span>{% endif %}
+    {% if invoice.user.mobile %}<span class="item">{{ invoice.user.mobile }}</span>{% endif %}
   </div>
   {% if invoice.user.iban %}
   <div class="col">
-    <span class="cap">{{ invoice.labels.bank }}</span><br>
-    {% if invoice.user.bank_name %}{{ invoice.user.bank_name }}<br>{% endif %}
-    {{ invoice.labels.iban }} {{ invoice.user.iban }}
-    {% if invoice.user.bic %}<br>{{ invoice.labels.bic }} {{ invoice.user.bic }}{% endif %}
+    <span class="cap">{{ invoice.labels.bank }}</span>
+    {% if invoice.user.bank_name %}<span class="item">{{ invoice.user.bank_name }}</span>{% endif %}
+    <span class="item">{{ invoice.labels.iban }} {{ invoice.user.iban }}</span>
+    {% if invoice.user.bic %}<span class="item">{{ invoice.labels.bic }} {{ invoice.user.bic }}</span>{% endif %}
   </div>
   {% endif %}
   <div class="col">
     {# treatment-INDEPENDENT: the issuer's own identifier is always
        here; the reverse-charge pair prints in the callout below the
        title #}
-    <span class="cap">{{ invoice.issuer_tax_id.label }}</span><br>
-    {{ invoice.issuer_tax_id.value }}
+    <span class="cap">{{ invoice.issuer_tax_id.label }}</span>
+    <span class="item">{{ invoice.issuer_tax_id.value }}</span>
   </div>
 </div>
 
@@ -219,7 +225,7 @@
 </div>
 
 <div class="doc-title">
-  {% if invoice.cancels %}{{ invoice.labels.cancellation }}{% else %}{{ invoice.labels.invoice }} {{ invoice.number }}{% endif %}
+  {% if invoice.cancels %}{{ invoice.labels.cancellation }}{% else %}{{ invoice.labels.invoice }}{% endif %}
 </div>
 
 {% if invoice.customer_tax_id %}
