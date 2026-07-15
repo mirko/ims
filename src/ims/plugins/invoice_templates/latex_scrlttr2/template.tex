@@ -99,7 +99,7 @@
 \hline
 \BLOCK{if not invoice.cancels}
 \BLOCK{for item in group.lines}
-\BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
+\BLOCK{if item.quantity}\VAR{item.quantity} \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \tiny{(\VAR{group.vat_excl_hint})} \\
 \BLOCK{endfor}
 \BLOCK{endif}
 \hline
@@ -111,7 +111,7 @@
 \hline
 \BLOCK{if not invoice.cancels}
 \BLOCK{for item in invoice.line_items}
-\BLOCK{if item.quantity}\VAR{item.quantity}x \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
+\BLOCK{if item.quantity}\VAR{item.quantity} \BLOCK{endif}\VAR{item.desc} & \VAR{item.amount} & \VAR{invoice.user.currency} & \\
 \BLOCK{endfor}
 \BLOCK{endif}
 \BLOCK{endif}

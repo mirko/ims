@@ -847,3 +847,11 @@ visible highlight.
   longer carry an English literal that contradicted their neutrality.
   The conformance and compile tests assert the marker via the catalog
   (wording-free convention), not a literal.
+
+## 2026-07-15 (item quantities print bare, no "x" suffix)
+
+- Item lines printed "23x Widget"; the "x" is redundant where column
+  captions state the meaning and read as noise. All five templates now
+  print the bare locale-formatted count ("23 Widget", "2,5 Stunden");
+  the conformance contract (test_items_render_quantities) asserts the
+  bare count before the description.

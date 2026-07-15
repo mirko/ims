@@ -169,12 +169,12 @@ def test_item_quantities(testapp, client_payload):
     assert created["with_quantities"] is True
     assert [i["quantity"] for i in created["items"]] == ["23.000", "2.500"]
     assert [i["line_total"] for i in created["items"]] == ["46.00", "2.48"]
-    # the document shows the quantity with an "x" and the LINE total
+    # the document shows the bare quantity and the LINE total
     # (locale-formatted; trailing zeros trimmed)
     text = b64decode(created["final"]).decode()
-    assert "23x Widget" in text
+    assert "23 Widget" in text
     assert "46,00" in text
-    assert "2,5x Stunden" in text
+    assert "2,5 Stunden" in text
 
     # cancellation keeps quantities, negates unit prices and line totals
     cancellation = testapp.post(
