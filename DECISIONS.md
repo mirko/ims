@@ -729,3 +729,22 @@ visible highlight.
   `user-select: all` (.select-all): any click selects the full string,
   spaces/dashes included, so it copies whole without a text-field
   impersonation. Pure CSS; no JS selection handling.
+
+## 2026-07-15 (detail view: reminder actions gated on actual overdueness)
+
+- The reminders card's creation/snooze/mute controls are disabled (shown,
+  not hidden; tooltip + text hint) until the invoice is ACTUALLY overdue:
+  past the printed due date, or - without one - past the statutory
+  default point (issue + 30 days, mirroring
+  `reminders.recompute_remind_after` and the overdue badge).
+- Gated on that business fact, deliberately NOT on `remind_after`:
+  snoozes and issued notices push `remind_after` forward while the
+  invoice stays overdue, and gating on it would lock out manual
+  escalation (1. -> 2. Mahnung) for a week after each notice
+  (SNOOZE_AFTER_NOTICE_DAYS = 7).
+  History actions (view/download/edit/delete of existing notices) stay
+  usable regardless - they manage records, they do not remind anyone.
+  Frontend-only: the API keeps accepting notices for any unpaid invoice
+  (the frontend is a mirror, not the authority - and authoring a
+  reminder early is harmless; it becomes wrong only when SENT, which
+  IMS does not do).
