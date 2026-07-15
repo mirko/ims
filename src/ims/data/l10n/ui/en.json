@@ -246,6 +246,7 @@
   "reminder.name_level": "Name / level",
   "reminder.name_placeholder": "payment reminder / dunning notice",
   "reminder.not_deletable": "Later reminders reference this one - delete those first.",
+  "reminder.not_overdue": "Available once the invoice is overdue.",
   "reminder.placeholders_hint": "Placeholders (any text field): ::invoice_number::, ::invoice_date::, ::amount_due::, ::amount_net::, ::amount_gross::, ::date_due::, ::reminder_count:: (notices already sent for this invoice), ::reminder_ordinal:: (this one's number), plus the name placeholders (::client_name::, ::client_name-first/-full::, ::user_name::, ...).",
   "reminder.preset": "Preset",
   "reminder.preset_none": "payment reminder (built-in wording)",

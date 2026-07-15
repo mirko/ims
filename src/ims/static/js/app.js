@@ -645,6 +645,18 @@ document.addEventListener("alpine:init", () => {
       return !!(inv && !inv.draft && !inv.cancels && !inv.cancelled
         && !inv.date_cleared);
     },
+    // the business fact "actually overdue": past the printed due date,
+    // or - without one - past the statutory default point (issue + 30
+    // days, mirroring services/reminders.recompute_remind_after and the
+    // overdue badge). Deliberately NOT remind_after: snoozes and issued
+    // notices push that forward while the invoice stays overdue, and
+    // manual escalation (1. -> 2. Mahnung) must remain possible.
+    get invoiceOverdue() {
+      if (!this.reminderPossible) return false;
+      const inv = this.inv;
+      if (inv.date_due) return isoDay(inv.date_due) < todayIso();
+      return isoAddDays(isoDay(inv.date_issued), 30) <= todayIso();
+    },
 
     _defaultNoticeText() {
       // the same baseline the server would apply to an empty body - shown

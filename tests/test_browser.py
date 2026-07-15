@@ -370,9 +370,20 @@ def test_reminder_preset_prefills_composer(server, browser, testapp, client_payl
     client_id = testapp.post_json(
         "/api/clients", client_payload, headers=api_headers(token), status=201
     ).json["id"]
+    # overdue on purpose (issued last week, due yesterday - the due date
+    # must not precede the invoice date): the composer's controls are
+    # disabled until the invoice is actually overdue
+    from datetime import date, timedelta
+    week_ago = (date.today() - timedelta(days=7)).isoformat()
     created = testapp.post_json(
         "/api/invoices",
-        invoice_payload(client_id),
+        invoice_payload(
+            client_id,
+            date_issued=week_ago,
+            date_service_start=week_ago,
+            date_service_end=week_ago,
+            date_due=(date.today() - timedelta(days=1)).isoformat(),
+        ),
         headers=api_headers(token),
         status=201,
     ).json
@@ -431,7 +442,9 @@ def test_reminder_preset_prefills_composer(server, browser, testapp, client_payl
     WebDriverWait(browser, 10).until(
         lambda d: field('input[x-model="notice.name"]') == "2. Mahnung - letzte Frist"
     )
-    assert visible_errors(browser) == []
+    # the overdue hint (alert-danger by design) is EXPECTED on this
+    # deliberately overdue invoice - it must also be the only one
+    assert visible_errors(browser) == [U("reminder.due_hint")]
     assert severe_console(browser) == []
 
 

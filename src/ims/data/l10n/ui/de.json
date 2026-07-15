@@ -246,6 +246,7 @@
   "reminder.name_level": "Bezeichnung / Stufe",
   "reminder.name_placeholder": "Zahlungserinnerung / 1. Mahnung",
   "reminder.not_deletable": "Spätere Erinnerungen beziehen sich auf diese - zuerst jene löschen.",
+  "reminder.not_overdue": "Erst verfügbar, wenn die Rechnung überfällig ist.",
   "reminder.placeholders_hint": "Platzhalter (jedes Textfeld): ::invoice_number::, ::invoice_date::, ::amount_due::, ::amount_net::, ::amount_gross::, ::date_due::, ::reminder_count:: (bereits versandte Erinnerungen zu dieser Rechnung), ::reminder_ordinal:: (Nummer dieser Erinnerung), dazu die Namensplatzhalter (::client_name::, ::client_name-first/-full::, ::user_name::, …).",
   "reminder.preset": "Vorlage",
   "reminder.preset_none": "Zahlungserinnerung (Standardtext)",
