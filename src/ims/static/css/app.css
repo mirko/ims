@@ -59,6 +59,13 @@
   border-top: 1px solid var(--bs-border-color);
   margin: 0.25rem 0 0.5rem;
 }
+/* identifiers meant to be copied whole (invoice number): any click
+   selects the full string, spaces/dashes included - pure CSS, no
+   text-field impersonation */
+.select-all {
+  -webkit-user-select: all;
+  user-select: all;
+}
 
 /* Record lists (invoices, clients): ONE set of column tracks shared by
    all rows via subgrid, sized by the widest content. Per-row flexbox

@@ -91,7 +91,7 @@
                    business facts, and the document format - separated
                    by full-width rules #}
                 <dt>{{ ui["detail.number"] }}</dt>
-                <dd class="font-monospace" x-text="inv.number"></dd>
+                <dd class="font-monospace fw-bold select-all" x-text="inv.number"></dd>
                 <div class="facts-sep" role="separator"></div>
                 <dt>{{ ui["detail.issued"] }}</dt><dd x-text="fmtDate(inv.date_issued)"></dd>
                 <template x-if="inv.date_due">
