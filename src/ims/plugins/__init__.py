@@ -67,7 +67,7 @@ def load_builtin_plugins() -> None:
         return
     from . import number_generators
     from .invoice_templates import (
-        html_din5008, latex_gbrief2, latex_scrlttr2, simple_text,
+        html_din5008, html_nova, latex_gbrief2, latex_scrlttr2, simple_text,
     )
 
     register_number_generator(number_generators.YearPaddedSequence())
@@ -75,4 +75,5 @@ def load_builtin_plugins() -> None:
     register_invoice_template(latex_gbrief2.LatexGBrief2())
     register_invoice_template(latex_scrlttr2.LatexScrlttr2())
     register_invoice_template(html_din5008.HtmlDin5008())
+    register_invoice_template(html_nova.HtmlNova())
     register_invoice_template(simple_text.SimpleText())

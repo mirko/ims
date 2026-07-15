@@ -215,6 +215,11 @@ invoice; it carries NO amounts table and no VAT content.
   PDF/A-3b); language-neutral (catalog labels only, no `languages`
   bound). THE reference for HTML template plugins and the QA target
   for the HTML render pipeline.
+- `htmlnova` - PDF via WeasyPrint (HTML/CSS): same feature set as
+  html5008, different design language - document-facts panel beside
+  the address window, one accent color, per-page footer strip carrying
+  contact/bank/tax-id; window-envelope metrics as html5008.
+  Language-neutral.
 - `3460dc0e` (simple_text) - plain text, language-neutral (catalog
   labels only); doubles as the fast test target.
 

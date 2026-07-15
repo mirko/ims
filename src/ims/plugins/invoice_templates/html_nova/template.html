@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+{# "Nova": a modern A4 invoice. Design intent (see DECISIONS.md):
+   - lead with the facts: number/date/service period beside the address
+     window, the total prominent at the end of the table
+   - ONE accent color, used sparingly; prints cleanly in grayscale
+   - typography does the hierarchy: tiny uppercase meta captions,
+     tabular numerals, hairline rules, whitespace instead of boxes
+   - the sender's contact/bank/tax-id live in a footer strip on EVERY
+     page, freeing the top for the envelope window
+   Window metrics match html5008 (proven DIN-window position). All
+   fixed wording comes from invoice.labels - language-neutral. Values
+   arrive pre-escaped; |nl2br only converts newlines in prose. #}
+<html lang="">
+<head>
+<meta charset="utf-8">
+{# title/author feed the XMP metadata of the PDF/A-3b output #}
+<title>{{ invoice.number }}</title>
+<meta name="author" content="{{ invoice.user.name_full }}">
+<style>
+  @page {
+    size: A4;
+    /* bottom margin hosts the fixed footer strip */
+    margin: 45mm 20mm 38mm 25mm;
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-size: 7pt;
+      color: #8a9496;
+      margin-bottom: 30mm;
+    }
+  }
+  :root { }
+  html {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 9.5pt; line-height: 1.5; color: #1c2526;
+  }
+  body { margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* --- accent band + wordmark, in the top margin of every page --- */
+  .band {
+    position: fixed;
+    top: -45mm; left: -25mm; right: -20mm; height: 2.5mm;
+    background: #0d5c63;
+  }
+  .wordmark {
+    position: fixed;
+    top: -36mm; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .wordmark .name { font-size: 13pt; font-weight: bold; letter-spacing: 0.06em; color: #0d5c63; }
+  .wordmark .sender-line { font-size: 7pt; color: #5f6b6d; }
+
+  /* --- footer strip: contact | bank | tax id, on every page --- */
+  .foot {
+    position: fixed;
+    bottom: -32mm; left: 0; right: 0;
+    border-top: 0.4pt solid #0d5c63;
+    padding-top: 2.5mm;
+    display: flex; justify-content: space-between;
+    font-size: 6.8pt; line-height: 1.5; color: #5f6b6d;
+  }
+  .foot .col { max-width: 32%; }
+  .foot .cap {
+    text-transform: uppercase; letter-spacing: 0.12em;
+    font-size: 5.8pt; color: #0d5c63;
+  }
+
+  /* fold marks (DIN: 105mm / 210mm from the top edge) */
+  .foldmark { position: fixed; left: -21mm; width: 4mm; border-top: 0.3pt solid #b8bfc0; }
+  .foldmark.f1 { top: 60mm; }
+  .foldmark.f2 { top: 165mm; }
+
+  /* --- head: address window left, facts panel right --- */
+  .head { display: flex; justify-content: space-between; }
+  .window { width: 85mm; }
+  .return-address {
+    font-size: 6.8pt; color: #5f6b6d;
+    border-bottom: 0.3pt solid #b8bfc0;
+    padding-bottom: 1mm; margin-bottom: 3mm;
+  }
+  .address { min-height: 30mm; }
+
+  .facts { width: 58mm; font-size: 8.5pt; }
+  .facts .row { display: flex; justify-content: space-between; margin-bottom: 1.2mm; }
+  .facts .cap {
+    text-transform: uppercase; letter-spacing: 0.12em;
+    font-size: 6.2pt; color: #5f6b6d; padding-right: 3mm;
+  }
+  .facts .val { text-align: right; }
+
+  /* --- document title --- */
+  .doc-title {
+    margin: 8mm 0 5mm 0;
+    font-size: 15pt; font-weight: bold; color: #0d5c63;
+  }
+
+  /* legal identifiers / notices as a left-accent callout */
+  .callout {
+    border-left: 1mm solid #0d5c63;
+    padding: 1.5mm 0 1.5mm 3mm;
+    margin: 4mm 0;
+    font-size: 8.5pt;
+  }
+
+  /* --- items --- */
+  table.items { width: 100%; border-collapse: collapse; margin: 5mm 0; }
+  table.items th {
+    text-align: left; font-size: 6.8pt; text-transform: uppercase;
+    letter-spacing: 0.12em; color: #5f6b6d;
+    border-bottom: 0.6pt solid #1c2526; padding: 0 2mm 1.2mm 0;
+  }
+  table.items td { padding: 1.8mm 2mm 1.8mm 0; vertical-align: top; }
+  table.items td.amount, table.items th.amount { text-align: right; padding-right: 0; white-space: nowrap; }
+  table.items td .cur { color: #8a9496; font-size: 8pt; padding-left: 1mm; }
+  table.items tr.line td { border-bottom: 0.3pt solid #dfe4e5; }
+  table.items tr.vat td {
+    border-bottom: 0.3pt solid #dfe4e5;
+    color: #5f6b6d; font-size: 8.5pt; padding-top: 1.2mm; padding-bottom: 1.2mm;
+  }
+  table.items tr.groupgap td { border: 0; padding: 1.6mm; }
+  table.items tr.total td {
+    background: #eaf2f2;
+    border-top: 0.8pt solid #0d5c63; border-bottom: 0;
+    font-weight: bold; font-size: 11pt; color: #0d5c63;
+    padding: 2.2mm 2mm 2.2mm 2mm;
+  }
+  table.items tr.total td .cur { color: #0d5c63; font-size: 9pt; }
+
+  .terms, .service-note, .footer-prose { margin: 4mm 0; }
+  .closing { margin-top: 9mm; }
+  .signature { margin-top: 10mm; }
+
+  /* preview watermark, on every page (drafts only): pinned by its
+     CENTER so the mark stays put at any font-size */
+  .watermark {
+    position: fixed;
+    top: 50%; left: 50%;
+    font-size: 110pt; font-weight: bold; letter-spacing: 0.08em;
+    color: rgba(13, 92, 99, 0.09);
+    transform: translate(-50%, -50%) rotate(-18deg);
+    z-index: -1;
+  }
+</style>
+</head>
+<body>
+
+<div class="band"></div>
+<div class="wordmark">
+  <span class="name">{{ invoice.user.name_full }}</span>
+  <span class="sender-line">{{ invoice.user.street }} {{ invoice.user.house_nr }} · {{ invoice.user.zip_code }} {{ invoice.user.city }} · {{ invoice.user.country.name }}</span>
+</div>
+<div class="foldmark f1"></div>
+<div class="foldmark f2"></div>
+{% if invoice.draft %}
+<div class="watermark">DRAFT</div>
+{% endif %}
+
+<div class="foot">
+  <div class="col">
+    <span class="cap">{{ invoice.user.name_full }}</span><br>
+    {{ invoice.user.street }} {{ invoice.user.house_nr }}, {{ invoice.user.zip_code }} {{ invoice.user.city }}<br>
+    {% if invoice.user.email %}{{ invoice.user.email }}<br>{% endif %}
+    {% if invoice.user.www %}{{ invoice.user.www }}{% endif %}
+    {% if invoice.user.phone %} · {{ invoice.user.phone }}{% endif %}
+    {% if invoice.user.mobile %} · {{ invoice.user.mobile }}{% endif %}
+  </div>
+  {% if invoice.user.iban %}
+  <div class="col">
+    <span class="cap">{{ invoice.labels.bank }}</span><br>
+    {% if invoice.user.bank_name %}{{ invoice.user.bank_name }}<br>{% endif %}
+    {{ invoice.labels.iban }} {{ invoice.user.iban }}
+    {% if invoice.user.bic %}<br>{{ invoice.labels.bic }} {{ invoice.user.bic }}{% endif %}
+  </div>
+  {% endif %}
+  <div class="col">
+    {# treatment-INDEPENDENT: the issuer's own identifier is always
+       here; the reverse-charge pair prints in the callout below the
+       title #}
+    <span class="cap">{{ invoice.issuer_tax_id.label }}</span><br>
+    {{ invoice.issuer_tax_id.value }}
+  </div>
+</div>
+
+<div class="head">
+  <div class="window">
+    <div class="return-address">
+      {{ invoice.user.name_full }} · {{ invoice.user.street }} {{ invoice.user.house_nr }} · {{ invoice.user.country.id }}-{{ invoice.user.zip_code }} {{ invoice.user.city }}
+    </div>
+    <div class="address">
+      {{ invoice.client.name_full }}<br>
+      {{ invoice.client.street }} {{ invoice.client.house_nr }}<br>
+      {{ invoice.client.country.id }}-{{ invoice.client.zip_code }} {{ invoice.client.city }}<br>
+      {% if invoice.user.country.id != invoice.client.country.id %}
+      {{ invoice.client.country.name|upper }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="row">
+      <span class="cap">{{ invoice.labels.invoice_number }}</span>
+      <span class="val num">{{ invoice.number }}</span>
+    </div>
+    <div class="row">
+      <span class="cap">{{ invoice.labels.date }}</span>
+      <span class="val num">{{ invoice.date_issued }}</span>
+    </div>
+    <div class="row">
+      <span class="cap">{{ invoice.labels.service_period }}</span>
+      <span class="val num">
+        {% if invoice.date_service|length == 2 %}
+        {{ invoice.date_service[0] }} -<br>{{ invoice.date_service[1] }}
+        {% else %}
+        {{ invoice.date_service[0] }}
+        {% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="doc-title">
+  {% if invoice.cancels %}{{ invoice.labels.cancellation }}{% else %}{{ invoice.labels.invoice }} {{ invoice.number }}{% endif %}
+</div>
+
+{% if invoice.customer_tax_id %}
+<div class="callout">
+  {{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}<br>
+  {{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
+</div>
+{% endif %}
+
+{% if invoice.salutation %}
+<p>{{ invoice.salutation }}</p>
+{% endif %}
+
+<p>{{ invoice.body|nl2br }}</p>
+
+<table class="items">
+  {% if invoice.item_headers and invoice.line_items %}
+  <tr>
+    {# quantities render inline ("2x Beratung"), so the quantity caption
+       joins the description header instead of owning an empty column #}
+    <th>{% if invoice.with_quantities and invoice.item_headers.quantity %}{{ invoice.item_headers.quantity }} / {% endif %}{{ invoice.item_headers.desc }}</th>
+    <th class="amount">{{ invoice.item_headers.amount }}</th>
+  </tr>
+  {% endif %}
+  {% if invoice.line_items and not invoice.no_vat %}
+  {% for group in invoice.vat_groups %}
+  {% if not invoice.cancels %}
+  {% for item in group.lines %}
+  <tr class="line">
+    <td>{% if invoice.with_quantities %}{{ item.quantity }}x {% endif %}{{ item.desc }}</td>
+    <td class="amount num">{{ item.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  {% endfor %}
+  {% endif %}
+  <tr class="vat">
+    <td>{{ group.vat_label }}</td>
+    <td class="amount num">{{ group.vat_abs }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  {% if not loop.last %}
+  <tr class="groupgap"><td colspan="2"></td></tr>
+  {% endif %}
+  {% endfor %}
+  {% endif %}
+  {% if invoice.line_items and invoice.no_vat %}
+  {% if not invoice.cancels %}
+  {% for item in invoice.line_items %}
+  <tr class="line">
+    <td>{% if invoice.with_quantities %}{{ item.quantity }}x {% endif %}{{ item.desc }}</td>
+    <td class="amount num">{{ item.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  {% endfor %}
+  {% endif %}
+  {% endif %}
+  {% if not invoice.line_items and not invoice.no_vat %}
+  <tr class="line">
+    <td></td>
+    <td class="amount num">{{ invoice.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  <tr class="vat">
+    <td>{{ invoice.vat_label }}</td>
+    <td class="amount num">{{ invoice.vat_abs }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  {% endif %}
+  {% if not invoice.line_items and invoice.no_vat %}
+  <tr class="line">
+    <td></td>
+    <td class="amount num">{{ invoice.amount }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+  {% endif %}
+  <tr class="total">
+    <td>{{ invoice.labels.total }}</td>
+    <td class="amount num">{{ invoice.amount_gross }}<span class="cur">{{ invoice.user.currency }}</span></td>
+  </tr>
+</table>
+
+{% if invoice.payment_terms %}
+<div class="terms">{{ invoice.payment_terms|nl2br }}</div>
+{% endif %}
+
+{% if invoice.vat_notice %}
+<div class="callout">{{ invoice.vat_notice }}</div>
+{% endif %}
+
+{% if invoice.footer %}
+<div class="footer-prose">{{ invoice.footer|nl2br }}</div>
+{% endif %}
+
+<div class="closing">
+  {{ invoice.valediction }}
+  <div class="signature">{{ invoice.signature }}</div>
+</div>
+
+</body>
+</html>

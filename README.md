@@ -55,8 +55,9 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   authoring checklist) - adding a letterhead or a numbering scheme
   means writing one class; a conformance test suite runs against every
   registered template. Shipped: LaTeX letterheads (g-brief2, scrlttr2),
-  an HTML/CSS letter (DIN 5008, rendered in-process by WeasyPrint -
-  optional `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
+  two HTML/CSS designs (a classic DIN 5008 letter and the modern
+  "Nova", both rendered in-process by WeasyPrint - optional
+  `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
   plain-text example template. Document language is separate
   from the UI language; previews and drafts render with a DRAFT
   watermark.
