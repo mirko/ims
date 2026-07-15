@@ -28,6 +28,8 @@ def _render_source(template, ctx, monkeypatch):
     module = importlib.import_module(type(template).__module__)
     if hasattr(module, "latex_to_pdf"):
         monkeypatch.setattr(module, "latex_to_pdf", lambda s, resource_dir=None: b"")
+    if hasattr(module, "html_to_pdf"):
+        monkeypatch.setattr(module, "html_to_pdf", lambda s, pdf_variant=None: b"")
     source, _ = template.render(ctx)
     return source
 
