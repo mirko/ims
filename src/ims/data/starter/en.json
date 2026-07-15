@@ -92,6 +92,19 @@
       "comment": "Example - weekly rate (net). Adapt or delete freely."
     },
     {
+      "name": "Annual rate",
+      "language": "en",
+      "gross": false,
+      "unit": "ANN",
+      "quantities": true,
+      "headers": {
+        "quantity": "years",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - yearly rate, e.g. maintenance contract (net). Adapt or delete freely."
+    },
+    {
       "name": "Per minute",
       "language": "en",
       "gross": false,
