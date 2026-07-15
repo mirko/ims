@@ -16,7 +16,10 @@ weasyprint = pytest.importorskip("weasyprint")
 import pikepdf  # noqa: E402
 
 from ims.plugins.invoice_templates.html_din5008 import HtmlDin5008  # noqa: E402
+from ims.plugins.invoice_templates.html_nova import HtmlNova  # noqa: E402
 from ims.services import einvoice  # noqa: E402
+
+HTML_TEMPLATES = [HtmlDin5008, HtmlNova]
 
 from .test_template_conformance import _context  # noqa: E402
 
@@ -28,18 +31,20 @@ def _pdfa_id(pdf_bytes):
             return meta.get("pdfaid:part"), meta.get("pdfaid:conformance")
 
 
-def test_plain_invoice_renders_pdf():
-    source, pdf = HtmlDin5008().render(_context())
+@pytest.mark.parametrize("template", HTML_TEMPLATES, ids=lambda t: t.id)
+def test_plain_invoice_renders_pdf(template):
+    source, pdf = template().render(_context())
     assert source.startswith("<!DOCTYPE html>")
     assert pdf.startswith(b"%PDF")
     # a plain invoice does not pay the PDF/A conformance cost
     assert _pdfa_id(pdf) == (None, None)
 
 
-def test_einvoice_renders_pdfa3b_and_survives_embedding():
+@pytest.mark.parametrize("template", HTML_TEMPLATES, ids=lambda t: t.id)
+def test_einvoice_renders_pdfa3b_and_survives_embedding(template):
     ctx = _context()
     ctx["invoice"]["einvoice"] = True
-    source, pdf = HtmlDin5008().render(ctx)
+    source, pdf = template().render(ctx)
     assert _pdfa_id(pdf) == ("3", "B")
     # the issuing pipeline attaches the XRechnung XML afterwards; a
     # pdfa3-declaring template must tolerate that rewrite
@@ -49,16 +54,18 @@ def test_einvoice_renders_pdfa3b_and_survives_embedding():
         assert p.attachments  # xrechnung.xml is attached
 
 
-def test_draft_skips_pdfa_and_carries_marker():
+@pytest.mark.parametrize("template", HTML_TEMPLATES, ids=lambda t: t.id)
+def test_draft_skips_pdfa_and_carries_marker(template):
     ctx = _context(draft=True)
     ctx["invoice"]["einvoice"] = True  # even for e-invoice users ...
-    source, pdf = HtmlDin5008().render(ctx)
+    source, pdf = template().render(ctx)
     assert "DRAFT" in source
     # ... previews skip the conformance work (decision 2026-07-14)
     assert _pdfa_id(pdf) == (None, None)
 
 
-def test_reminder_renders_pdf():
+@pytest.mark.parametrize("template", HTML_TEMPLATES, ids=lambda t: t.id)
+def test_reminder_renders_pdf(template):
     notice = {
         "name": "1. Mahnung",
         "re_line": "zu Rechnung 26-00042 vom 08.07.2026",
@@ -81,7 +88,7 @@ def test_reminder_renders_pdf():
             "zip_code": "2", "city": "H", "country": {"id": "DE", "name": "Deutschland"},
         },
     }
-    source, pdf = HtmlDin5008().render_reminder({"notice": notice})
+    source, pdf = template().render_reminder({"notice": notice})
     assert "1. Mahnung" in source and "26-00042" in source
     assert pdf.startswith(b"%PDF")
     # a dunning letter carries no tax identifiers (it is not an invoice)

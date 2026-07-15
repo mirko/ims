@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+{# Payment-reminder letter in the Nova design language - deliberately
+   self-contained (see DECISIONS.md on separate files per document kind)
+   and deliberately WITHOUT tax identifiers or an amounts table: a
+   dunning letter is correspondence referencing an invoice, not a tax
+   document. The footer strip keeps contact and BANK details - that is
+   where the money should go. Prose arrives pre-substituted. #}
+<html lang="">
+<head>
+<meta charset="utf-8">
+<title>{{ notice.name }}</title>
+<meta name="author" content="{{ notice.user.name_full }}">
+<style>
+  @page {
+    size: A4;
+    margin: 45mm 20mm 38mm 25mm;
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-size: 7pt;
+      color: #8a9496;
+      margin-bottom: 30mm;
+    }
+  }
+  html {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 9.5pt; line-height: 1.5; color: #1c2526;
+  }
+  body { margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .band {
+    position: fixed;
+    top: -45mm; left: -25mm; right: -20mm; height: 2.5mm;
+    background: #0d5c63;
+  }
+  .wordmark {
+    position: fixed;
+    top: -36mm; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .wordmark .name { font-size: 13pt; font-weight: bold; letter-spacing: 0.06em; color: #0d5c63; }
+  .wordmark .sender-line { font-size: 7pt; color: #5f6b6d; }
+
+  .foot {
+    position: fixed;
+    bottom: -32mm; left: 0; right: 0;
+    border-top: 0.4pt solid #0d5c63;
+    padding-top: 2.5mm;
+    display: flex; justify-content: space-between;
+    font-size: 6.8pt; line-height: 1.5; color: #5f6b6d;
+  }
+  .foot .col { max-width: 48%; }
+  .foot .cap {
+    text-transform: uppercase; letter-spacing: 0.12em;
+    font-size: 5.8pt; color: #0d5c63;
+  }
+
+  .foldmark { position: fixed; left: -21mm; width: 4mm; border-top: 0.3pt solid #b8bfc0; }
+  .foldmark.f1 { top: 60mm; }
+  .foldmark.f2 { top: 165mm; }
+
+  .head { display: flex; justify-content: space-between; }
+  .window { width: 85mm; }
+  .return-address {
+    font-size: 6.8pt; color: #5f6b6d;
+    border-bottom: 0.3pt solid #b8bfc0;
+    padding-bottom: 1mm; margin-bottom: 3mm;
+  }
+  .address { min-height: 30mm; }
+
+  .facts { width: 58mm; font-size: 8.5pt; }
+  .facts .row { display: flex; justify-content: space-between; margin-bottom: 1.2mm; }
+  .facts .cap {
+    text-transform: uppercase; letter-spacing: 0.12em;
+    font-size: 6.2pt; color: #5f6b6d; padding-right: 3mm;
+  }
+  .facts .val { text-align: right; }
+
+  .doc-title {
+    margin: 8mm 0 2mm 0;
+    font-size: 15pt; font-weight: bold; color: #0d5c63;
+  }
+  .re-line { margin: 0 0 5mm 0; font-weight: bold; }
+
+  .closing { margin-top: 9mm; }
+  .signature { margin-top: 10mm; }
+</style>
+</head>
+<body>
+
+<div class="band"></div>
+<div class="wordmark">
+  <span class="name">{{ notice.user.name_full }}</span>
+  <span class="sender-line">{{ notice.user.street }} {{ notice.user.house_nr }} · {{ notice.user.zip_code }} {{ notice.user.city }} · {{ notice.user.country.name }}</span>
+</div>
+<div class="foldmark f1"></div>
+<div class="foldmark f2"></div>
+
+<div class="foot">
+  <div class="col">
+    <span class="cap">{{ notice.user.name_full }}</span><br>
+    {{ notice.user.street }} {{ notice.user.house_nr }}, {{ notice.user.zip_code }} {{ notice.user.city }}<br>
+    {% if notice.user.email %}{{ notice.user.email }}<br>{% endif %}
+    {% if notice.user.www %}{{ notice.user.www }}{% endif %}
+    {% if notice.user.phone %} · {{ notice.user.phone }}{% endif %}
+  </div>
+  {% if notice.user.iban %}
+  <div class="col">
+    <span class="cap">{{ notice.labels.bank }}</span><br>
+    {% if notice.user.bank_name %}{{ notice.user.bank_name }}<br>{% endif %}
+    {{ notice.labels.iban }} {{ notice.user.iban }}
+    {% if notice.user.bic %}<br>{{ notice.labels.bic }} {{ notice.user.bic }}{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="head">
+  <div class="window">
+    <div class="return-address">
+      {{ notice.user.name_full }} · {{ notice.user.street }} {{ notice.user.house_nr }} · {{ notice.user.country.id }}-{{ notice.user.zip_code }} {{ notice.user.city }}
+    </div>
+    <div class="address">
+      {{ notice.client.name_full }}<br>
+      {{ notice.client.street }} {{ notice.client.house_nr }}<br>
+      {{ notice.client.country.id }}-{{ notice.client.zip_code }} {{ notice.client.city }}<br>
+      {% if notice.user.country.id != notice.client.country.id %}
+      {{ notice.client.country.name|upper }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="row">
+      <span class="cap">{{ notice.labels.date }}</span>
+      <span class="val num">{{ notice.date_created }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="doc-title">{{ notice.name }}</div>
+<div class="re-line">{{ notice.re_line }}</div>
+
+{% if notice.salutation %}
+<p>{{ notice.salutation }}</p>
+{% endif %}
+
+<p>{{ notice.body|nl2br }}</p>
+
+<div class="closing">
+  {{ notice.valediction }}
+  <div class="signature">{{ notice.signature }}</div>
+</div>
+
+</body>
+</html>

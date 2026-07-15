@@ -783,3 +783,29 @@ visible highlight.
 - Compile coverage in `tests/test_html_template.py` (real WeasyPrint,
   skips when absent): plain PDF, PDF/A-3b XMP identification, embed
   tolerance, draft gating, reminder letter.
+
+## 2026-07-15 (second HTML template "htmlnova" + HtmlTemplateBase)
+
+- **HtmlTemplateBase (`_html.py`)**: with a second HTML plugin the
+  engine mechanics (escaped context without autoescape, nl2br, the
+  per-module html_to_pdf seam, PDF/A-3b gating, reminder escaping) are
+  extracted into a base, exactly as _latex.py serves the two LaTeX
+  plugins. The rule-of-two applies to MACHINERY; the per-document
+  template files stay separate per the same-day decision.
+- **`htmlnova`**: full gbrief2/html5008 feature set, deliberately
+  different design language instead of the inherited correspondence
+  look: a document-facts panel (number/date/service period as
+  uppercase-caption rows) beside the address window, the total as a
+  tinted accent row, ONE accent color (deep petrol #0d5c63, decorative
+  only - prints cleanly in grayscale), hairline typography-led item
+  table with muted per-cell currency, legal content (reverse-charge
+  pair, VAT notice) in left-accent callouts, and the sender's
+  contact/bank/tax-id moved into a three-column footer strip repeated
+  on every page (where scrlttr2's first-page footer pointed; frees the
+  top for the envelope window). Window metrics identical to html5008's
+  proven values. Language-neutral (labels catalog only). The service
+  period moved from the body area into the facts panel - it remains on
+  the document (§ 14 Abs. 4 Nr. 6), just better placed.
+- All variants visually verified (multi-rate items, reverse charge,
+  cancellation, draft watermark, reminder); compile tests parametrize
+  over both HTML plugins.
