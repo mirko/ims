@@ -704,3 +704,15 @@ visible highlight.
     stay untouched.
 - No backend change: `has_einvoice` was already serialized in list dumps
   and the endpoint (404 for non-e-invoices) already tested.
+
+## 2026-07-15 (refinement: one Download button with a parts dropdown)
+
+- Supersedes today's two-labeled-buttons layout, which made the header
+  buttons too wordy: the detail view has ONE "Download" button that always
+  downloads the document itself (for e-invoices that IS the hybrid PDF).
+  E-invoices additionally get a Bootstrap split dropdown listing the parts:
+  "E-invoice PDF (hybrid)" and "XRechnung XML only" (menu items, so no
+  "Download" prefix needed). Plain invoices show no dropdown at all.
+  Bootstrap's dropdown data-api is event-delegated, so it works inside the
+  Alpine x-if template that stamps the toggle in only for e-invoices. The
+  explicit e-invoice facts row and the badges are unchanged.
