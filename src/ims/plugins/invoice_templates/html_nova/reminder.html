@@ -106,8 +106,8 @@
   <div class="col">
     <span class="cap">{{ notice.user.name_full }}</span>
     <span class="item">{{ notice.user.street }} {{ notice.user.house_nr }}, {{ notice.user.zip_code }} {{ notice.user.city }}</span>
-    {% if notice.user.email %}<span class="item">{{ notice.user.email }}</span>{% endif %}
     {% if notice.user.www %}<span class="item">{{ notice.user.www }}</span>{% endif %}
+    {% if notice.user.email %}<span class="item">{{ notice.user.email }}</span>{% endif %}
     {% if notice.user.phone %}<span class="item">{{ notice.user.phone }}</span>{% endif %}
   </div>
   {% if notice.user.iban %}
