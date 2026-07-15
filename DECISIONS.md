@@ -725,3 +725,7 @@ visible highlight.
   Implemented as ONE dl grid with spanning `role=separator` divs
   (.facts-sep), not three separate dls - separate grids would each size
   their own label column and break the vertical label alignment.
+- The number value is emphasised (bold, monospace) and carries
+  `user-select: all` (.select-all): any click selects the full string,
+  spaces/dashes included, so it copies whole without a text-field
+  impersonation. Pure CSS; no JS selection handling.
