@@ -39,6 +39,11 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
         "::date_due::": format_date(
             invoice.date_due, format="medium", locale=user.locale_invoices or "en"
         ) if invoice.date_due else "",
+        # the one-sum line name (empty on itemised invoices, where the
+        # field does not exist); the default lump-sum body references it
+        # so the printed prose and the e-invoice XML line name (BT-153)
+        # coincide by construction - one entry, two outputs
+        "::amount_desc::": invoice.amount_desc or "",
     }
     for field in PLACEHOLDER_FIELDS:
         value = getattr(invoice, field)

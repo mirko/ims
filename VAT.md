@@ -23,7 +23,7 @@ invoicing law regardless of the recipient's country.
 
 | Norm | What it says (for this tool) |
 |---|---|
-| [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
+| [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 5: quantity and kind of the supply (**"Menge und Art (handelsübliche Bezeichnung)"** for goods, "Umfang und Art" for services) - the description must identify the supply; per BFH XI R 28/18 (10.07.2019) and BMF v. 01.12.2021 (UStAE 14.5/15.2a) "handelsüblich" is no extra hurdle, adequacy follows trade level and value, but a bare generic label ("Leistung") is not enough. Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
 | [§ 19 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) | Kleinunternehmer (small business): no VAT charged at all. Thresholds since 2025: prior-year turnover <= 25 000 EUR and current-year <= 100 000 EUR. A property of the **issuer**, not of an individual invoice. |
 | [§ 34a UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html) | Simplified invoice for § 19 issuers (since 2025). Still requires an issuer identifier: Steuernummer, USt-IdNr **or Kleinunternehmer-IdNr (KU-IdNr)** - the only place the KU-IdNr is a lawful invoice identifier. Requires an explicit statement that the § 19 exemption applies. |
 | [§ 14a UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html) | Cross-border: reverse-charge services into the EU (Abs. 1), intra-community supplies (Abs. 3), triangular transactions (Abs. 7) require **specifically the USt-IdNr of BOTH parties** and (Abs. 1/§ 13b) the notice "Steuerschuldnerschaft des Leistungsempfängers". No identifier fallback exists here. |
@@ -432,7 +432,19 @@ identified by the Steuernummer (scheme FC) alone. Document type codes:
 reference for Stornorechnungen (decision 2026-07-13: 381 credit notes
 demand positive amounts and would contradict the printed PDF inside the
 same hybrid). One-sum invoices emit a synthetic line: quantity 1, unit
-LS ("lump sum"), name = `invoices.amount_desc`. Unstated item units
+LS ("lump sum"), name = `invoices.amount_desc`. Since 2026-07-15
+`amount_desc` is also a prose placeholder (`::amount_desc::`,
+`issuing.replace_placeholders`; empty on itemised invoices), and the
+shipped lump-sum body baseline (`prose_default.body_lump_sum`, picked by
+the form's prefill chain when the item table is empty) references it -
+so the supply description printed on paper (§ 14 Abs. 4 Nr. 5) and the
+XML line name (BT-153) come from ONE entry and cannot diverge. The
+description must identify the supply (§ 1 above, Nr. 5): a generic
+constant would validate against BR-25 (any non-empty name) but fail
+Nr. 5 - which is why there is no canned prefill for the field itself.
+The invoice form forces the field on (checkbox disabled, input
+`:required`) while `user.einvoice` is enabled; otherwise it is optional
+via its checkbox like the prose fields. Unstated item units
 default to C62. Requiredness beyond § 14 Abs. 4 is XRechnung CIUS (BR-DE
 rules), enforced where each datum lives. The seller's contact number
 (phone or mobile) and IBAN payment means are required when `user.einvoice`

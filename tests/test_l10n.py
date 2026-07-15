@@ -18,6 +18,18 @@ def test_language_catalog_is_used():
     assert "::date_due::" in value
 
 
+def test_lump_sum_body_default_carries_amount_desc():
+    """The lump-sum body baseline ties the printed supply description to
+    the e-invoice line name (BT-153) via the ::amount_desc:: placeholder;
+    both catalogs must carry it, and prose_defaults() must expose the
+    variant so the form's prefill chain can pick it."""
+    for lang in ("de", "en"):
+        assert "::amount_desc::" in l10n.document_string(
+            "prose_default.body_lump_sum", lang
+        )
+        assert "::amount_desc::" in l10n.prose_defaults(lang)["body_lump_sum"]
+
+
 def test_unknown_language_falls_back_to_english():
     # an unknown language resolves to the English catalog entry - assert
     # equality with the English lookup, not a wording literal

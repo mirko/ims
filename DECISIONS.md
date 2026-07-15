@@ -651,3 +651,33 @@ visible highlight.
   e-invoice users no longer pay the pdfx cost (sRGB intent embedding,
   glyph-to-unicode maps, XMP) - a large share of render time on small
   hardware. The issued invoice (draft=False) is unchanged: full PDF/A-3.
+
+## 2026-07-15 (amount_desc: prose placeholder, streamlined labels, checkbox)
+
+- **`amount_desc` (the one-sum line name) is now a prose placeholder
+  (`::amount_desc::`) and the shipped lump-sum body default uses it**
+  (`prose_default.body_lump_sum`: "es wird folgende Leistung in Rechnung
+  gestellt: ::amount_desc::"). Direction deliberately INVERTED from the
+  alternative (deriving the XML line name from the prose): the user enters
+  the supply description once, structured; it then prints in the body AND
+  names the e-invoice line (BT-153), so the paper wording and the XML can
+  not diverge - and the § 14 Abs. 4 Nr. 5 description requirement is met by
+  one entry. No canned prefill for the field itself: a generic constant
+  would pass BR-25 but fail Nr. 5 (see VAT.md § 1/§ 7a).
+- The lump-sum body variant lives only in the l10n BASELINE layer, keyed
+  off "item table empty" exactly like `payment_terms_no_due` keys off the
+  due-date checkbox (`fillDefaults`; a watcher on `inv.items.length` swaps
+  it, the autoFilled/conflict mechanics apply unchanged). Text presets keep
+  a single `body` for both modes - a preset body beats the baseline as
+  usual and is never bypassed.
+- **Labels streamlined to one term**: per-item description and the one-sum
+  field both read "Positionsbezeichnung" (de) / "Item description" (en) -
+  `item.desc`, `invoice.amount_desc`, `ipreset.*` follow. Previously the
+  same concept read "Beschreibung"/"Description" per item but
+  "Positionsbezeichnung"/"Line description" per invoice, which users found
+  unclear.
+- **`amount_desc` is optional via a checkbox** (mirroring the prose
+  checkboxes: unchecked = cleared, submitted null), but **forced on and
+  marked `:required` while `user.einvoice` is enabled** - e-invoices need
+  the named line (enforced at issue since 45585ccc69dc, unchanged). The
+  field hint explains the e-invoice rationale and the placeholder.

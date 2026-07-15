@@ -909,6 +909,10 @@ document.addEventListener("alpine:init", () => {
     // as "" = deliberately none) and is skipped by the prefill chain
     proseEnabled: {salutation: true, body: true, footer: true,
                    valediction: true, payment_terms: true, signature: true},
+    // one-sum line name (amount_desc): optional via its checkbox like the
+    // prose fields, but forced on when e-invoicing is enabled (the XML
+    // needs a named line; see issuing._check_einvoice_requirements)
+    amountDescEnabled: true,
     pendingPrefill: null, // {field: newValue} conflicts awaiting the user's call
     loading: true, // suppress the conflict dialog while init populates fields
     errors: {},
@@ -973,6 +977,7 @@ document.addEventListener("alpine:init", () => {
             this.proseEnabled[f] = false;
             this.inv[f] = "";
           }
+          this.amountDescEnabled = false;
         } catch (err) {
           this.error = parseError(err).message;
         }
@@ -1012,6 +1017,7 @@ document.addEventListener("alpine:init", () => {
           for (const f of Object.keys(this.proseEnabled)) {
             this.proseEnabled[f] = !!this.inv[f];
           }
+          this.amountDescEnabled = !!this.inv.amount_desc;
         } catch (err) {
           this.error = parseError(err).message;
         }
@@ -1047,6 +1053,7 @@ document.addEventListener("alpine:init", () => {
           for (const f of Object.keys(this.proseEnabled)) {
             this.proseEnabled[f] = !!this.inv[f];
           }
+          this.amountDescEnabled = !!this.inv.amount_desc;
         } catch (err) {
           this.error = parseError(err).message;
         }
@@ -1103,6 +1110,10 @@ document.addEventListener("alpine:init", () => {
       this.$watch("inv.template_id", () => this.fillDefaults());
       this.$watch("presetId", () => this.fillDefaults(true));
       this.$watch("dueEnabled", () => this.fillDefaults());
+      // the body baseline has a lump-sum variant (see fillDefaults);
+      // opening/emptying the item table swaps it like dueEnabled does
+      // for the payment line
+      this.$watch("inv.items.length", () => this.fillDefaults());
       // a with-VAT treatment needs a rate; default to the scheme's
       // standard rate (first in the scheme) instead of "none"
       this.$watch("treatment", () => this.syncVatRate());
@@ -1288,7 +1299,13 @@ document.addEventListener("alpine:init", () => {
         // the checkbox, hand-edited text survives via autoFilled as usual
         const source = field === "payment_terms" && !this.dueEnabled
           ? "payment_terms_no_due" : field;
-        const value = pick(preset && preset.strings, source) || pick(this.proseDefaults, source);
+        // the l10n BASELINE additionally has a lump-sum body variant
+        // carrying ::amount_desc:: - the one entry both prints in the
+        // prose and names the e-invoice line (BT-153). Text presets keep
+        // a single body for both modes (preset beats baseline as usual).
+        const baseline = field === "body" && !this.inv.items.length
+          ? "body_lump_sum" : source;
+        const value = pick(preset && preset.strings, source) || pick(this.proseDefaults, baseline);
         if (!value) continue;
         const current = this.inv[field];
         if (!current || current === this.autoFilled[field]) {
@@ -1493,8 +1510,10 @@ document.addEventListener("alpine:init", () => {
         // internal note; null when empty (no deselect semantics - the
         // note is either there or not)
         comment: this.inv.comment || null,
-        // e-invoice line name for one-sum invoices (unused with items)
-        amount_desc: this.inv.amount_desc || null,
+        // one-sum line name (e-invoice BT-153, ::amount_desc:: in prose;
+        // unused with items); deselected checkbox = deliberately none
+        amount_desc: (this.user.einvoice || this.amountDescEnabled)
+          ? (this.inv.amount_desc || null) : null,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
         item_headers: (() => {
@@ -1519,6 +1538,11 @@ document.addEventListener("alpine:init", () => {
       } else {
         this.fillDefaults();
       }
+    },
+    toggleAmountDesc() {
+      if (this.user.einvoice) return; // required for e-invoices, not optional
+      this.amountDescEnabled = !this.amountDescEnabled;
+      if (!this.amountDescEnabled) this.inv.amount_desc = "";
     },
 
     draftPayload() {

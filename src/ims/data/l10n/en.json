@@ -23,6 +23,7 @@
     "Dear Mrs. ::client_name::,"
   ],
   "prose_default.body": "The following posts are herewith being invoiced:",
+  "prose_default.body_lump_sum": "The following service is herewith being invoiced: ::amount_desc::",
   "prose_default.footer": "",
   "prose_default.valediction": "Best regards",
   "prose_default.signature": "::user_name-full::",
