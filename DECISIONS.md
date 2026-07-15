@@ -809,3 +809,18 @@ visible highlight.
 - All variants visually verified (multi-rate items, reverse charge,
   cancellation, draft watermark, reminder); compile tests parametrize
   over both HTML plugins.
+
+## 2026-07-15 (nova refinements; service period in the date register)
+
+- `_service_period` exact-date branches now format "d. MMMM y" instead
+  of gen1's "dd.MM.y": one document never mixes numeric and word-month
+  date formats (date_issued always used the word-month register). This
+  is a CONTEXT change, so it applies to every template; the full-month
+  ("Juni 2026") and same-day cases were already consistent.
+- nova footer: every datum (address, phone, IBAN, ...) is one
+  unbreakable line (`white-space: nowrap` items) - a phone number must
+  never wrap mid-element; the column captions are bold with a hairline
+  underline so they read as headers.
+- nova title: the invoice number lives ONLY in the facts panel; the
+  title is the document kind alone (cancellations keep the formatted
+  reference label - legally load-bearing).

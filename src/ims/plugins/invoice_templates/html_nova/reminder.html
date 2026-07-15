@@ -51,9 +51,15 @@
   }
   .foot .col { max-width: 48%; }
   .foot .cap {
+    display: inline-block;
     text-transform: uppercase; letter-spacing: 0.12em;
-    font-size: 5.8pt; color: #0d5c63;
+    font-size: 6.4pt; font-weight: bold; color: #0d5c63;
+    border-bottom: 0.3pt solid #b8bfc0;
+    padding-bottom: 0.6mm; margin-bottom: 1mm;
   }
+  /* 2) an address, a phone number or an IBAN must never break
+     mid-element - each datum is one unbreakable line */
+  .foot .item { display: block; white-space: nowrap; }
 
   .foldmark { position: fixed; left: -21mm; width: 4mm; border-top: 0.3pt solid #b8bfc0; }
   .foldmark.f1 { top: 60mm; }
@@ -98,18 +104,18 @@
 
 <div class="foot">
   <div class="col">
-    <span class="cap">{{ notice.user.name_full }}</span><br>
-    {{ notice.user.street }} {{ notice.user.house_nr }}, {{ notice.user.zip_code }} {{ notice.user.city }}<br>
-    {% if notice.user.email %}{{ notice.user.email }}<br>{% endif %}
-    {% if notice.user.www %}{{ notice.user.www }}{% endif %}
-    {% if notice.user.phone %} · {{ notice.user.phone }}{% endif %}
+    <span class="cap">{{ notice.user.name_full }}</span>
+    <span class="item">{{ notice.user.street }} {{ notice.user.house_nr }}, {{ notice.user.zip_code }} {{ notice.user.city }}</span>
+    {% if notice.user.email %}<span class="item">{{ notice.user.email }}</span>{% endif %}
+    {% if notice.user.www %}<span class="item">{{ notice.user.www }}</span>{% endif %}
+    {% if notice.user.phone %}<span class="item">{{ notice.user.phone }}</span>{% endif %}
   </div>
   {% if notice.user.iban %}
   <div class="col">
-    <span class="cap">{{ notice.labels.bank }}</span><br>
-    {% if notice.user.bank_name %}{{ notice.user.bank_name }}<br>{% endif %}
-    {{ notice.labels.iban }} {{ notice.user.iban }}
-    {% if notice.user.bic %}<br>{{ notice.labels.bic }} {{ notice.user.bic }}{% endif %}
+    <span class="cap">{{ notice.labels.bank }}</span>
+    {% if notice.user.bank_name %}<span class="item">{{ notice.user.bank_name }}</span>{% endif %}
+    <span class="item">{{ notice.labels.iban }} {{ notice.user.iban }}</span>
+    {% if notice.user.bic %}<span class="item">{{ notice.labels.bic }} {{ notice.user.bic }}</span>{% endif %}
   </div>
   {% endif %}
 </div>
