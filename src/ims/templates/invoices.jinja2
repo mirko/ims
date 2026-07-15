@@ -62,8 +62,9 @@
           <template x-for="b in stateBadges(inv)" :key="b.text">
             <span class="badge ms-1" :class="b.cls" x-text="b.text"></span>
           </template>
-          {# presence marker, not a state: the note itself is on the
-             detail page (and in the hover tooltip) #}
+          {# presence markers, not states: the note itself and the XML
+             download live on the detail page #}
+          <span class="badge ms-1 text-bg-info" x-show="inv.has_einvoice">{{ ui["badge.einvoice"] }}</span>
           <span class="badge ms-1 text-bg-info" x-show="inv.comment"
                 :title="inv.comment">{{ ui["badge.note"] }}</span>
         </span>

@@ -681,3 +681,26 @@ visible highlight.
   marked `:required` while `user.einvoice` is enabled** - e-invoices need
   the named line (enforced at issue since 45585ccc69dc, unchanged). The
   field hint explains the e-invoice rationale and the placeholder.
+
+## 2026-07-15 (e-invoice visibility: labeled downloads, explicit statement, badges)
+
+- **The e-invoice property is now stated, not inferred.** The bare-XML
+  download endpoint and button existed (2026-07-13, e-invoice groundwork)
+  but the UI never said WHICH kind of document one was looking at:
+  - Detail download buttons, guarded on `has_einvoice`: the PDF button
+    reads "Download e-invoice PDF" / "E-Rechnung (PDF) herunterladen" for
+    e-invoices (plain "Download" otherwise); the XML button reads
+    "Download (XRechnung only)" / "Nur XRechnung (XML) herunterladen"
+    (was the ambiguous "Download XML"). "XRechnung" is kept as a proper
+    noun in English - it is the standard's name, there is no translation.
+  - The detail Details card states it explicitly either way ("E-invoice:
+    yes - embedded XRechnung XML (hybrid PDF/A-3)" / "no") - the reader
+    should not have to infer the answer from a button's presence.
+  - An "E-Rechnung"/"E-invoice" badge (text-bg-info) appears in the
+    detail badge row and the invoice list rows. It is rendered NEXT TO
+    stateBadges(), not inside it - it is a document property, orthogonal
+    to payment/cancellation state (same idiom as the note badge), and
+    stateBadges()' early returns and the dashboard's stateBadge(inv)[0]
+    stay untouched.
+- No backend change: `has_einvoice` was already serialized in list dumps
+  and the endpoint (404 for non-e-invoices) already tested.
