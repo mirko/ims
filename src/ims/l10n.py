@@ -91,9 +91,9 @@ def prose_defaults(locale) -> dict:
     [organisation, Mr., Mrs.] variants; consumers pick by client entity."""
     defaults = {
         field: document_string(f"prose_default.{field}", locale, default="")
-        for field in ("salutation", "body", "footer", "valediction",
-                      "payment_terms", "payment_terms_no_due", "signature",
-                      "reminder_body")
+        for field in ("salutation", "body", "body_lump_sum", "footer",
+                      "valediction", "payment_terms", "payment_terms_no_due",
+                      "signature", "reminder_body")
     }
     # the default reminder NAME (= printed subject/escalation label) rides
     # along so the composer can prefill it in the document language

@@ -21,7 +21,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 - **Invoices**: drafts (raw stencils, freely editable) are consumed
   into immutable issued documents; items with quantities, units and
   multiple VAT rates per invoice, or a plain one-sum amount;
-  placeholder substitution (client/user names, due date) frozen at
+  placeholder substitution (client/user names, due date, one-sum
+  item description) frozen at
   issue time; corrections via cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST
   invoice with loud GoBD warnings.

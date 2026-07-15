@@ -338,11 +338,21 @@
                 <input class="form-control text-end" type="text" inputmode="decimal" :disabled="locked" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
               </div>
-              {# e-invoice groundwork: the XML needs at least one line
-                 with an item name - this names the lump-sum line #}
+              {# the one-sum line name: e-invoices need at least one named
+                 line (BT-153), so the checkbox is forced on while
+                 e-invoicing is enabled; otherwise optional like the prose
+                 checkboxes. Also feeds ::amount_desc:: in the prose. #}
               <div class="mb-2">
-                <label class="form-label">{{ ui["invoice.amount_desc"] }}</label>
-                <input class="form-control" type="text" :disabled="locked" x-model="inv.amount_desc">
+                <label class="form-label" for="amount_desc_enabled">
+                  <input class="form-check-input me-1" type="checkbox" id="amount_desc_enabled"
+                         :checked="user.einvoice || amountDescEnabled"
+                         :disabled="locked || user.einvoice"
+                         @change="toggleAmountDesc()">
+                  {{ ui["invoice.amount_desc"] }}
+                </label>
+                <input class="form-control" type="text" x-model="inv.amount_desc"
+                       :disabled="locked || !(user.einvoice || amountDescEnabled)"
+                       :required="user.einvoice">
                 <div class="field-error" x-text="(errors.amount_desc || []).join(', ')"></div>
                 <small class="form-text">{{ ui["invoice.amount_desc_hint"] }}</small>
               </div>

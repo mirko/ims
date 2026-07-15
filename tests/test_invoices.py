@@ -609,5 +609,34 @@ def test_einvoice_groundwork_units_and_line_description(testapp, client_payload)
         headers=api_headers(token), status=201,
     ).json
     assert solo["amount_desc"] == "Beratungsleistungen Juni 2026"
-    # ...and is NOT part of the rendered paper document
+    # ...and never prints on its own - it reaches the paper document only
+    # through the ::amount_desc:: placeholder (absent from this body)
     assert "Beratungsleistungen Juni" not in b64decode(solo["final"]).decode("utf-8")
+
+    # ::amount_desc:: substitutes in prose at issue: one entry prints in
+    # the body AND names the e-invoice line - by construction the printed
+    # supply description and BT-153 cannot diverge (the shipped lump-sum
+    # body default carries the token, see prose_default.body_lump_sum)
+    solo = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client_id,
+            amount_desc="Pauschale Softwarepflege Juli 2026",
+            body="es wird folgende Leistung in Rechnung gestellt: ::amount_desc::",
+        ),
+        headers=api_headers(token), status=201,
+    ).json
+    assert solo["body"].endswith("Pauschale Softwarepflege Juli 2026")
+    assert "Pauschale Softwarepflege Juli 2026" in b64decode(solo["final"]).decode("utf-8")
+
+    # itemised invoices have no one-sum line: the token resolves to empty
+    itemised = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None,
+                        body="Positionen: ::amount_desc::",
+                        items=[{"desc": "Beratung", "amount": "100.00",
+                                "vat_perc": "19.00"}]),
+        headers=api_headers(token), status=201,
+    ).json
+    assert "::amount_desc::" not in itemised["body"]
+    assert itemised["body"] == "Positionen: "
