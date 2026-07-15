@@ -144,7 +144,7 @@
     top: 50%; left: 50%;
     font-size: 110pt; font-weight: bold; letter-spacing: 0.08em;
     color: rgba(13, 92, 99, 0.09);
-    transform: translate(-50%, -50%) rotate(-18deg);
+    transform: translate(-50%, -50%) rotate(-42deg);
     z-index: -1;
   }
 </style>
@@ -166,8 +166,8 @@
   <div class="col">
     <span class="cap">{{ invoice.user.name_full }}</span>
     <span class="item">{{ invoice.user.street }} {{ invoice.user.house_nr }}, {{ invoice.user.zip_code }} {{ invoice.user.city }}</span>
-    {% if invoice.user.email %}<span class="item">{{ invoice.user.email }}</span>{% endif %}
     {% if invoice.user.www %}<span class="item">{{ invoice.user.www }}</span>{% endif %}
+    {% if invoice.user.email %}<span class="item">{{ invoice.user.email }}</span>{% endif %}
     {% if invoice.user.phone %}<span class="item">{{ invoice.user.phone }}</span>{% endif %}
     {% if invoice.user.mobile %}<span class="item">{{ invoice.user.mobile }}</span>{% endif %}
   </div>
@@ -230,13 +230,6 @@
 <div class="doc-title">
   {% if invoice.cancels %}{{ invoice.labels.cancellation }}{% else %}{{ invoice.labels.invoice }}{% endif %}
 </div>
-
-{% if invoice.customer_tax_id %}
-<div class="callout">
-  {{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}<br>
-  {{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
-</div>
-{% endif %}
 
 {% if invoice.salutation %}
 <p>{{ invoice.salutation }}</p>
@@ -306,6 +299,13 @@
 
 {% if invoice.payment_terms %}
 <div class="terms">{{ invoice.payment_terms|nl2br }}</div>
+{% endif %}
+
+{% if invoice.customer_tax_id %}
+<div class="callout">
+  {{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}<br>
+  {{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
+</div>
 {% endif %}
 
 {% if invoice.vat_notice %}
