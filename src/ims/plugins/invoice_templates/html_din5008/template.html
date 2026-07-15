@@ -169,13 +169,6 @@
   <span>{{ invoice.labels.invoice_number_short }} {{ invoice.number }}</span>
 </div>
 
-{% if invoice.customer_tax_id %}
-<div class="tax-pair">
-  {{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}<br>
-  {{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
-</div>
-{% endif %}
-
 {% if invoice.salutation %}
 <p>{{ invoice.salutation }}</p>
 {% endif %}
@@ -262,6 +255,13 @@
   {{ invoice.date_service[0] }}
   {% endif %}
 </div>
+
+{% if invoice.customer_tax_id %}
+<div class="tax-pair">
+  {{ invoice.issuer_tax_id.label_long }}: {{ invoice.issuer_tax_id.value }}<br>
+  {{ invoice.customer_tax_id.label_long }}: {{ invoice.customer_tax_id.value }}
+</div>
+{% endif %}
 
 {% if invoice.vat_notice %}
 <div class="vat-notice">{{ invoice.vat_notice }}</div>
