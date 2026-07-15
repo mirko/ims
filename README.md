@@ -49,10 +49,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   own phone/IBAN, a named line, due date or payment terms) refuses the
   invoice before a number is consumed; previews skip the PDF/A-3
   wrapping for speed, issued documents always carry it.
-- **Documents via plugins**: LaTeX letterheads (g-brief2, scrlttr2) and
-  a plain-text example template; pluggable invoice-number generators;
-  document language separate from the UI language; previews and drafts
-  render with a DRAFT watermark.
+- **Documents and numbering via plugins**: invoice templates and
+  invoice-number generators are plain registered classes with a
+  documented contract ([TEMPLATES.md](TEMPLATES.md), incl. an
+  authoring checklist) - adding a letterhead or a numbering scheme
+  means writing one class; a conformance test suite runs against every
+  registered template. Shipped: LaTeX letterheads (g-brief2, scrlttr2)
+  and a plain-text example template. Document language is separate
+  from the UI language; previews and drafts render with a DRAFT
+  watermark.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
   dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
   - escalation by preset, no rigid enum) render on the same letterhead,
