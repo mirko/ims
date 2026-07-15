@@ -12,14 +12,26 @@
           <span class="font-monospace" x-text="inv.number"></span>
         </h1>
         <div class="btn-group">
-          {# e-invoices: the label says what the download IS (the hybrid
-             PDF with embedded XML) and a second button serves the bare
-             XRechnung XML (B2G portals want it naked). Plain invoices
-             keep the plain "Download". #}
-          <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final"
-                  x-text="inv.has_einvoice ? t('detail.download_einvoice_pdf') : t('common.download')"></button>
-          <a class="btn btn-outline-secondary" :href="'/api/invoices/' + inv.id + '/einvoice'"
-             x-show="inv.has_einvoice">{{ ui["detail.download_xml"] }}</a>
+          {# ONE Download action: the button always downloads the
+             document itself (for e-invoices that IS the hybrid PDF).
+             E-invoices additionally get a split dropdown offering the
+             parts - the hybrid PDF and the bare XRechnung XML (B2G
+             portals want it naked). Plain invoices: no dropdown. #}
+          <div class="btn-group" role="group">
+            <button class="btn btn-outline-secondary" @click="download()" :disabled="!inv.final">{{ ui["common.download"] }}</button>
+            <template x-if="inv.has_einvoice">
+              <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
+                        data-bs-toggle="dropdown" aria-expanded="false" :disabled="!inv.final">
+                  <span class="visually-hidden">{{ ui["detail.download_menu"] }}</span>
+                </button>
+                <ul class="dropdown-menu">
+                  <li><button type="button" class="dropdown-item" @click="download()">{{ ui["detail.download_einvoice_pdf"] }}</button></li>
+                  <li><a class="dropdown-item" :href="'/api/invoices/' + inv.id + '/einvoice'">{{ ui["detail.download_xml"] }}</a></li>
+                </ul>
+              </div>
+            </template>
+          </div>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
           {# edit-last: same eligibility as Delete (and not a
              cancellation - its content derives from the original) #}
