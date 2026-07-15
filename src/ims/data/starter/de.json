@@ -92,6 +92,19 @@
       "comment": "Beispiel - Wochensatz (netto). Frei anpassbar oder löschbar."
     },
     {
+      "name": "Jahrespauschale",
+      "language": "de",
+      "gross": false,
+      "unit": "ANN",
+      "quantities": true,
+      "headers": {
+        "quantity": "Jahre",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Jahressatz, z.B. Wartungsvertrag (netto). Frei anpassbar oder löschbar."
+    },
+    {
       "name": "Minutentakt",
       "language": "de",
       "gross": false,
