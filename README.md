@@ -3,8 +3,10 @@
 A small self-hosted invoice management system for freelancers and
 one-person businesses invoicing under German VAT law: clients, invoices
 (items with quantities and per-line VAT rates, cancellations, recurring
-invoices), payment reminders and dunning notices, PDF generation via
-LaTeX, and strictly gap-free per-business-year invoice numbering.
+invoices), payment reminders and dunning notices, e-invoices
+(EN 16931: XRechnung XML in a ZUGFeRD/Factur-X hybrid PDF), PDF
+generation via LaTeX, and strictly gap-free per-business-year invoice
+numbering.
 
 Second generation: Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend,
 server-rendered pages with Alpine.js and Bootstrap 5 (all assets
@@ -22,8 +24,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   into immutable issued documents; items with quantities, units and
   multiple VAT rates per invoice, or a plain one-sum amount;
   placeholder substitution (client/user names, due date, one-sum
-  item description) frozen at
-  issue time; corrections via cancellation (Stornorechnung) - or, for
+  item description) frozen at issue time; corrections via
+  cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST
   invoice with loud GoBD warnings.
 - **VAT treatments** as an explicit, enforced model: standard, small
@@ -31,13 +33,33 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   each with its statutory notice on the document and its identifier
   rules checked before issuing (see [VAT.md](VAT.md), the legal single
   point of truth with verified statute links).
+- **E-invoices (EN 16931 / XRechnung / ZUGFeRD)**: optionally (off by
+  default), every issued invoice becomes a ZUGFeRD 2.3 / Factur-X
+  hybrid - a PDF/A-3 with embedded XRechnung-profile CII XML
+  (XRechnung is a CIUS of EN 16931, so conformance carries over) -
+  fulfilling the German B2B e-invoicing mandate. The XML mirrors the
+  stored invoice; for one-sum invoices the same single entry names the
+  XML line (BT-153) and prints in the letter body, so the § 14 Abs. 4
+  Nr. 5 supply description cannot diverge between paper and XML.
+  Cancellations are e-invoices too (type 384, referencing the
+  original). E-invoices are marked as such in the list and detail
+  views (badge + explicit yes/no), and the Download button grows a
+  dropdown offering the hybrid PDF or the bare XRechnung XML for
+  public-sector portals. Missing data (client e-mail/buyer reference,
+  own phone/IBAN, a named line, due date or payment terms) refuses the
+  invoice before a number is consumed; previews skip the PDF/A-3
+  wrapping for speed, issued documents always carry it.
 - **Documents via plugins**: LaTeX letterheads (g-brief2, scrlttr2) and
   a plain-text example template; pluggable invoice-number generators;
-  document language separate from the UI language.
+  document language separate from the UI language; previews and drafts
+  render with a DRAFT watermark.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
   dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
   - escalation by preset, no rigid enum) render on the same letterhead,
   keep an audit trail, and snooze/mute bookkeeping stays internal.
+  Reminder actions unlock only once an invoice is actually overdue
+  (past its printed due date, or the statutory 30-day point when none
+  is printed).
 - **Recurring invoices (Dauerrechnungen)**: a protected template draft
   plus a schedule; due runs appear on the dashboard, service periods
   derive from the anchor date (no month-end drift).
@@ -46,12 +68,6 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   captions form item "types", bulk authoring, unit codes).
 - **Localized UI** (English and German, proper invoicing terminology)
   and localized documents (separate catalogs; de/en shipped).
-- **E-invoices (ZUGFeRD/XRechnung)**: optionally (off by default),
-  every issued invoice becomes a hybrid PDF/A-3 with embedded
-  XRechnung-conformant EN 16931 XML - fulfilling the German B2B
-  e-invoicing mandate; the bare XML downloads separately for public-
-  sector portals. Missing data (client e-mail/buyer reference, own
-  phone/IBAN) refuses the invoice before a number is consumed.
 - **VAT-ID verification (BZSt eVatR)**: one button in the client
   editor and on the invoice form runs the qualified confirmation
   (§ 18e UStG) of a foreign EU USt-IdNr against the official register
@@ -66,11 +82,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   user-triggered VAT-ID verification above keeps it that way: that
   one call originates in the user's browser, which hands the
   authority's response to IMS for archival.
-- **Self-contained**: SQLite by default, vendored frontend libraries
-  verified against registry integrity hashes, reference data (country,
-  currency, VAT-rate and unit-code lists) mirrored as replaceable
-  files with documented provenance
-  ([SOURCES.md](src/ims/data/SOURCES.md)).
+- **Self-contained and small**: SQLite by default, vendored frontend
+  libraries verified against registry integrity hashes, reference data
+  (country, currency, VAT-rate and unit-code lists) mirrored as
+  replaceable files with documented provenance
+  ([SOURCES.md](src/ims/data/SOURCES.md)). Light enough for
+  router-class hardware: a standard WSGI app (pserve/waitress, uwsgi,
+  gunicorn, ...) that runs - LaTeX rendering included - on a 128 MB
+  MIPS device; the Argon2 password-hash memory cost is configurable
+  for small-RAM hosts (`ims.argon2_memory_cost`).
 
 ## Limitations (deliberate or not-yet)
 
@@ -136,7 +156,12 @@ without it.
 
 - `production.ini` sets `ims.secure_cookies = true`; serve via HTTPS behind
   a reverse proxy and keep the `trusted_proxy` settings in sync.
-- Schema upgrades: `alembic -c production.ini upgrade head`.
+- Schema upgrades: `alembic -c production.ini upgrade head` (idempotent;
+  replays the whole pending chain, however many releases were skipped).
+- On memory-constrained hosts, lower the Argon2 password-hash memory
+  cost via `ims.argon2_memory_cost` (KiB; e.g. 32768 = 32 MiB instead
+  of the 64 MiB library default). Applies to newly set passwords;
+  existing hashes keep their embedded cost.
 
 ## Layout
 
