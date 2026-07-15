@@ -64,6 +64,135 @@
         "amount": "Price"
       },
       "comment": "Example - gross, 19% VAT. Adapt or delete freely."
+    },
+    {
+      "name": "Monthly rate",
+      "language": "en",
+      "gross": false,
+      "unit": "MON",
+      "quantities": true,
+      "headers": {
+        "quantity": "months",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - monthly rate/retainer (net). Adapt or delete freely."
+    },
+    {
+      "name": "Weekly rate",
+      "language": "en",
+      "gross": false,
+      "unit": "WEE",
+      "quantities": true,
+      "headers": {
+        "quantity": "weeks",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - weekly rate (net). Adapt or delete freely."
+    },
+    {
+      "name": "Per minute",
+      "language": "en",
+      "gross": false,
+      "unit": "MIN",
+      "quantities": true,
+      "headers": {
+        "quantity": "min",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - per-minute billing (net). Adapt or delete freely."
+    },
+    {
+      "name": "Travel / km",
+      "language": "en",
+      "gross": false,
+      "unit": "KMT",
+      "quantities": true,
+      "headers": {
+        "quantity": "km",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - mileage (net). Adapt or delete freely."
+    },
+    {
+      "name": "Area / m²",
+      "language": "en",
+      "gross": false,
+      "unit": "MTK",
+      "quantities": true,
+      "headers": {
+        "quantity": "m²",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - billed by area (net). Adapt or delete freely."
+    },
+    {
+      "name": "Length / m",
+      "language": "en",
+      "gross": false,
+      "unit": "MTR",
+      "quantities": true,
+      "headers": {
+        "quantity": "m",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - billed by length (net). Adapt or delete freely."
+    },
+    {
+      "name": "Weight / kg",
+      "language": "en",
+      "gross": false,
+      "unit": "KGM",
+      "quantities": true,
+      "headers": {
+        "quantity": "kg",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - billed by weight (net). Adapt or delete freely."
+    },
+    {
+      "name": "Volume / l",
+      "language": "en",
+      "gross": false,
+      "unit": "LTR",
+      "quantities": true,
+      "headers": {
+        "quantity": "l",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - billed by volume (net). Adapt or delete freely."
+    },
+    {
+      "name": "Energy / kWh",
+      "language": "en",
+      "gross": false,
+      "unit": "KWH",
+      "quantities": true,
+      "headers": {
+        "quantity": "kWh",
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - billed by energy (net). Adapt or delete freely."
+    },
+    {
+      "name": "Flat rate",
+      "language": "en",
+      "gross": false,
+      "unit": "LS",
+      "quantities": false,
+      "headers": {
+        "desc": "Description",
+        "amount": "Total"
+      },
+      "comment": "Example - fixed-price item (net). Adapt or delete freely."
     }
   ]
 }

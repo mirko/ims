@@ -64,6 +64,135 @@
         "amount": "Preis"
       },
       "comment": "Beispiel - brutto, 19% USt. Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Monatspauschale",
+      "language": "de",
+      "gross": false,
+      "unit": "MON",
+      "quantities": true,
+      "headers": {
+        "quantity": "Monate",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Monatssatz/Retainer (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Wochensatz",
+      "language": "de",
+      "gross": false,
+      "unit": "WEE",
+      "quantities": true,
+      "headers": {
+        "quantity": "Wochen",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Wochensatz (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Minutentakt",
+      "language": "de",
+      "gross": false,
+      "unit": "MIN",
+      "quantities": true,
+      "headers": {
+        "quantity": "Min.",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung im Minutentakt (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Fahrtkosten / km",
+      "language": "de",
+      "gross": false,
+      "unit": "KMT",
+      "quantities": true,
+      "headers": {
+        "quantity": "km",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Kilometerpauschale (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Fläche / m²",
+      "language": "de",
+      "gross": false,
+      "unit": "MTK",
+      "quantities": true,
+      "headers": {
+        "quantity": "m²",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung nach Fläche (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Länge / m",
+      "language": "de",
+      "gross": false,
+      "unit": "MTR",
+      "quantities": true,
+      "headers": {
+        "quantity": "m",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung nach Länge (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Gewicht / kg",
+      "language": "de",
+      "gross": false,
+      "unit": "KGM",
+      "quantities": true,
+      "headers": {
+        "quantity": "kg",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung nach Gewicht (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Volumen / l",
+      "language": "de",
+      "gross": false,
+      "unit": "LTR",
+      "quantities": true,
+      "headers": {
+        "quantity": "l",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung nach Volumen (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Energie / kWh",
+      "language": "de",
+      "gross": false,
+      "unit": "KWH",
+      "quantities": true,
+      "headers": {
+        "quantity": "kWh",
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Abrechnung nach Energie (netto). Frei anpassbar oder löschbar."
+    },
+    {
+      "name": "Pauschale",
+      "language": "de",
+      "gross": false,
+      "unit": "LS",
+      "quantities": false,
+      "headers": {
+        "desc": "Beschreibung",
+        "amount": "Summe"
+      },
+      "comment": "Beispiel - Festpreis-Position (netto). Frei anpassbar oder löschbar."
     }
   ]
 }
