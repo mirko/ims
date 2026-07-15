@@ -2,7 +2,7 @@
 {% block title %}{{ ui["nav.clients"] }} - IMS{% endblock %}
 {% block content %}
 <div x-data="clientsPage" x-cloak>
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h3 mb-0">{{ ui["nav.clients"] }}</h1>
     <a class="btn btn-primary" href="{{ request.route_url('client_new') }}">{{ ui["client.new"] }}</a>
   </div>
