@@ -919,3 +919,15 @@ visible highlight.
   endpoint (issue-date year); drafts have no final and never appear;
   an empty year is a 404, not an empty archive. Built in memory - a
   year of one-person-business invoices is a few MB at most.
+
+## 2026-07-16 (navbar "System" link via ims.system_url)
+
+- The navbar (right side, before the user/logout group, set off by the
+  usual vertical rule) shows a "System" link when the deployment sets
+  `ims.system_url`; absent setting, no button. Deliberately a CONFIG
+  key rather than runtime OS detection: IMS is run-method independent,
+  and "am I on OpenWrt?" is the deployment's knowledge - the OpenWrt
+  package sets `ims.system_url = //luci/` (the scheme-relative form
+  follows http/https, matching the host-based nginx routing where LuCI
+  answers on the `luci` host). Any other deployment can point it at
+  whatever admin UI applies.
