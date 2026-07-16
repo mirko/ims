@@ -912,7 +912,7 @@ document.addEventListener("alpine:init", () => {
     // column captions {quantity, desc, amount}; all empty = no header row.
     // Identical captions form one item "type" - presets are offered only
     // when their captions match these (or either side is untyped)
-    itemHeaders: { quantity: "", desc: "", amount: "" },
+    itemHeaders: { quantity: "", desc: "" },
     dueEnabled: true, // false = issue this invoice without any due date
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
@@ -982,7 +982,7 @@ document.addEventListener("alpine:init", () => {
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.itemHeaders = Object.assign(
-            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+            { quantity: "", desc: "" }, src.item_headers || {}
           );
           this.dueEnabled = false; // cancellations carry no due date
           for (const f of Object.keys(this.proseEnabled)) {
@@ -1022,7 +1022,7 @@ document.addEventListener("alpine:init", () => {
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.itemHeaders = Object.assign(
-            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+            { quantity: "", desc: "" }, src.item_headers || {}
           );
           this.dueEnabled = !!src.date_due;
           this.dueTouched = true; // keep the issued due date as loaded
@@ -1058,7 +1058,7 @@ document.addEventListener("alpine:init", () => {
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.itemHeaders = Object.assign(
-            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+            { quantity: "", desc: "" }, src.item_headers || {}
           );
           this.dueEnabled = !!src.date_due;
           this.periodicName = src.periodic_name || null;
@@ -1090,7 +1090,7 @@ document.addEventListener("alpine:init", () => {
           this.treatment = src.vat_treatment || "standard";
           this.quantitiesEnabled = src.items.some((i) => !!i.quantity);
           this.itemHeaders = Object.assign(
-            { quantity: "", desc: "", amount: "" }, src.item_headers || {}
+            { quantity: "", desc: "" }, src.item_headers || {}
           );
         } catch (err) {
           this.error = parseError(err).message;
@@ -1391,7 +1391,9 @@ document.addEventListener("alpine:init", () => {
     _headersValue(h) {
       // canonical captions value; {} = untyped
       const out = {};
-      for (const key of ["quantity", "desc", "amount"]) {
+      // "amount" deliberately excluded: its caption is static since
+      // 2026-07-16 and stored presets may still carry old values
+      for (const key of ["quantity", "desc"]) {
         const v = (h && h[key] || "").trim();
         if (v) out[key] = v;
       }
@@ -1457,7 +1459,7 @@ document.addEventListener("alpine:init", () => {
       if (Object.keys(theirs).length &&
           (opensTable || !Object.keys(this._headersValue(this.itemHeaders)).length)) {
         this.itemHeaders = Object.assign(
-          { quantity: "", desc: "", amount: "" }, theirs
+          { quantity: "", desc: "" }, theirs
         );
       }
     },
@@ -2256,7 +2258,7 @@ document.addEventListener("alpine:init", () => {
         rows: [],
         gross: "false",
         unit: "", // shared by all bulk rows, like gross
-        headers: { quantity: "", desc: "", amount: "" },
+        headers: { quantity: "", desc: "" },
         quantities: true,
       };
       this.ensureTrailingBlank();
@@ -2273,7 +2275,7 @@ document.addEventListener("alpine:init", () => {
         vat_perc: p.vat_perc ? String(parseFloat(p.vat_perc)) : "",
         unit: p.unit || "",
         headers: Object.assign(
-          { quantity: "", desc: "", amount: "" }, p.headers || {}
+          { quantity: "", desc: "" }, p.headers || {}
         ),
         quantities: !!p.quantities,
         comment: p.comment || "",

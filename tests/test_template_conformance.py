@@ -144,12 +144,24 @@ def test_item_headers_render_as_header_row(template, monkeypatch):
     items = (("POSTEN-EINS", Decimal("50.00"), Decimal("19.00")),)
     source = _render_source(template, _context(
         items=items,
-        item_headers={"desc": "SPALTE-LEISTUNG", "amount": "SPALTE-BETRAG"},
+        item_headers={"desc": "SPALTE-LEISTUNG"},
     ), monkeypatch)
-    assert "SPALTE-LEISTUNG" in source and "SPALTE-BETRAG" in source, (
+    assert "SPALTE-LEISTUNG" in source, (
         f"{template.id} drops the item-table captions")
+    # the amount column captions itself: line totals in quantity mode
+    # ("Summe"), plain prices otherwise ("Preis") - never user text
+    price_label = document_string("doc_label.column_price", "de")
+    assert price_label in source, (
+        f"{template.id} drops the static amount caption")
+    qty_source = _render_source(template, _context(
+        items=(("POSTEN-EINS", Decimal("50.00"), Decimal("19.00"), Decimal("2")),),
+        item_headers={"quantity": "SPALTE-MENGE", "desc": "SPALTE-LEISTUNG"},
+    ), monkeypatch)
+    assert document_string("doc_label.column_sum", "de") in qty_source, (
+        f"{template.id} mislabels the line-total column")
     source = _render_source(template, _context(items=items), monkeypatch)
     assert "SPALTE" not in source
+    assert price_label not in source  # no header row without captions
 
 
 @pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)

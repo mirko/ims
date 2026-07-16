@@ -186,11 +186,12 @@
                     <input class="form-control form-control-sm" type="text" :placeholder="t('item.desc')"
                            x-model="itemHeaders.desc" :disabled="locked">
                   </th>
-                  <th class="text-end">
-                    <input class="form-control form-control-sm text-end" type="text"
-                           :placeholder="(quantitiesEnabled ? t('item.each') : t('item.amount')) + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"
-                           x-model="itemHeaders.amount" :disabled="locked">
-                  </th>
+                  {# static: what is TYPED here is always the per-unit
+                     price (or the plain amount without quantities) - the
+                     printed column's caption (Summe/Preis) is supplied by
+                     the render context, not edited here #}
+                  <th class="text-end"
+                      x-text="(quantitiesEnabled ? t('item.each') : t('item.amount')) + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"></th>
                   <th class="text-end" x-show="quantitiesEnabled">{{ ui["item.total"] }}</th>
                   <th x-show="withVat">{{ ui["item.vat_perc"] }}</th>
                   <th></th>

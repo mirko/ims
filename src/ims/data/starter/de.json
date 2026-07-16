@@ -32,8 +32,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Std.",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Stundensatz (netto). Frei anpassbar oder löschbar."
     },
@@ -46,8 +45,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Tage",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Tagessatz (netto). Frei anpassbar oder löschbar."
     },
@@ -60,8 +58,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Anz.",
-        "desc": "Ding / Sache",
-        "amount": "Preis"
+        "desc": "Ding / Sache"
       },
       "comment": "Beispiel - brutto, 19% USt. Frei anpassbar oder löschbar."
     },
@@ -73,8 +70,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Monate",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Monatssatz/Retainer (netto). Frei anpassbar oder löschbar."
     },
@@ -86,8 +82,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Wochen",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Wochensatz (netto). Frei anpassbar oder löschbar."
     },
@@ -99,8 +94,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Jahre",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Jahressatz, z.B. Wartungsvertrag (netto). Frei anpassbar oder löschbar."
     },
@@ -112,8 +106,7 @@
       "quantities": true,
       "headers": {
         "quantity": "Min.",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung im Minutentakt (netto). Frei anpassbar oder löschbar."
     },
@@ -125,8 +118,7 @@
       "quantities": true,
       "headers": {
         "quantity": "m²",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung nach Fläche (netto). Frei anpassbar oder löschbar."
     },
@@ -138,8 +130,7 @@
       "quantities": true,
       "headers": {
         "quantity": "m",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung nach Länge (netto). Frei anpassbar oder löschbar."
     },
@@ -151,8 +142,7 @@
       "quantities": true,
       "headers": {
         "quantity": "kg",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung nach Gewicht (netto). Frei anpassbar oder löschbar."
     },
@@ -164,8 +154,7 @@
       "quantities": true,
       "headers": {
         "quantity": "l",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung nach Volumen (netto). Frei anpassbar oder löschbar."
     },
@@ -177,8 +166,7 @@
       "quantities": true,
       "headers": {
         "quantity": "kWh",
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Abrechnung nach Energie (netto). Frei anpassbar oder löschbar."
     },
@@ -189,8 +177,7 @@
       "unit": "LS",
       "quantities": false,
       "headers": {
-        "desc": "Beschreibung",
-        "amount": "Summe"
+        "desc": "Beschreibung"
       },
       "comment": "Beispiel - Festpreis-Position (netto). Frei anpassbar oder löschbar."
     }
