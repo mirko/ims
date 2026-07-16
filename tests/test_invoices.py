@@ -195,6 +195,49 @@ def test_item_quantities(testapp, client_payload):
     assert draft["items"][0]["quantity"] == "3.000"
 
 
+def test_year_archive_zip(testapp, client_payload):
+    """The list view's bulk export: every issued document of one year in
+    a ZIP, named by number; drafts excluded, foreign years/users 404."""
+    import io
+    import zipfile
+
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    first = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    second = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    testapp.post_json(  # drafts never appear in the archive
+        "/api/invoices/drafts", {"body": "stencil"},
+        headers=api_headers(token), status=201,
+    )
+
+    res = testapp.get("/api/invoices/archive", status=200)
+    assert res.content_type == "application/zip"
+    year = date.today().year
+    assert f"invoices-{year}.zip" in res.headers["Content-Disposition"]
+    with zipfile.ZipFile(io.BytesIO(res.body)) as archive:
+        names = sorted(archive.namelist())
+        # the plain-text example template -> .txt files, named by number
+        assert names == sorted(
+            [f"{first['number']}.txt", f"{second['number']}.txt"]
+        )
+        content = archive.read(f"{first['number']}.txt")
+        assert b64decode(first["final"]) == content
+
+    # a year without invoices is a 404, not an empty archive
+    testapp.get(f"/api/invoices/archive?year={year - 3}", status=404)
+    testapp.get("/api/invoices/archive?year=nonsense", status=400)
+
+    # user isolation: bobby has no invoices at all
+    login(testapp, "bobby")
+    testapp.get("/api/invoices/archive", status=404)
+
+
 def test_only_last_invoice_deletable(testapp, client_payload):
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)

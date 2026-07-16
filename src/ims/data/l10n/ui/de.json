@@ -158,6 +158,7 @@
   "invoice.text_preset": "Textvorlage",
   "invoice.title": "Rechnung",
   "invoice.vat_treatment": "USt-Behandlung",
+  "invoices.download_year": "Jahr als ZIP",
   "invoices.draft_locked": "Dieser Entwurf ist die Vorlage der Dauerrechnung „{name}“ - zuerst die Dauerrechnung beenden.",
   "invoices.drafts": "Entwürfe",
   "invoices.empty": "Keine Rechnungen in diesem Jahr.",
