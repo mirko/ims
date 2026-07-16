@@ -200,6 +200,7 @@
   "nav.item_presets": "Item presets",
   "nav.logout": "Logout",
   "nav.periodics": "Periodics",
+  "nav.system": "System",
   "nav.text_presets": "Text presets",
   "periodic.billing": "Billing",
   "periodic.billing_post": "after the service period (post-billed)",

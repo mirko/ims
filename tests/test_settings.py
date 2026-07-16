@@ -121,3 +121,43 @@ def test_refdata(testapp):
     ):
         assert refdata[key], key
     assert any(t["id"] == "gbrief2" for t in refdata["invoice_templates"])
+
+
+def test_system_url_navbar_link(tmp_path):
+    """The navbar's "System" link exists exactly when the deployment sets
+    ims.system_url (the OpenWrt package points it at LuCI); IMS itself
+    stays deployment-agnostic - no OS detection."""
+    import transaction
+    from webtest import TestApp
+
+    from ims import main
+    from ims.models import Base, get_engine, get_session_factory, get_tm_session
+
+    from .conftest import PASSWORD, make_user
+
+    def build(extra):
+        settings = {
+            "sqlalchemy.url": f"sqlite:///{tmp_path}/{len(extra)}.sqlite",
+            "auth.secret": "s", "session.secret": "s", **extra,
+        }
+        app = main({}, **settings)
+        engine = get_engine(settings)
+        Base.metadata.create_all(engine)
+        factory = get_session_factory(engine)
+        with transaction.manager:
+            get_tm_session(factory, transaction.manager).add(make_user("alice"))
+        return TestApp(app)
+
+    for extra, expected in (({}, False),
+                            ({"ims.system_url": "//luci/"}, True)):
+        client = build(extra)
+        page = client.get("/login", status=200)
+        token = client.post(
+            "/login",
+            {"username": "alice", "password": PASSWORD,
+             "csrf_token": __import__("re").search(
+                 r'name="csrf_token" value="([^"]+)"', page.text).group(1)},
+            status=302,
+        )
+        html = client.get("/invoices", status=200).text
+        assert ('href="//luci/"' in html) is expected

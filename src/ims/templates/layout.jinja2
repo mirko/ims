@@ -40,6 +40,14 @@
         <li class="nav-item"><a class="nav-link" href="{{ request.route_url('item_presets') }}">{{ ui["nav.item_presets"] }}</a></li>
       </ul>
       <ul class="navbar-nav">
+        {# deployment-provided "System" link (ims.system_url, e.g. the
+           OpenWrt package points it at LuCI) - absent setting, no button;
+           IMS itself stays deployment-agnostic #}
+        {% set system_url = request.registry.settings.get('ims.system_url') %}
+        {% if system_url %}
+        <li class="nav-item"><a class="nav-link" href="{{ system_url }}">{{ ui["nav.system"] }}</a></li>
+        <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
+        {% endif %}
         <li class="nav-item">
           <a class="nav-link" href="{{ request.route_url('settings') }}">{{ bootstrap.user.name_full or bootstrap.user.username }}</a>
         </li>
