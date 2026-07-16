@@ -885,3 +885,25 @@ visible highlight.
   the unit field (BT-130, not printed on paper, empty = C62, part of
   the type); the type-rule wording in the ipreset strings names the
   unit.
+
+## 2026-07-16 (amount column captions itself: Summe/Preis by mode)
+
+- The item table's AMOUNT caption is no longer user text. The printed
+  column holds line totals in quantity mode and plain prices otherwise,
+  so its caption is now the matching catalog label
+  (doc_label.column_sum "Summe"/"Total", doc_label.column_price
+  "Preis"/"Price"), supplied by the render context - all five templates
+  unchanged, they keep reading item_headers.amount. Rationale: the
+  free-text caption invited exactly the mislabeling discussed on
+  2026-07-15/16 ("Summe" over prices, "Einzelpreis" over sums), and
+  every other printed label already comes from the catalog.
+- The caption field disappears from the item-preset editor and the
+  invoice form. The form's amount-entry column header is now the STATIC
+  form-semantic label (Einzelpreis/Betrag + net/gross) - what is typed
+  there is always the per-unit price, and the printed caption is no
+  longer represented (or misrepresented) in the edit view at all.
+- Compatibility: submitted/stored "amount" captions are
+  accepted-and-dropped by clean_headers (older clients, stored drafts
+  and presets keep working); the type identity and the same-type rule
+  now compare quantity+desc captions plus the unit. Starter presets
+  ship without amount captions.

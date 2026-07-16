@@ -32,8 +32,7 @@
       "quantities": true,
       "headers": {
         "quantity": "hrs",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - hourly rate (net). Adapt or delete freely."
     },
@@ -46,8 +45,7 @@
       "quantities": true,
       "headers": {
         "quantity": "days",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - daily rate (net). Adapt or delete freely."
     },
@@ -60,8 +58,7 @@
       "quantities": true,
       "headers": {
         "quantity": "qty",
-        "desc": "Item",
-        "amount": "Price"
+        "desc": "Item"
       },
       "comment": "Example - gross, 19% VAT. Adapt or delete freely."
     },
@@ -73,8 +70,7 @@
       "quantities": true,
       "headers": {
         "quantity": "months",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - monthly rate/retainer (net). Adapt or delete freely."
     },
@@ -86,8 +82,7 @@
       "quantities": true,
       "headers": {
         "quantity": "weeks",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - weekly rate (net). Adapt or delete freely."
     },
@@ -99,8 +94,7 @@
       "quantities": true,
       "headers": {
         "quantity": "years",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - yearly rate, e.g. maintenance contract (net). Adapt or delete freely."
     },
@@ -112,8 +106,7 @@
       "quantities": true,
       "headers": {
         "quantity": "min",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - per-minute billing (net). Adapt or delete freely."
     },
@@ -125,8 +118,7 @@
       "quantities": true,
       "headers": {
         "quantity": "m²",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - billed by area (net). Adapt or delete freely."
     },
@@ -138,8 +130,7 @@
       "quantities": true,
       "headers": {
         "quantity": "m",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - billed by length (net). Adapt or delete freely."
     },
@@ -151,8 +142,7 @@
       "quantities": true,
       "headers": {
         "quantity": "kg",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - billed by weight (net). Adapt or delete freely."
     },
@@ -164,8 +154,7 @@
       "quantities": true,
       "headers": {
         "quantity": "l",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - billed by volume (net). Adapt or delete freely."
     },
@@ -177,8 +166,7 @@
       "quantities": true,
       "headers": {
         "quantity": "kWh",
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - billed by energy (net). Adapt or delete freely."
     },
@@ -189,8 +177,7 @@
       "unit": "LS",
       "quantities": false,
       "headers": {
-        "desc": "Description",
-        "amount": "Total"
+        "desc": "Description"
       },
       "comment": "Example - fixed-price item (net). Adapt or delete freely."
     }

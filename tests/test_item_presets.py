@@ -18,7 +18,7 @@ def _preset_payload(**overrides):
         "amount": "120.00",
         "gross": False,
         "vat_perc": "19.00",
-        "headers": {"quantity": "Std.", "desc": "Leistung", "amount": "Betrag"},
+        "headers": {"quantity": "Std.", "desc": "Leistung"},
         "quantities": True,
     }
     payload.update(overrides)
@@ -39,7 +39,7 @@ def test_item_preset_crud_and_normalization(testapp):
     # captions are trimmed and empties dropped (type identity is content)
     updated = testapp.put_json(
         f"/api/item-presets/{created['id']}",
-        _preset_payload(headers={"desc": "  Leistung ", "amount": ""}),
+        _preset_payload(headers={"desc": "  Leistung ", "amount": "Betrag"}),
         headers=api_headers(token), status=200,
     ).json
     assert updated["headers"] == {"desc": "Leistung"}
@@ -85,12 +85,14 @@ def test_item_headers_frozen_and_rendered(testapp, client_payload):
         ),
         headers=api_headers(token), status=201,
     ).json
-    # normalized (trimmed) and frozen on the invoice
-    assert created["item_headers"] == {
-        "desc": "SPALTE-LEISTUNG", "amount": "SPALTE-BETRAG"
-    }
+    # normalized (trimmed) and frozen on the invoice; the submitted
+    # amount caption is accepted-and-dropped (static since 2026-07-16)
+    assert created["item_headers"] == {"desc": "SPALTE-LEISTUNG"}
     text = b64decode(created["final"]).decode()
-    assert "SPALTE-LEISTUNG" in text and "SPALTE-BETRAG" in text
+    assert "SPALTE-LEISTUNG" in text and "SPALTE-BETRAG" not in text
+    # ... the amount column captions itself instead (no quantities -> price)
+    from ims.l10n import document_string
+    assert document_string("doc_label.column_price", "de") in text
 
     # unknown caption keys rejected on invoices too
     res = testapp.post_json(

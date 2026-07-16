@@ -101,11 +101,19 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
 
     if inv.get("item_headers"):
         # escape and complete: templates print captions positionally, so
-        # every key exists (missing ones as empty string)
+        # every key exists (missing ones as empty string). The AMOUNT
+        # caption is not user text (since 2026-07-16): the printed column
+        # holds line totals in quantity mode and plain prices otherwise,
+        # so its caption is the matching catalog label - the same word
+        # regardless of what older stored data may still carry.
         inv["item_headers"] = {
             key: escape(inv["item_headers"].get(key, ""))
-            for key in ("quantity", "desc", "amount")
+            for key in ("quantity", "desc")
         }
+        inv["item_headers"]["amount"] = escape(l10n.document_string(
+            "doc_label.column_sum" if inv["with_quantities"]
+            else "doc_label.column_price", loc
+        ))
     else:
         inv["item_headers"] = None
 

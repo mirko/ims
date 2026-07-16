@@ -135,9 +135,13 @@ receive under `invoice.`:
   `vat_perc`, `vat_abs`, `amount_gross`) and `vat_groups` (`{perc,
   vat_abs, vat_label, vat_excl_hint, lines}` per rate). `with_quantities` is the derived
   invoice-level flag for template-wide layout decisions; the unit price
-  is not part of the contract. `item_headers` (`{quantity, desc,
-  amount}` captions, escaped, every key present or the whole value
-  None): print as the item table's header row when set.
+  is not part of the contract. `item_headers` (escaped, every key present or the whole value
+  None): print as the item table's header row when set. `quantity` and
+  `desc` are user captions; `amount` is ALWAYS the catalog label for
+  what the column holds - `doc_label.column_sum` ("Summe") in quantity
+  mode (line totals), `doc_label.column_price` ("Preis") otherwise -
+  never user text (since 2026-07-16; stored/submitted amount captions
+  are accepted-and-dropped).
 - **Prose**: `salutation`, `body`, `footer`, `valediction`,
   `payment_terms`, `signature` - resolved, substituted, escaped; empty
   string when deselected. Print what is there; no fallbacks in the

@@ -4,7 +4,7 @@ from .. import refdata
 from .validators import member_of
 
 # the fixed item columns whose captions a preset (or invoice) may relabel
-HEADER_KEYS = ("quantity", "desc", "amount")
+HEADER_KEYS = ("quantity", "desc")
 
 
 def clean_headers(value: dict | None, field: str = "headers") -> dict | None:
@@ -16,6 +16,11 @@ def clean_headers(value: dict | None, field: str = "headers") -> dict | None:
         return None
     cleaned = {}
     for key, caption in value.items():
+        if key == "amount":
+            # accepted-and-dropped for compatibility: the amount caption
+            # became static (Summe/Preis by quantity mode) on 2026-07-16;
+            # stored presets/drafts and older clients may still send it
+            continue
         if key not in HEADER_KEYS:
             raise ValidationError(f"Unknown item column: {key}", field)
         if caption is None:
