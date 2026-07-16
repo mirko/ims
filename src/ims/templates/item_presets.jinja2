@@ -152,7 +152,10 @@
                 <label class="form-label">{{ ui["item.vat_perc"] }}</label>
                 <select class="form-select" x-model="editing.vat_perc"
                         x-effect="vats; editing.vat_perc; $nextTick(() => $el.value = editing.vat_perc || '')">
-                  <option value="">{{ ui["common.none"] }}</option>
+                  {# empty = NO SUGGESTION (the invoice's scheme default
+                     fills in on insert) - there is no "none" VAT: items
+                     under a VAT treatment always carry a rate #}
+                  <option value="">{{ ui["ipreset.no_vat_prefill"] }}</option>
                   <template x-for="v in vats" :key="v">
                     <option :value="v" x-text="v"></option>
                   </template>
