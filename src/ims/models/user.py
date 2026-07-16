@@ -77,6 +77,13 @@ class User(Base):
     # reference, own phone and IBAN, pdfa3-capable template) - the duty
     # is per transaction, so this is NOT part of the year-frozen set
     einvoice: Mapped[bool] = mapped_column(Boolean, default=False)
+    # "issued" = Soll-Versteuerung (§ 16 UStG, the statutory default),
+    # "paid" = Ist-Versteuerung (§ 20 UStG, on application). Decides which
+    # date places an invoice in a business year for the year exports and
+    # summaries; numbering and document content never depend on it.
+    taxation_basis: Mapped[str] = mapped_column(
+        Unicode(8), default="issued", server_default="issued"
+    )
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
     date_created: Mapped[datetime] = mapped_column(
@@ -187,6 +194,15 @@ class User(Base):
         """First day of the following business year; the exclusive upper
         bound of the business year beginning at `start`."""
         return _anniversary(self.date_businessyear_start, start.year + 1)
+
+    def businessyear_window(self, start_year: int) -> tuple[date, date]:
+        """[start, end) of the business year LABELLED by the year its
+        anniversary falls in (the same label numbering derives its
+        prefix from). Unset anchor: plain calendar year."""
+        if not self.date_businessyear_start:
+            return date(start_year, 1, 1), date(start_year + 1, 1, 1)
+        start = _anniversary(self.date_businessyear_start, start_year)
+        return start, self.businessyear_start_after(start)
 
     @property
     def date_current_businessyear_start(self) -> date | None:

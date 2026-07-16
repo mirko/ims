@@ -20,6 +20,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   transactionally per business year - no duplicates, no gaps, even
   under concurrent issuing; anything that would produce a legally
   incomplete document fails loudly *before* a number is consumed.
+  The business year does NOT have to align with the calendar year:
+  it may start on any day, and numbering, the year-paged list, the
+  exports and the revenue overview all follow it.
+- **Soll- or Ist-Versteuerung** (§ 16 / § 20 UStG) as a per-user
+  setting, frozen while the business year is active: whether the
+  invoice date or the payment date places an invoice in a business
+  year for the year exports and the revenue overview - modelling the
+  status the Finanzamt granted, never affecting numbering or document
+  content.
 - **Invoices**: drafts (raw stencils, freely editable) are consumed
   into immutable issued documents; items with quantities, units and
   multiple VAT rates per invoice, or a plain one-sum amount;

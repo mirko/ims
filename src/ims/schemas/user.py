@@ -65,6 +65,11 @@ class UserSchema(Schema):
     # (check_einvoice_requirements). Per-invoice / per-client requirements
     # stay at issue time (see issuing._check_einvoice_requirements).
     einvoice = fields.Boolean(load_default=False)
+    # Soll- vs Ist-Versteuerung; frozen while the business year is active
+    taxation_basis = fields.String(
+        load_default="issued",
+        validate=validate.OneOf(("issued", "paid")),
+    )
 
     date_businessyear_start = fields.Date(required=True)
     invoice_nr_generator_id = fields.String(required=True)  # checked in the view
@@ -205,4 +210,5 @@ USER_WRITABLE = (
     "locale_invoices",
     "defaults",
     "einvoice",
+    "taxation_basis",
 )

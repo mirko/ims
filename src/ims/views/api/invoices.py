@@ -151,28 +151,61 @@ def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
 MATCH_CRITERIA = ("created", "issued", "service", "paid", "unpaid")
 
 
-def _year_membership(criterion: str, year: int):
-    """The condition under which an invoice belongs to `year` per one
-    membership criterion (the list view's filter dropdown)."""
+def _businessyear_window(request):
+    """(label_year, lo, hi) for the requested business year - the year
+    label is the anniversary's calendar year (as in numbering); lo/hi
+    are datetime bounds [lo, hi). "current" resolves via today."""
+    param = request.params.get("year", "current")
+    user = request.identity
+    if param == "current":
+        start = user.date_current_businessyear_start or date(
+            date.today().year, 1, 1
+        )
+        label = start.year
+    else:
+        label = int(param)  # ValueError handled by callers
+        start, _ = user.businessyear_window(label)
+    start, end = user.businessyear_window(label)
+    return (
+        label,
+        datetime.combine(start, time.min),
+        datetime.combine(end, time.min),
+    )
+
+
+def _basis_column(user):
+    """The date that places an invoice in a business year for exports
+    and summaries: issue date (Soll, § 16 UStG) or payment date (Ist,
+    § 20 UStG) per the user's frozen taxation_basis setting."""
+    return (
+        Invoice.date_cleared if user.taxation_basis == "paid"
+        else Invoice.date_issued
+    )
+
+
+def _year_membership(criterion: str, lo: datetime, hi: datetime):
+    """The condition under which an invoice belongs to the business year
+    [lo, hi) per one membership criterion (the list view's filter
+    dropdown)."""
     if criterion == "created":
-        return extract("year", Invoice.date_created) == year
+        return (Invoice.date_created >= lo) & (Invoice.date_created < hi)
     if criterion == "issued":
-        return extract("year", Invoice.date_issued) == year
+        return (Invoice.date_issued >= lo) & (Invoice.date_issued < hi)
     if criterion == "service":
+        # any overlap with the window counts (partial periods included)
         return (
             Invoice.date_service_start.is_not(None)
-            & (extract("year", Invoice.date_service_start) <= year)
-            & (extract("year", Invoice.date_service_end) >= year)
+            & (Invoice.date_service_start < hi.date())
+            & (Invoice.date_service_end >= lo.date())
         )
     if criterion == "paid":
         return Invoice.date_cleared.is_not(None) & (
-            extract("year", Invoice.date_cleared) == year
+            (Invoice.date_cleared >= lo) & (Invoice.date_cleared < hi)
         )
-    # "unpaid": still open as of that year - issued in it or earlier and
-    # not cleared within it (surfaces old receivables in the current view)
-    return (extract("year", Invoice.date_issued) <= year) & (
-        Invoice.date_cleared.is_(None)
-        | (extract("year", Invoice.date_cleared) > year)
+    # "unpaid": still open as of that business year - issued before its
+    # end and not cleared within it (old receivables surface)
+    return (Invoice.date_issued < hi) & (
+        Invoice.date_cleared.is_(None) | (Invoice.date_cleared >= hi)
     )
 
 
@@ -182,9 +215,8 @@ def list_invoices(request):
     Membership is the OR of the `match` criteria (default: all five -
     created/issued/service/paid/unpaid); ordering stays by issue date
     regardless."""
-    param = request.params.get("year", "current")
     try:
-        year = date.today().year if param == "current" else int(param)
+        year, lo, hi = _businessyear_window(request)
     except ValueError:
         return json_error(request, 400, error="invalid year")
     raw = request.params.get("match", "")
@@ -192,9 +224,8 @@ def list_invoices(request):
     unknown = [m for m in criteria if m not in MATCH_CRITERIA]
     if unknown:
         return json_error(request, 400, error=f"unknown match criteria: {unknown}")
-    membership = or_(*[_year_membership(m, year) for m in criteria])
+    membership = or_(*[_year_membership(m, lo, hi) for m in criteria])
 
-    issued_year = extract("year", Invoice.date_issued)
     base = select(Invoice).where(
         Invoice.user_id == request.identity.id, Invoice.draft.is_(False)
     )
@@ -217,8 +248,10 @@ def list_invoices(request):
 
     return {
         "year": year,
-        "has_prev": _exists(issued_year < year),
-        "has_next": _exists(issued_year > year),
+        "window_start": lo.date().isoformat(),
+        "window_end": hi.date().isoformat(),
+        "has_prev": _exists(Invoice.date_issued < lo),
+        "has_next": _exists(Invoice.date_issued >= hi),
         "invoices": InvoiceSchema(many=True, exclude=("final",)).dump(invoices),
     }
 
@@ -235,19 +268,20 @@ def archive_invoices(request):
 
     from pyramid.response import Response
 
-    param = request.params.get("year", "current")
     try:
-        year = date.today().year if param == "current" else int(param)
+        year, lo, hi = _businessyear_window(request)
     except ValueError:
         return json_error(request, 400, error="invalid year")
 
-    issued_year = extract("year", Invoice.date_issued)
+    basis = _basis_column(request.identity)
     invoices = request.dbsession.execute(
         select(Invoice)
         .where(
             Invoice.user_id == request.identity.id,
             Invoice.draft.is_(False),
-            issued_year == year,
+            basis.is_not(None),
+            basis >= lo,
+            basis < hi,
         )
         .order_by(Invoice.date_issued.asc(), Invoice.id.asc())
     ).scalars().all()
@@ -290,19 +324,20 @@ def printout_invoices(request):
     import pikepdf
     from pyramid.response import Response
 
-    param = request.params.get("year", "current")
     try:
-        year = date.today().year if param == "current" else int(param)
+        year, lo, hi = _businessyear_window(request)
     except ValueError:
         return json_error(request, 400, error="invalid year")
 
-    issued_year = extract("year", Invoice.date_issued)
+    basis = _basis_column(request.identity)
     invoices = request.dbsession.execute(
         select(Invoice)
         .where(
             Invoice.user_id == request.identity.id,
             Invoice.draft.is_(False),
-            issued_year == year,
+            basis.is_not(None),
+            basis >= lo,
+            basis < hi,
         )
         .order_by(Invoice.date_issued.asc(), Invoice.id.asc())
     ).scalars().all()
@@ -740,28 +775,45 @@ def cancel_invoice(request):
 
 @view_config(route_name="api.stats_monthly", renderer="json", request_method="GET", permission="view")
 def stats_monthly(request):
-    """Issued and cleared totals per month of a year, aggregated in SQL
-    (gen1 downloaded all invoices and aggregated in the browser)."""
+    """Issued and cleared totals per month of a BUSINESS year (which may
+    start on any day), aggregated in SQL (gen1 downloaded all invoices
+    and aggregated in the browser). `months` carries the window's month
+    numbers in order so the chart labels follow the business year."""
     try:
-        year = int(request.params.get("year", date.today().year))
+        year, lo, hi = _businessyear_window(request)
     except ValueError:
         return json_error(request, 400, error="invalid year")
 
+    # the 12 (year, month) buckets of the window, in window order
+    buckets = []
+    y, m = lo.year, lo.month
+    while (y, m) < (hi.year, hi.month) or len(buckets) < 1:
+        buckets.append((y, m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        if len(buckets) > 12:  # safety: windows are one year long
+            break
+
     def sums(column) -> list[float]:
         rows = request.dbsession.execute(
-            select(extract("month", column), func.sum(Invoice.amount))
+            select(
+                extract("year", column), extract("month", column),
+                func.sum(Invoice.amount),
+            )
             .where(
                 Invoice.user_id == request.identity.id,
                 Invoice.draft.is_(False),
-                extract("year", column) == year,
+                column.is_not(None),
+                column >= lo,
+                column < hi,
             )
-            .group_by(extract("month", column))
+            .group_by(extract("year", column), extract("month", column))
         ).all()
-        by_month = {int(month): float(total) for month, total in rows}
-        return [by_month.get(m, 0.0) for m in range(1, 13)]
+        by_bucket = {(int(y), int(m)): float(total) for y, m, total in rows}
+        return [by_bucket.get(b, 0.0) for b in buckets]
 
     return {
         "year": year,
+        "months": [m for _, m in buckets],
         "issued": sums(Invoice.date_issued),
         "cleared": sums(Invoice.date_cleared),
     }
