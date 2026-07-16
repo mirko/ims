@@ -41,14 +41,19 @@
     </div>
   </div>
 
-  <nav class="justify-content-center align-items-center gap-3 mb-3"
+  {# equal flex-fill spacers keep the pager truly centered while the
+     export link right-aligns inside the right spacer - it acts on the
+     shown year but is not part of the prev/next navigation #}
+  <nav class="flex-wrap align-items-center gap-3 mb-3"
      :class="loaded ? 'd-flex' : 'd-none'">
+    <span class="flex-fill"></span>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; {{ ui["invoices.prev_year"] }}</button>
     <strong x-text="year"></strong>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">{{ ui["invoices.next_year"] }} &raquo;</button>
-    {# bulk export: every issued document of the shown year, one ZIP #}
-    <a class="btn btn-outline-secondary btn-sm" x-show="invoices.length"
-       :href="'/api/invoices/archive?year=' + year">{{ ui["invoices.download_year"] }}</a>
+    <span class="flex-fill text-end">
+      <a class="btn btn-outline-secondary btn-sm" x-show="invoices.length"
+         :href="'/api/invoices/archive?year=' + year">{{ ui["invoices.download_year"] }}</a>
+    </span>
   </nav>
 
   <p class="text-body-secondary" x-show="loaded && !invoices.length">{{ ui["invoices.empty"] }}</p>
