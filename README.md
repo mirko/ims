@@ -28,7 +28,7 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST
   invoice with loud GoBD warnings. The list view exports a whole
-  year's documents as one ZIP.
+  year's documents as one ZIP or as one merged PDF for printing.
 - **VAT treatments** as an explicit, enforced model: standard, small
   business (§ 19 UStG), exempt, reverse charge, non-taxable abroad -
   each with its statutory notice on the document and its identifier

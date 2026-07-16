@@ -238,6 +238,57 @@ def test_year_archive_zip(testapp, client_payload):
     testapp.get("/api/invoices/archive", status=404)
 
 
+def test_year_printout_merged_pdf(testapp, client_payload, db):
+    """The print counterpart of the ZIP: one merged inline PDF of the
+    year's PDF documents; non-PDF (text-template) documents are not
+    part of the print rendition; none printable -> 404."""
+    import io
+
+    import pikepdf
+
+    from ims.models import Invoice
+
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    first = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+    second = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+
+    # the text template's finals are not PDFs -> nothing printable yet
+    testapp.get("/api/invoices/printout", status=404)
+
+    def pdf_with_pages(n):
+        doc = pikepdf.new()
+        for _ in range(n):
+            doc.add_blank_page(page_size=(595, 842))
+        buf = io.BytesIO()
+        doc.save(buf)
+        return buf.getvalue()
+
+    def swap_finals(dbsession):
+        # stand in for PDF templates: hand the stored invoices real PDF
+        # finals (2 and 3 pages) without needing a LaTeX/WeasyPrint run
+        for invoice_id, pages in ((first["id"], 2), (second["id"], 3)):
+            dbsession.get(Invoice, invoice_id).final = pdf_with_pages(pages)
+
+    db(swap_finals)
+
+    res = testapp.get("/api/invoices/printout", status=200)
+    assert res.content_type == "application/pdf"
+    assert "inline" in res.headers["Content-Disposition"]
+    with pikepdf.open(io.BytesIO(res.body)) as merged:
+        assert len(merged.pages) == 5  # 2 + 3, issue order
+
+    testapp.get("/api/invoices/printout?year=nonsense", status=400)
+    login(testapp, "bobby")
+    testapp.get("/api/invoices/printout", status=404)
+
+
 def test_only_last_invoice_deletable(testapp, client_payload):
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)

@@ -37,6 +37,7 @@
               </div>
             </template>
           </div>
+          <button class="btn btn-outline-secondary" @click="printDocument()" :disabled="!inv.final">{{ ui["detail.print"] }}</button>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
           {# edit-last: same eligibility as Delete (and not a
              cancellation - its content derives from the original) #}
