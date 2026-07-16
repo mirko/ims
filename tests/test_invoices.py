@@ -237,6 +237,19 @@ def test_year_membership_criteria(testapp, client_payload, db):
     dates = [i["date_issued"] for i in listing["invoices"]]
     assert dates == sorted(dates, reverse=True)
 
+    # a service period touching the year PARTIALLY belongs to BOTH
+    # years it spans (Nov of last year - Feb of this year)
+    for y in (year - 1, year):
+        got = {i["id"] for i in testapp.get(
+            f"/api/invoices?year={y}&match=service", status=200
+        ).json["invoices"]}
+        assert ids["service"] in got, f"span missing from {y}"
+    # ... but not from years it never touches
+    got = {i["id"] for i in testapp.get(
+        f"/api/invoices?year={year - 2}&match=service", status=200
+    ).json["invoices"]}
+    assert ids["service"] not in got
+
     # single criteria isolate their slice
     for key in ("issued", "service", "paid"):
         got = {i["id"] for i in testapp.get(
