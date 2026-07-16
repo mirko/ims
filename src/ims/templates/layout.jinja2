@@ -42,10 +42,17 @@
       <ul class="navbar-nav">
         {# deployment-provided "System" link (ims.system_url, e.g. the
            OpenWrt package points it at LuCI) - absent setting, no button;
-           IMS itself stays deployment-agnostic #}
+           IMS itself stays deployment-agnostic. Two value forms:
+           an absolute/scheme-relative URL used as-is, or a port pair
+           "8080,8443" (http,https) resolved CLIENT-side against the
+           host/scheme the browser is on (app.js #system_link). #}
         {% set system_url = request.registry.settings.get('ims.system_url') %}
         {% if system_url %}
+        {% if ',' in system_url and system_url.replace(',', '').isdigit() %}
+        <li class="nav-item"><a class="nav-link" id="system_link" href="#" data-ports="{{ system_url }}">{{ ui["nav.system"] }}</a></li>
+        {% else %}
         <li class="nav-item"><a class="nav-link" href="{{ system_url }}">{{ ui["nav.system"] }}</a></li>
+        {% endif %}
         <li class="nav-item d-none d-md-flex align-items-center mx-2"><div class="vr text-body-secondary"></div></li>
         {% endif %}
         <li class="nav-item">

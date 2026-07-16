@@ -986,3 +986,14 @@ visible highlight.
   unchanged - the taxation basis shapes EXPORTS and SUMMARIES, while
   the list is a working view where both perspectives (issued/paid)
   remain individually selectable.
+
+## 2026-07-16 (System link: port-pair form follows the browser's host)
+
+- `ims.system_url` gains a second value form: a port pair "8080,8443"
+  (http-port, https-port). The link then targets the SAME scheme and
+  host the browser reached IMS by, on the mapped port - resolved
+  CLIENT-side (app.js), because the server cannot know which name or
+  address the client used (IP, hosts alias, DNS name all work). The
+  absolute/scheme-relative URL form stays for deployments with a fixed
+  admin address. The OpenWrt package switches to "8080,8443", matching
+  its LuCI-on-8080/8443 nginx vhost.
