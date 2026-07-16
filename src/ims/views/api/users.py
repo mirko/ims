@@ -17,6 +17,10 @@ FROZEN_WHEN_ACTIVE = (
     "invoice_nr_generator_id",
     "currency",
     "vats_id",
+    # switching Soll-/Ist-Versteuerung mid-year would tear the year's
+    # exports/summaries in two; § 20 switches take effect at year
+    # boundaries anyway
+    "taxation_basis",
 )
 
 

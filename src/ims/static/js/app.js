@@ -172,10 +172,12 @@ function extensionFor(mime) {
   return { "application/pdf": "pdf", "text/plain": "txt" }[mime] || "bin";
 }
 
-/* month labels localized via Intl, as gen1 did */
-function monthLabels() {
-  return Array.from({ length: 12 }, (_, i) =>
-    new Date(Date.UTC(2000, i, 1)).toLocaleDateString(uiLocale(), { month: "short" })
+/* month labels localized via Intl, as gen1 did; the sequence follows
+   the BUSINESS year's window (stats.months), not necessarily Jan-Dec */
+function monthLabels(months) {
+  const seq = months || Array.from({ length: 12 }, (_, i) => i + 1);
+  return seq.map((m) =>
+    new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(uiLocale(), { month: "short" })
   );
 }
 
@@ -320,6 +322,7 @@ document.addEventListener("alpine:init", () => {
     user: IMSUser(),
     periodics: [],
     remindersDue: [],       // overdue/unpaid invoices with a live offer
+    statsYear: null,        // business-year label of the revenue chart
     reminderPresets: [],
     proseDefaults: {},
     pickedPreset: {},       // invoice id -> chosen reminder preset id
@@ -356,6 +359,7 @@ document.addEventListener("alpine:init", () => {
           (p) => p.reminder
             && p.language.replace("-", "_").split("_")[0] === language
         );
+        this.statsYear = stats.year;
         this.renderChart(stats);
       } catch (err) {
         this.error = parseError(err).message;
@@ -442,7 +446,7 @@ document.addEventListener("alpine:init", () => {
       new Chart(document.getElementById("revenue_chart"), {
         type: "line",
         data: {
-          labels: monthLabels(),
+          labels: monthLabels(stats.months),
           datasets: [
             {
               label: "Issued (net)",
@@ -2444,6 +2448,7 @@ document.addEventListener("alpine:init", () => {
         default_payment_days: u.default_payment_days === null || u.default_payment_days === undefined ? 14 : u.default_payment_days,
         default_due_notice: u.default_due_notice !== false,
         einvoice: !!u.einvoice,
+        taxation_basis: u.taxation_basis || "issued",
         invoice_nr_generator_id: u.invoice_nr_generator_id || "",
         currency: u.currency || "",
         vats_id: u.vats_id || "",

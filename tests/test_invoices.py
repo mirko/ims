@@ -272,6 +272,76 @@ def test_year_membership_criteria(testapp, client_payload, db):
     testapp.get("/api/invoices?match=telepathy", status=400)
 
 
+def test_businessyear_windows_and_taxation_basis(testapp, client_payload, db):
+    """Year pages/exports follow the BUSINESS year (any anchor day) and,
+    for exports, the user's taxation basis: Soll = issue date (§ 16
+    UStG), Ist = payment date (§ 20 UStG). Switching the basis is frozen
+    while the business year is active."""
+    import io
+    import zipfile
+    from datetime import datetime
+
+    from ims.models import Invoice, User
+
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    year = date.today().year
+
+    inv = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id),
+        headers=api_headers(token), status=201,
+    ).json
+
+    # switching the taxation basis while the year is active -> frozen
+    from .test_settings import _current_settings
+    body = _current_settings(testapp)
+    body["taxation_basis"] = "paid"
+    res = testapp.put_json("/api/user", body, headers=api_headers(token), status=422).json
+    assert "taxation_basis" in res["errors"]
+
+    # give alice an April-anchored business year and a March invoice:
+    # calendar year N, but business year N-1 (issued basis)
+    def reshape(dbsession):
+        user = dbsession.query(User).filter_by(username="alice").one()
+        user.date_businessyear_start = date(year - 1, 4, 1)
+        row = dbsession.get(Invoice, inv["id"])
+        row.date_issued = datetime(year, 3, 15)      # in BY year-1
+        row.date_cleared = datetime(year, 5, 2)      # in BY year
+
+    db(reshape)
+
+    # the March invoice belongs to business year N-1 via "issued"
+    listing = testapp.get(f"/api/invoices?year={year - 1}&match=issued", status=200).json
+    assert [i["id"] for i in listing["invoices"]] == [inv["id"]]
+    assert listing["window_start"] == f"{year - 1}-04-01"
+    assert listing["window_end"] == f"{year}-04-01"
+    assert not testapp.get(
+        f"/api/invoices?year={year}&match=issued", status=200
+    ).json["invoices"]
+
+    # Soll (default): the ZIP of business year N-1 contains it
+    res = testapp.get(f"/api/invoices/archive?year={year - 1}", status=200)
+    with zipfile.ZipFile(io.BytesIO(res.body)) as archive:
+        assert archive.namelist() == [f"{inv['number']}.txt"]
+    testapp.get(f"/api/invoices/archive?year={year}", status=404)
+
+    # Ist: paid in May -> the invoice moves into business year N
+    def flip_basis(dbsession):
+        dbsession.query(User).filter_by(username="alice").one().taxation_basis = "paid"
+
+    db(flip_basis)
+    testapp.get(f"/api/invoices/archive?year={year - 1}", status=404)
+    res = testapp.get(f"/api/invoices/archive?year={year}", status=200)
+    with zipfile.ZipFile(io.BytesIO(res.body)) as archive:
+        assert archive.namelist() == [f"{inv['number']}.txt"]
+
+    # the revenue stats follow the business-year window too
+    stats = testapp.get(f"/api/stats/monthly?year={year - 1}", status=200).json
+    assert stats["year"] == year - 1
+    assert stats["months"] == [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3]
+    assert stats["issued"][11] == 100.0  # March = last window bucket
+
+
 def test_year_archive_zip(testapp, client_payload):
     """The list view's bulk export: every issued document of one year in
     a ZIP, named by number; drafts excluded, foreign years/users 404."""

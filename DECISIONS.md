@@ -960,3 +960,29 @@ visible highlight.
   issue years, and the ZIP/print exports keep exporting the year's
   ISSUED documents - the filter shapes the view, not the exports
   (a GoBD yearly export must not depend on a UI filter state).
+
+## 2026-07-16 (taxation basis Soll/Ist; year pages follow the business year)
+
+- `users.taxation_basis` ("issued" = Soll, § 16 UStG default; "paid" =
+  Ist, § 20 UStG - verified against the statutes: Ist exists ON
+  APPLICATION for <= 800k prior-year turnover, no bookkeeping duty, or
+  freie Berufe). It models the user's ACTUAL Finanzamt-sanctioned
+  status. Effect: which date (issue vs payment) places an invoice in a
+  business year for the ZIP/print exports and the revenue summary.
+  Deliberately WITHOUT effect on numbering (claimed at issue, always)
+  and document content. Frozen while the business year is active (a
+  mid-year switch tears the year exports; § 20 permissions take effect
+  at year boundaries). Own Alembic revision 7b3a91d20c44, default
+  "issued".
+- The year-paged views now follow the BUSINESS year (any anchor day),
+  not the calendar year: the list's five membership criteria, the
+  ZIP/print exports and the monthly revenue stats all evaluate against
+  the [anniversary, next anniversary) window; the label year is the
+  anniversary's calendar year, exactly as numbering derives its prefix.
+  The response carries window_start/window_end; the revenue chart's
+  month labels follow the window order (e.g. Apr..Mar). For the default
+  Jan-1 anchor nothing changes visibly.
+- The list view's membership dropdown keeps its five criteria
+  unchanged - the taxation basis shapes EXPORTS and SUMMARIES, while
+  the list is a working view where both perspectives (issued/paid)
+  remain individually selectable.

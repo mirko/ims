@@ -164,6 +164,21 @@
               <div class="field-error" x-text="(errors.vat_id || []).concat(errors.ku_id || []).join(', ')"></div>
             </div>
           </div>
+
+          <div class="mt-3" style="max-width: 34rem">
+            <label class="form-label">{{ ui["settings.taxation_basis"] }}</label>
+            {# the user's ACTUAL status: Soll (§ 16 UStG) is the statutory
+               default, Ist (§ 20 UStG) needs the Finanzamt's permission -
+               IMS follows the status, it cannot grant it. Frozen while
+               the business year is active (a mid-year switch would tear
+               the year exports in two). #}
+            <select class="form-select" x-model="form.taxation_basis" :disabled="frozen">
+              <option value="issued">{{ ui["settings.taxation_basis_issued"] }}</option>
+              <option value="paid">{{ ui["settings.taxation_basis_paid"] }}</option>
+            </select>
+            <small class="form-text">{{ ui["settings.taxation_basis_hint"] }}</small>
+            <div class="field-error" x-text="(errors.taxation_basis || []).join(', ')"></div>
+          </div>
         </fieldset>
 
         <fieldset class="mb-4" :disabled="frozen">

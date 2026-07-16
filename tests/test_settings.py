@@ -16,6 +16,7 @@ def _current_settings(testapp) -> dict:
         "city": user["city"],
         "country_id": user["country_id"],
         "email": user["email"],
+        "taxation_basis": user["taxation_basis"],
         "www": user["www"],
         "phone": user["phone"],
         "mobile": user["mobile"],

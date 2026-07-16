@@ -24,6 +24,8 @@ invoicing law regardless of the recipient's country.
 | Norm | What it says (for this tool) |
 |---|---|
 | [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 5: quantity and kind of the supply (**"Menge und Art (handelsübliche Bezeichnung)"** for goods, "Umfang und Art" for services) - the description must identify the supply; per BFH XI R 28/18 (10.07.2019) and BMF v. 01.12.2021 (UStAE 14.5/15.2a) "handelsüblich" is no extra hurdle, adequacy follows trade level and value, but a bare generic label ("Leistung") is not enough. Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
+| [§ 16 UStG](https://www.gesetze-im-internet.de/ustg_1980/__16.html) | Soll-Versteuerung is the DEFAULT: "Die Steuer ist, soweit nicht § 20 gilt, nach vereinbarten Entgelten zu berechnen" - VAT by agreed consideration (invoice/supply date). |
+| [§ 20 UStG](https://www.gesetze-im-internet.de/ustg_1980/__20.html) | Ist-Versteuerung (by payment received) ON APPLICATION to the Finanzamt; eligible: prior-year Gesamtumsatz <= 800 000 EUR, no bookkeeping duty, or freie Berufe - IMS's audience virtually always qualifies. |
 | [§ 19 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) | Kleinunternehmer (small business): no VAT charged at all. Thresholds since 2025: prior-year turnover <= 25 000 EUR and current-year <= 100 000 EUR. A property of the **issuer**, not of an individual invoice. |
 | [§ 34a UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html) | Simplified invoice for § 19 issuers (since 2025). Still requires an issuer identifier: Steuernummer, USt-IdNr **or Kleinunternehmer-IdNr (KU-IdNr)** - the only place the KU-IdNr is a lawful invoice identifier. Requires an explicit statement that the § 19 exemption applies. |
 | [§ 14a UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html) | Cross-border: reverse-charge services into the EU (Abs. 1), intra-community supplies (Abs. 3), triangular transactions (Abs. 7) require **specifically the USt-IdNr of BOTH parties** and (Abs. 1/§ 13b) the notice "Steuerschuldnerschaft des Leistungsempfängers". No identifier fallback exists here. |
@@ -135,7 +137,19 @@ because the EU small business scheme presupposes a § 19-type exemption.
 Whether the stored EU identifier fits a given treatment is checked at
 issue time.
 
-### 2.2a Verifying a client's USt-IdNr (BZSt eVatR, § 18e UStG)
+#### 2.2b Taxation basis (`users.taxation_basis`, § 16 / § 20 UStG)
+
+"issued" (Soll, § 16 - default) or "paid" (Ist, § 20). Models the
+user's ACTUAL, Finanzamt-sanctioned status - IMS follows it, it cannot
+grant it (the settings hint says so). Decides which date places an
+invoice in a BUSINESS year for the year exports (ZIP, print) and the
+revenue summary: issue date vs payment date. It never affects
+numbering (sequences are claimed at issue, per business year, always),
+document content, or the VAT figures on any document. Frozen while the
+business year is active - a mid-year switch would tear the year's
+exports in two; § 20 permissions take effect at year boundaries anyway.
+
+## 2.2a Verifying a client's USt-IdNr (BZSt eVatR, § 18e UStG)
 
 The client editor and the invoice form offer a **user-triggered**
 qualified confirmation (qualifizierte Bestätigungsabfrage) of the
