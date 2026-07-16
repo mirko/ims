@@ -143,6 +143,19 @@ function parseError(err) {
  * an unfitted zoom; these PDF open parameters (RFC 8118-style fragment)
  * hide the panel and fit the page width. Firefox's pdf.js ignores the
  * unknown ones and needs neither. No effect on non-PDF blobs. */
+/* the navbar's "System" link, port-pair form ("8080,8443" = http,https):
+   same scheme and host the browser is on, mapped port - so the link works
+   for whatever name/address the user reached IMS by. IPv6 literals keep
+   their brackets (WHATWG location.hostname serializes them). */
+document.addEventListener("DOMContentLoaded", () => {
+  const link = document.getElementById("system_link");
+  if (!link || !link.dataset.ports) return;
+  const [httpPort, httpsPort] = link.dataset.ports.split(",");
+  const https = window.location.protocol === "https:";
+  link.href = window.location.protocol + "//" + window.location.hostname
+    + ":" + (https ? httpsPort : httpPort) + "/";
+});
+
 function pdfViewParams(mime) {
   return mime === "application/pdf" ? "#navpanes=0&view=FitH" : "";
 }

@@ -162,3 +162,42 @@ def test_system_url_navbar_link(tmp_path):
         )
         html = client.get("/invoices", status=200).text
         assert ('href="//luci/"' in html) is expected
+
+
+def test_system_url_port_pair_renders_client_side_link(tmp_path):
+    """The "8080,8443" form renders a data-ports anchor that app.js
+    resolves against the browser's own scheme/host - the server cannot
+    know what name or address the client used."""
+    import re
+
+    import transaction
+    from webtest import TestApp
+
+    from ims import main
+    from ims.models import Base, get_engine, get_session_factory, get_tm_session
+
+    from .conftest import PASSWORD, make_user
+
+    settings = {
+        "sqlalchemy.url": f"sqlite:///{tmp_path}/pp.sqlite",
+        "auth.secret": "s", "session.secret": "s",
+        "ims.system_url": "8080,8443",
+    }
+    app = main({}, **settings)
+    engine = get_engine(settings)
+    Base.metadata.create_all(engine)
+    factory = get_session_factory(engine)
+    with transaction.manager:
+        get_tm_session(factory, transaction.manager).add(make_user("alice"))
+    client = TestApp(app)
+    page = client.get("/login", status=200)
+    client.post(
+        "/login",
+        {"username": "alice", "password": PASSWORD,
+         "csrf_token": re.search(
+             r'name="csrf_token" value="([^"]+)"', page.text).group(1)},
+        status=302,
+    )
+    html = client.get("/invoices", status=200).text
+    assert 'id="system_link"' in html
+    assert 'data-ports="8080,8443"' in html
