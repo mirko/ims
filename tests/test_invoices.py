@@ -195,6 +195,70 @@ def test_item_quantities(testapp, client_payload):
     assert draft["items"][0]["quantity"] == "3.000"
 
 
+def test_year_membership_criteria(testapp, client_payload, db):
+    """The list's year is an OR of five membership criteria (default all):
+    created/issued/service/paid in the year, plus invoices still open as
+    of it - old receivables surface in the current view. Ordering stays
+    by issue date."""
+    from datetime import datetime
+
+    from ims.models import Invoice
+
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+    year = date.today().year
+    ids = {}
+    for key in ("issued", "service", "paid", "unpaid"):
+        ids[key] = testapp.post_json(
+            "/api/invoices", invoice_payload(client_id),
+            headers=api_headers(token), status=201,
+        ).json["id"]
+
+    def backdate(dbsession):
+        last = datetime(year - 1, 6, 1)
+        for key in ("service", "paid", "unpaid"):
+            inv = dbsession.get(Invoice, ids[key])
+            inv.date_created = last
+            inv.date_issued = last
+            inv.date_service_start = last.date()
+            inv.date_service_end = last.date()
+        # spans the year boundary into the current year
+        dbsession.get(Invoice, ids["service"]).date_service_end = date(year, 2, 1)
+        # cleared in the current year
+        dbsession.get(Invoice, ids["paid"]).date_cleared = datetime(year, 1, 15)
+        # "unpaid" stays uncleared - open as of the current year
+
+    db(backdate)
+
+    listing = testapp.get("/api/invoices", status=200).json
+    got = {i["id"] for i in listing["invoices"]}
+    assert got == set(ids.values())  # all four belong to the current year
+    # ordering by issue date, newest first
+    dates = [i["date_issued"] for i in listing["invoices"]]
+    assert dates == sorted(dates, reverse=True)
+
+    # single criteria isolate their slice
+    for key in ("issued", "service", "paid"):
+        got = {i["id"] for i in testapp.get(
+            f"/api/invoices?match={key}", status=200
+        ).json["invoices"]}
+        # "issued" this year also matches the still-open backdated ones
+        # under other criteria - here we assert per-criterion membership
+        assert ids[key] in got, key
+    unpaid = {i["id"] for i in testapp.get(
+        "/api/invoices?match=unpaid", status=200
+    ).json["invoices"]}
+    assert ids["unpaid"] in unpaid and ids["paid"] not in unpaid
+
+    # last year's page: the backdated ones belong there via "issued"
+    got = {i["id"] for i in testapp.get(
+        f"/api/invoices?year={year - 1}&match=issued", status=200
+    ).json["invoices"]}
+    assert got == {ids["service"], ids["paid"], ids["unpaid"]}
+
+    testapp.get("/api/invoices?match=telepathy", status=400)
+
+
 def test_year_archive_zip(testapp, client_payload):
     """The list view's bulk export: every issued document of one year in
     a ZIP, named by number; drafts excluded, foreign years/users 404."""

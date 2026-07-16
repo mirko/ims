@@ -2,7 +2,7 @@ from datetime import date, datetime, time
 
 from marshmallow import ValidationError
 from pyramid.view import view_config
-from sqlalchemy import extract, func, select
+from sqlalchemy import extract, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from ...models import Client, Invoice, InvoiceItem, Periodic
@@ -148,14 +148,51 @@ def _apply_draft(request, invoice: Invoice) -> Invoice | dict:
     return invoice
 
 
+MATCH_CRITERIA = ("created", "issued", "service", "paid", "unpaid")
+
+
+def _year_membership(criterion: str, year: int):
+    """The condition under which an invoice belongs to `year` per one
+    membership criterion (the list view's filter dropdown)."""
+    if criterion == "created":
+        return extract("year", Invoice.date_created) == year
+    if criterion == "issued":
+        return extract("year", Invoice.date_issued) == year
+    if criterion == "service":
+        return (
+            Invoice.date_service_start.is_not(None)
+            & (extract("year", Invoice.date_service_start) <= year)
+            & (extract("year", Invoice.date_service_end) >= year)
+        )
+    if criterion == "paid":
+        return Invoice.date_cleared.is_not(None) & (
+            extract("year", Invoice.date_cleared) == year
+        )
+    # "unpaid": still open as of that year - issued in it or earlier and
+    # not cleared within it (surfaces old receivables in the current view)
+    return (extract("year", Invoice.date_issued) <= year) & (
+        Invoice.date_cleared.is_(None)
+        | (extract("year", Invoice.date_cleared) > year)
+    )
+
+
 @view_config(route_name="api.invoices", renderer="json", request_method="GET", permission="view")
 def list_invoices(request):
-    """Issued invoices of one year; the year is the page (as in gen1)."""
+    """Invoices belonging to one year; the year is the page (as in gen1).
+    Membership is the OR of the `match` criteria (default: all five -
+    created/issued/service/paid/unpaid); ordering stays by issue date
+    regardless."""
     param = request.params.get("year", "current")
     try:
         year = date.today().year if param == "current" else int(param)
     except ValueError:
         return json_error(request, 400, error="invalid year")
+    raw = request.params.get("match", "")
+    criteria = tuple(m for m in raw.split(",") if m) or MATCH_CRITERIA
+    unknown = [m for m in criteria if m not in MATCH_CRITERIA]
+    if unknown:
+        return json_error(request, 400, error=f"unknown match criteria: {unknown}")
+    membership = or_(*[_year_membership(m, year) for m in criteria])
 
     issued_year = extract("year", Invoice.date_issued)
     base = select(Invoice).where(
@@ -165,7 +202,7 @@ def list_invoices(request):
         # newest first; id as tiebreak because date_issued is midnight for
         # form-issued invoices, so same-day invoices would otherwise sort
         # in unspecified storage order
-        base.where(issued_year == year).order_by(
+        base.where(membership).order_by(
             Invoice.date_issued.desc(), Invoice.id.desc()
         )
     ).scalars().all()

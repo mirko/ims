@@ -25,8 +25,8 @@
     "Sehr geehrter Herr ::client_name::,",
     "Sehr geehrte Frau ::client_name::,"
   ],
-  "prose_default.body": "es werden folgende Positionen in Rechnung gestellt:",
-  "prose_default.body_lump_sum": "es wird folgende Leistung in Rechnung gestellt:\n::amount_desc::",
+  "prose_default.body": "hiermit werden folgende Positionen in Rechnung gestellt:",
+  "prose_default.body_lump_sum": "hiermit wird pauschal folgende Position in Rechnung gestellt:\n\n::amount_desc::",
   "prose_default.footer": "Vielen Dank für Ihr Vertrauen!",
   "prose_default.valediction": "Mit freundlichen Grüßen",
   "prose_default.signature": "::user_name-full::",

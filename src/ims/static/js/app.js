@@ -518,6 +518,9 @@ document.addEventListener("alpine:init", () => {
     hasNext: false,
     invoices: [],
     drafts: [],
+    // year-membership criteria (OR-combined server-side); all on = the
+    // full picture of everything touching the year
+    match: {created: true, issued: true, service: true, paid: true, unpaid: true},
     error: null,
     loaded: false,
     money,
@@ -551,10 +554,20 @@ document.addEventListener("alpine:init", () => {
       await this.load(params.get("year") || "current");
     },
 
+    matchQuery() {
+      const active = Object.keys(this.match).filter((k) => this.match[k]);
+      return active.length && active.length < 5 ? "&match=" + active.join(",") : "";
+    },
     async load(year) {
       this.error = null;
+      if (!Object.values(this.match).some(Boolean)) {
+        // nothing selected selects nothing - an empty list, not an error
+        this.invoices = [];
+        return;
+      }
       try {
-        const res = await api("/api/invoices?year=" + encodeURIComponent(year));
+        const res = await api("/api/invoices?year=" + encodeURIComponent(year)
+          + this.matchQuery());
         this.year = res.year;
         this.hasPrev = res.has_prev;
         this.hasNext = res.has_next;
