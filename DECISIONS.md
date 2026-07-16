@@ -945,3 +945,18 @@ visible highlight.
   strips PDF/A conformance and e-invoice attachments (the originals in
   the ZIP export keep them), and non-PDF (text-template) documents are
   not part of it. Selection/order mirror the ZIP archive.
+
+## 2026-07-16 (year membership: five OR-criteria, filter dropdown)
+
+- The list view's "year" is no longer only the issue year: an invoice
+  belongs to the shown year when it was created, issued, or paid in it,
+  when its service period touches it, or when it is STILL OPEN as of it
+  (issued in or before the year and not cleared within it - old
+  receivables surface in the current view). Criteria are OR-combined
+  server-side (`match=` parameter, default all five); a checkbox
+  dropdown in the pager row deselects them; deselecting everything
+  shows an empty list client-side. Ordering stays by issue date.
+- Deliberately NOT changed with it: the prev/next pager anchors on
+  issue years, and the ZIP/print exports keep exporting the year's
+  ISSUED documents - the filter shapes the view, not the exports
+  (a GoBD yearly export must not depend on a UI filter state).

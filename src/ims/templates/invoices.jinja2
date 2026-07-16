@@ -46,7 +46,28 @@
      shown year but is not part of the prev/next navigation #}
   <nav class="flex-wrap align-items-center gap-3 mb-3"
      :class="loaded ? 'd-flex' : 'd-none'">
-    <span class="flex-fill"></span>
+    <span class="flex-fill">
+      {# year-membership filter: which invoices count as "belonging to"
+         the shown year (OR of the checked criteria; all on by default).
+         auto-close=outside keeps the menu open while checking boxes. #}
+      <span class="dropdown">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          {{ ui["invoices.filter"] }}
+        </button>
+        <div class="dropdown-menu p-3" style="min-width: 16rem">
+          {% for criterion in ("created", "issued", "service", "paid", "unpaid") %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="match_{{ criterion }}"
+                   x-model="match.{{ criterion }}" @change="load(year)">
+            <label class="form-check-label" for="match_{{ criterion }}">
+              {{ ui["invoices.match_" + criterion] }}
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </span>
+    </span>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; {{ ui["invoices.prev_year"] }}</button>
     <strong x-text="year"></strong>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">{{ ui["invoices.next_year"] }} &raquo;</button>
