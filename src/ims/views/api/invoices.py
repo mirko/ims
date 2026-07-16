@@ -240,6 +240,60 @@ def archive_invoices(request):
     )
 
 
+@view_config(route_name="api.invoices_printout", renderer="json", request_method="GET", permission="view")
+def printout_invoices(request):
+    """One merged PDF of a year's issued PDF documents, served inline -
+    the print counterpart of the ZIP archive: browsers cannot batch
+    print dialogs, one document means one dialog. A PRINT RENDITION,
+    not the archival documents: merging strips PDF/A conformance and
+    e-invoice attachments (the originals keep them); non-PDF documents
+    (the plain-text template) are not part of it."""
+    import io
+
+    import pikepdf
+    from pyramid.response import Response
+
+    param = request.params.get("year", "current")
+    try:
+        year = date.today().year if param == "current" else int(param)
+    except ValueError:
+        return json_error(request, 400, error="invalid year")
+
+    issued_year = extract("year", Invoice.date_issued)
+    invoices = request.dbsession.execute(
+        select(Invoice)
+        .where(
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+            issued_year == year,
+        )
+        .order_by(Invoice.date_issued.asc(), Invoice.id.asc())
+    ).scalars().all()
+    pdfs = [inv.final for inv in invoices
+            if inv.final and inv.final.startswith(b"%PDF")]
+    if not pdfs:
+        return json_error(request, 404, error="no printable documents in that year")
+
+    merged = pikepdf.new()
+    sources = []
+    try:
+        for final in pdfs:
+            src = pikepdf.open(io.BytesIO(final))
+            sources.append(src)  # must stay open until save()
+            merged.pages.extend(src.pages)
+        buf = io.BytesIO()
+        merged.save(buf)
+    finally:
+        for src in sources:
+            src.close()
+        merged.close()
+    return Response(
+        body=buf.getvalue(),
+        content_type="application/pdf",
+        content_disposition=f'inline; filename="invoices-{year}.pdf"',
+    )
+
+
 @view_config(route_name="api.invoice_reminders_due", renderer="json", request_method="GET", permission="view")
 def reminders_due(request):
     """Issued, unpaid, un-cancelled invoices whose reminder offer has

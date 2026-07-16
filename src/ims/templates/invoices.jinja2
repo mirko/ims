@@ -51,6 +51,11 @@
     <strong x-text="year"></strong>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">{{ ui["invoices.next_year"] }} &raquo;</button>
     <span class="flex-fill text-end">
+      {# one merged PDF -> one print dialog for the whole year (browsers
+         cannot batch print dialogs); text-template documents are not
+         part of the print rendition #}
+      <a class="btn btn-outline-secondary btn-sm me-2" x-show="invoices.length" target="_blank"
+         :href="'/api/invoices/printout?year=' + year">{{ ui["invoices.print_year"] }}</a>
       <a class="btn btn-outline-secondary btn-sm" x-show="invoices.length"
          :href="'/api/invoices/archive?year=' + year">{{ ui["invoices.download_year"] }}</a>
     </span>

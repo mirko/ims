@@ -931,3 +931,17 @@ visible highlight.
   follows http/https, matching the host-based nginx routing where LuCI
   answers on the `luci` host). Any other deployment can point it at
   whatever admin UI applies.
+
+## 2026-07-16 (printing: detail button + merged year PDF)
+
+- Detail view: a Print button triggers the embedded viewer's print
+  dialog (the blob URL shares the page's origin, so
+  contentWindow.print() reaches it); if a browser refuses, the
+  document opens in a fresh tab instead.
+- Year printing: browsers cannot batch print dialogs, so
+  GET /api/invoices/printout?year=... serves ONE pikepdf-merged PDF of
+  the year's PDF documents, inline - one document, one dialog. This is
+  a PRINT RENDITION, deliberately not the archival documents: merging
+  strips PDF/A conformance and e-invoice attachments (the originals in
+  the ZIP export keep them), and non-PDF (text-template) documents are
+  not part of it. Selection/order mirror the ZIP archive.

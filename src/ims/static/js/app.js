@@ -630,6 +630,19 @@ document.addEventListener("alpine:init", () => {
       this.$refs.docframe.src = url + pdfViewParams(mime);
     },
 
+    printDocument() {
+      // the blob URL shares the page's origin, so the embedded viewer's
+      // print dialog is directly reachable; if a browser refuses, fall
+      // back to a fresh tab where the user prints manually
+      try {
+        const frame = this.$refs.docframe.contentWindow;
+        frame.focus();
+        frame.print();
+      } catch (err) {
+        window.open(this.$refs.docframe.src, "_blank");
+      }
+    },
+
     /* -------- payment reminders -------- */
 
     // the offer: unpaid, not a cancellation, not cancelled, and the
