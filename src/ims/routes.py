@@ -38,6 +38,7 @@ def includeme(config):
     config.add_route("api.client_vat_check", r"/api/clients/{id:\d+}/vat-check")
     config.add_route("api.invoices", "/api/invoices")
     config.add_route("api.invoice_drafts", "/api/invoices/drafts")
+    config.add_route("api.invoices_archive", "/api/invoices/archive")
     config.add_route("api.invoice_reminders_due", "/api/invoices/reminders-due")
     config.add_route("api.invoice_preview", "/api/invoices/preview")
     config.add_route("api.invoice", r"/api/invoices/{id:\d+}")

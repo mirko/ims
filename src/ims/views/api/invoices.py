@@ -186,6 +186,60 @@ def list_invoices(request):
     }
 
 
+@view_config(route_name="api.invoices_archive", renderer="json", request_method="GET", permission="view")
+def archive_invoices(request):
+    """Every issued document of one year as a ZIP - the list view's
+    bulk export (one file per invoice, named by its number, timestamped
+    with its issue date). Year selection mirrors list_invoices; drafts
+    have no final document and no number, so they never appear."""
+    import io
+    import re as _re
+    import zipfile
+
+    from pyramid.response import Response
+
+    param = request.params.get("year", "current")
+    try:
+        year = date.today().year if param == "current" else int(param)
+    except ValueError:
+        return json_error(request, 400, error="invalid year")
+
+    issued_year = extract("year", Invoice.date_issued)
+    invoices = request.dbsession.execute(
+        select(Invoice)
+        .where(
+            Invoice.user_id == request.identity.id,
+            Invoice.draft.is_(False),
+            issued_year == year,
+        )
+        .order_by(Invoice.date_issued.asc(), Invoice.id.asc())
+    ).scalars().all()
+    invoices = [inv for inv in invoices if inv.final]
+    if not invoices:
+        return json_error(request, 404, error="no invoices in that year")
+
+    extensions = {"application/pdf": ".pdf", "text/plain": ".txt"}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
+        for inv in invoices:
+            template = INVOICE_TEMPLATES.get(inv.template_id)
+            ext = extensions.get(getattr(template, "output_mime", None))
+            if ext is None:  # unknown/removed plugin: sniff
+                ext = ".pdf" if inv.final.startswith(b"%PDF") else ".bin"
+            # numbers come from pluggable generators - keep filenames tame
+            name = _re.sub(r"[^A-Za-z0-9._-]", "_", inv.number or str(inv.id))
+            info = zipfile.ZipInfo(
+                name + ext, date_time=inv.date_issued.timetuple()[:6]
+            )
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, inv.final)
+    return Response(
+        body=buf.getvalue(),
+        content_type="application/zip",
+        content_disposition=f'attachment; filename="invoices-{year}.zip"',
+    )
+
+
 @view_config(route_name="api.invoice_reminders_due", renderer="json", request_method="GET", permission="view")
 def reminders_due(request):
     """Issued, unpaid, un-cancelled invoices whose reminder offer has

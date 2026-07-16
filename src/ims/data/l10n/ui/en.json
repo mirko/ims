@@ -158,6 +158,7 @@
   "invoice.text_preset": "Text preset",
   "invoice.title": "Invoice",
   "invoice.vat_treatment": "VAT treatment",
+  "invoices.download_year": "year as ZIP",
   "invoices.draft_locked": "This draft is the template of periodic “{name}” - stop the periodic first.",
   "invoices.drafts": "Drafts",
   "invoices.empty": "No invoices in this year.",

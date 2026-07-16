@@ -907,3 +907,15 @@ visible highlight.
   and presets keep working); the type identity and the same-type rule
   now compare quantity+desc captions plus the unit. Starter presets
   ship without amount captions.
+
+## 2026-07-16 (per-year ZIP export from the invoice list)
+
+- GET /api/invoices/archive?year=... streams every issued document of
+  one year as a ZIP - one file per invoice, named by its (sanitized)
+  number with the extension from its template's output mime (sniffed
+  for removed plugins), entry timestamps = issue dates. A ZIP instead
+  of multiple downloads: browsers gate multi-file downloads behind
+  per-file gestures/popup blockers. Year selection mirrors the list
+  endpoint (issue-date year); drafts have no final and never appear;
+  an empty year is a 404, not an empty archive. Built in memory - a
+  year of one-person-business invoices is a few MB at most.

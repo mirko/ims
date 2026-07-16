@@ -46,6 +46,9 @@
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasPrev" @click="load(year - 1)">&laquo; {{ ui["invoices.prev_year"] }}</button>
     <strong x-text="year"></strong>
     <button class="btn btn-outline-secondary btn-sm" :disabled="!hasNext" @click="load(year + 1)">{{ ui["invoices.next_year"] }} &raquo;</button>
+    {# bulk export: every issued document of the shown year, one ZIP #}
+    <a class="btn btn-outline-secondary btn-sm" x-show="invoices.length"
+       :href="'/api/invoices/archive?year=' + year">{{ ui["invoices.download_year"] }}</a>
   </nav>
 
   <p class="text-body-secondary" x-show="loaded && !invoices.length">{{ ui["invoices.empty"] }}</p>
