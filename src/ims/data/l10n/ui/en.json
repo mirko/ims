@@ -117,7 +117,7 @@
   "invoice.add_from_preset": "+ add from preset...",
   "invoice.add_item": "+ add item",
   "invoice.amount_desc": "Item description",
-  "invoice.amount_desc_hint": "E-invoices need at least one named line - on one-sum invoices (no item table) this field names it, so it is required while e-invoicing is enabled. Available as the ::amount_desc:: placeholder in the text fields; the default body already uses it.",
+  "invoice.amount_desc_hint": "Names the single line on one-sum invoices (those without an item table). Available as the ::amount_desc:: placeholder in the text fields; the default body already uses it. When e-invoicing is enabled it is additionally required, since e-invoices need at least one named line.",
   "invoice.amounts_gross": "Amounts are gross (VAT included)",
   "invoice.amounts_net": "Amounts are net (VAT excluded)",
   "invoice.cancel_banner_1": "This creates the cancellation of invoice",

@@ -117,7 +117,7 @@
   "invoice.add_from_preset": "+ aus Vorlage…",
   "invoice.add_item": "+ Position",
   "invoice.amount_desc": "Positionsbezeichnung",
-  "invoice.amount_desc_hint": "E-Rechnungen benötigen mindestens eine benannte Position - bei Pauschalrechnungen (ohne Positionstabelle) benennt dieses Feld die einzige; bei aktivierter E-Rechnung ist es deshalb Pflicht. In den Textfeldern als Platzhalter ::amount_desc:: verfügbar; der Standard-Fließtext nutzt ihn bereits.",
+  "invoice.amount_desc_hint": "Benennt bei Pauschalrechnungen (ohne Positionstabelle) die einzige Position. In den Textfeldern als Platzhalter ::amount_desc:: verfügbar; der Standard-Fließtext nutzt ihn bereits. Bei aktivierter E-Rechnung ist das Feld zusätzlich Pflicht, da E-Rechnungen mindestens eine benannte Position benötigen.",
   "invoice.amounts_gross": "Beträge sind brutto (inkl. USt.)",
   "invoice.amounts_net": "Beträge sind netto (ohne USt.)",
   "invoice.cancel_banner_1": "Dies erstellt die Stornorechnung zur Rechnung",
