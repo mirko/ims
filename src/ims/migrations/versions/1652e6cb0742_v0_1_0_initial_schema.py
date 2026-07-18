@@ -1,15 +1,15 @@
-"""initial schema
+"""v0.1.0 initial schema
 
-Revision ID: 42748f980612
+Revision ID: 1652e6cb0742
 Revises: 
-Create Date: 2026-07-12 23:39:55.502511
+Create Date: 2026-07-18 09:02:57.158892
 
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '42748f980612'
+revision = '1652e6cb0742'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -47,6 +47,8 @@ def upgrade():
     sa.Column('bic', sa.Unicode(length=11), nullable=True),
     sa.Column('default_payment_days', sa.SmallInteger(), nullable=False),
     sa.Column('default_due_notice', sa.Boolean(), nullable=False),
+    sa.Column('einvoice', sa.Boolean(), nullable=False),
+    sa.Column('taxation_basis', sa.Unicode(length=8), server_default='issued', nullable=False),
     sa.Column('defaults', sa.JSON(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.Column('date_businessyear_start', sa.Date(), nullable=True),
@@ -68,6 +70,10 @@ def upgrade():
     sa.Column('mobile', sa.Unicode(length=64), nullable=True),
     sa.Column('email', sa.Unicode(length=64), nullable=True),
     sa.Column('vat_id', sa.Unicode(length=32), nullable=True),
+    sa.Column('buyer_reference', sa.Unicode(length=64), nullable=True),
+    sa.Column('vat_check_status', sa.Unicode(length=16), nullable=True),
+    sa.Column('vat_check_at', sa.DateTime(), nullable=True),
+    sa.Column('vat_check_result', sa.JSON(), nullable=True),
     sa.Column('comment', sa.UnicodeText(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_clients_user_id_users')),
@@ -89,6 +95,7 @@ def upgrade():
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=True),
     sa.Column('gross', sa.Boolean(), nullable=False),
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
+    sa.Column('unit', sa.Unicode(length=8), nullable=True),
     sa.Column('headers', sa.JSON(), nullable=False),
     sa.Column('quantities', sa.Boolean(), nullable=False),
     sa.Column('comment', sa.UnicodeText(), nullable=True),
@@ -135,6 +142,8 @@ def upgrade():
     sa.Column('signature', sa.UnicodeText(), nullable=True),
     sa.Column('item_headers', sa.JSON(), nullable=True),
     sa.Column('comment', sa.UnicodeText(), nullable=True),
+    sa.Column('amount_desc', sa.UnicodeText(), nullable=True),
+    sa.Column('einvoice', sa.LargeBinary(), nullable=True),
     sa.Column('date_created', sa.DateTime(), nullable=False),
     sa.Column('date_issued', sa.DateTime(), nullable=True),
     sa.Column('date_cleared', sa.DateTime(), nullable=True),
@@ -165,6 +174,7 @@ def upgrade():
     sa.Column('desc', sa.UnicodeText(), nullable=False),
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=False),
     sa.Column('quantity', sa.Numeric(precision=10, scale=3), nullable=True),
+    sa.Column('unit', sa.Unicode(length=8), nullable=True),
     sa.Column('vat_perc', sa.Numeric(precision=5, scale=2), nullable=True),
     sa.ForeignKeyConstraint(['invoice_id'], ['invoices.id'], name=op.f('fk_invoice_items_invoice_id_invoices')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_invoice_items'))

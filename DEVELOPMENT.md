@@ -54,14 +54,15 @@ cold and continue with the same priorities.
   proceeds without the doc. Either chain with `&&` across the heredoc,
   or verify the patch applied before committing; if it slipped, amend
   (`git commit --amend`) rather than stacking a fix-up.
-- **Migrations (since 0.0.1a)**: every schema change ships its own
+- **Migrations (since v0.1.0)**: every schema change ships its own
   Alembic revision with a data-preserving upgrade path, committed
   together with the model change; upgrade an existing database with
   `alembic -c <ini> upgrade head` (ims-initialize-db does the same).
-  Revision 42748f980612 ("initial schema") is the frozen baseline of
-  0.0.1a - never regenerate it. (Pre-release, schema changes were
-  folded into that single revision; that convention ended with the
-  tag.)
+  Revision 1652e6cb0742 ("v0.1.0 initial schema") is the frozen baseline
+  and the earliest supported schema - never regenerate it. v0.1.0 is the
+  first release; the pre-release 0.0.1a dev-era migrations were collapsed
+  into this single baseline and there is NO upgrade path from before it
+  (0.0.1a never shipped to any device - all installations were dev/wiped).
 - **E-invoice maintenance duties**: (1) the XRechnung guideline URN in
   `services/einvoice.py` is version-pinned (KoSIT revises the standard
   on a schedule and validators retire old versions - bump and re-run
