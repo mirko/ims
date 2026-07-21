@@ -243,6 +243,24 @@ collide annually). Numbers must be deterministic in `(seq, ctx)`:
 claiming and rendering happen in one transaction, and a rollback must be
 able to reproduce the same number on retry.
 
+A generator also provides `seq_of(number) -> seq`, the inverse of
+`gen_nr`, so `seq_of(gen_nr(seq, ctx)) == seq`. It recovers only the
+POSITION; any one-way, client-derived field in the number (e.g. the
+hashed-name segment of the Fibonacci generator) carries no position and
+is ignored. This is what lets `seq_position` be reconstructed from the
+number alone for position-injective schemes (see ARCHITECTURE.md
+§ Numbering).
+
+`start` and `max` are NOT a shared, enforced contract. `start` is a
+generator's own affair - the Fibonacci generator reads it to begin its
+series at 5, skipping the degenerate leading 0,1,1,2,3; the padded
+generator ignores it. `max` is an informational hint of how large
+the number string grows over a business year; nothing enforces it, so a
+generator never hard-stops on it.
+
+Shipped: `YearPaddedSequence` (zero-padded incremental) and
+`YearBase64Fibonacci` (non-linear, client-prefixed Fibonacci).
+
 ## Authoring checklist
 
 1. Pick a stable 8-char `id`; register in `load_builtin_plugins()` (or

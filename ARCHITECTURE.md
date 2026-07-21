@@ -91,7 +91,8 @@ request-replay machinery; the one-row `UPDATE` is the smallest
 primitive that behaves identically on SQLite and PostgreSQL.
 `seq_position` is the other half: a snapshot of the claimed fact,
 otherwise recoverable only by inverting a number-generator plugin of
-the right version - same family as the party snapshots. The table is
+the right version (generators expose `seq_of` for exactly this
+inversion) - same family as the party snapshots. The table is
 the cost of keeping two freedoms at once; giving up either opens a
 documented way out (position-injective generators -> the number index
 suffices; no deletion -> a never-restarting `UNIQUE seq_position`

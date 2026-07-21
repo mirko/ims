@@ -137,6 +137,25 @@ def test_number_year_prefix_follows_business_year():
     assert YearBase64Fibonacci().gen_nr(0, ctx).startswith("25-")
 
 
+def test_number_generator_inversion_round_trips():
+    """seq_of is the exact inverse of gen_nr for every shipped generator;
+    the Fibonacci inverse ignores the one-way client-hash segment."""
+    from ims.plugins.number_generators import (
+        YearBase64Fibonacci,
+        YearPaddedSequence,
+    )
+
+    ctx = {
+        "invoice": {
+            "businessyear_start": date(2025, 4, 1),
+            "client": {"name_full": "ACME"},
+        }
+    }
+    for gen in (YearPaddedSequence(), YearBase64Fibonacci()):
+        for seq in range(0, 25):
+            assert gen.seq_of(gen.gen_nr(seq, ctx)) == seq
+
+
 def test_invoice_can_only_be_cancelled_once_even_in_a_race(
     testapp, db, client_payload
 ):

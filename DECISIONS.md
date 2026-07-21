@@ -1017,6 +1017,27 @@ visible highlight.
   admin address. The OpenWrt package switches to "8080,8443", matching
   its LuCI-on-8080/8443 nginx vhost.
 
+## 2026-07-18 (number-generator inversion; start/max are generator-internal)
+
+- **Generators gain `seq_of(number) -> seq`**, the inverse of `gen_nr`
+  (`seq_of(gen_nr(seq, ctx)) == seq`). This realizes the position
+  recovery ARCHITECTURE.md § Numbering had only assumed ("inverting a
+  number-generator plugin"). It recovers the POSITION only; a one-way
+  client-derived field in the number (the Fibonacci hash segment) is
+  ignored.
+- **`start`/`max` are NOT a shared, enforced API.** REVERSAL of a brief
+  same-day attempt to hoist them into a base class that hard-capped
+  every generator. `start` is generator-internal (only the Fibonacci
+  generator reads it, to begin its series at 5); `max` is an
+  informational hint of how large the number string grows over a
+  business year - nothing enforces it, so generators never hard-stop.
+  Consequence, accepted deliberately: the Fibonacci scheme recomputes
+  its term from zero each call over exponentially growing integers, so
+  per-number cost is ~O(n²) in the year's position (measured: ~7 µs at
+  position 1, ~1.2 ms at 10 000). That is a property of a demonstration
+  generator, not a limit to police; fast-doubling would fix it if the
+  scheme were ever meant for high-volume production use.
+
 ## 2026-07-21 (dashboard footer shows the source revision)
 
 - The dashboard gains a footer line "IMS <version> (<revision>)". The
