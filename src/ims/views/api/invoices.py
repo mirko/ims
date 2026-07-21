@@ -608,7 +608,10 @@ def issue_draft(request):
 @view_config(route_name="api.invoice", renderer="json", request_method="PATCH", permission="edit")
 def patch_invoice(request):
     """The mutable attributes of an issued invoice: date_cleared (paid /
-    refunded) and remind_after (snooze or mute the reminder offer)."""
+    refunded), remind_after (snooze or mute the reminder offer) and
+    comment (the internal note - IMS-only, never on the document, hence
+    editable on ANY issued invoice, cancellations included, regardless
+    of position or business year)."""
     invoice = _owned_issued_invoice(request)
     if invoice is None:
         return json_error(request, 404, error="unknown invoice")
@@ -628,9 +631,13 @@ def patch_invoice(request):
         if not body:
             return InvoiceSchema().dump(invoice)
     try:
-        data = InvoiceSchema(only=("date_cleared",), partial=True).load(body)
+        data = InvoiceSchema(only=("date_cleared", "comment"), partial=True).load(body)
     except ValidationError as err:
         return validation_error(request, err)
+    if "comment" in data:
+        invoice.comment = data["comment"]
+        if "date_cleared" not in data:
+            return InvoiceSchema().dump(invoice)
     cleared = naive_utc(data.get("date_cleared"))
     # DAY granularity on purpose: the picker submits midnight while a
     # cancellation's date_issued carries a clock time (utcnow at

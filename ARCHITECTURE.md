@@ -131,11 +131,15 @@ enforcement.
 Draft (raw stencil: placeholders unsubstituted, no number, relaxed
 validation - an empty draft is legal) -> issue (freeze: VAT checks,
 due-date resolution, placeholder substitution, number claim, render;
-the draft row is consumed in place) -> paid (`date_cleared`, the only
-mutable field on an issued invoice) -> cancellation (derived negated
-counterpart issued now; refund tracked via `date_cleared` ordered after
-the original's payment). Issued invoices are otherwise immutable -
-corrections go through cancel + reissue. Periodics reference a
+the draft row is consumed in place) -> paid (`date_cleared`) ->
+cancellation (derived negated counterpart issued now; refund tracked
+via `date_cleared` ordered after the original's payment). The mutable
+fields on an issued invoice are exactly the ones that never appear on
+the document: `date_cleared` (payment state), `remind_after` (reminder
+snooze/mute) and `comment` (the internal note - editable on any issued
+invoice, cancellations included, regardless of position or business
+year). Issued invoices are otherwise immutable - corrections go
+through cancel + reissue. Periodics reference a
 protected template draft (not issuable or deletable while referenced)
 and derive each run's service period from their schedule.
 
@@ -284,8 +288,9 @@ and separate (see TEMPLATES.md).
 - `GET /api/invoices?year=` (envelope with `has_prev`/`has_next` - the
   "page" is one business year), `POST /api/invoices` (direct issue),
   `POST /api/invoices/preview`, `GET/PUT/PATCH/DELETE
-  /api/invoices/{id}` (PUT edits drafts only, PATCH sets
-  `date_cleared`), `POST /api/invoices/{id}/issue`,
+  /api/invoices/{id}` (PUT edits drafts and reissues the last invoice;
+  PATCH sets `date_cleared`, `remind_after` and `comment`),
+  `POST /api/invoices/{id}/issue`,
   `POST /api/invoices/{id}/cancel`
 - `GET/POST /api/invoices/drafts` - drafts are year-independent stencils
   with their own collection (creation deliberately NOT a flag on the

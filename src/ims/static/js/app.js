@@ -616,6 +616,8 @@ document.addEventListener("alpine:init", () => {
     reminderPresets: [],
     proseDefaults: {},
     composing: false,  // inline reminder composer open?
+    editingNote: false,
+    noteDraft: "",
     // reminder composer working state
     notice: { name: "", presetId: "", body: "" },
     money,
@@ -878,6 +880,22 @@ document.addEventListener("alpine:init", () => {
       } finally {
         this.busy = false;
       }
+    },
+
+    editNote() {
+      this.noteDraft = this.inv.comment || "";
+      this.editingNote = true;
+    },
+
+    saveNote() {
+      // an all-whitespace note is "no note": store null, not " "
+      return this._do(async () => {
+        this.inv = await api("/api/invoices/" + this.inv.id, {
+          method: "PATCH",
+          body: { comment: this.noteDraft.trim() ? this.noteDraft : null },
+        });
+        this.editingNote = false;
+      });
     },
 
     markPaid() {

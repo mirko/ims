@@ -752,6 +752,67 @@ def test_internal_comment(testapp, client_payload):
     assert cancellation["comment"] is None
 
 
+def test_internal_comment_editable_after_issue(testapp, client_payload):
+    """The note never reaches the document, so it stays editable via PATCH
+    on ANY issued invoice - not just the last one - and on cancellations;
+    a comment-only PATCH must not disturb the payment state."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    first = testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    ).json
+    testapp.post_json(
+        "/api/invoices", invoice_payload(client_id), headers=api_headers(token), status=201
+    )
+
+    # `first` is no longer the last invoice - the note is editable anyway
+    patched = testapp.patch_json(
+        f"/api/invoices/{first['id']}",
+        {"comment": "added long after issuing"},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert patched["comment"] == "added long after issuing"
+
+    # a comment-only PATCH leaves date_cleared alone
+    cleared = testapp.patch_json(
+        f"/api/invoices/{first['id']}",
+        {"date_cleared": first["date_issued"][:10]},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert cleared["date_cleared"] is not None
+    still_cleared = testapp.patch_json(
+        f"/api/invoices/{first['id']}",
+        {"comment": None},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert still_cleared["comment"] is None
+    assert still_cleared["date_cleared"] == cleared["date_cleared"]
+
+    # cancellations carry their own note, too
+    cancellation = testapp.post(
+        f"/api/invoices/{first['id']}/cancel", headers=api_headers(token), status=200
+    ).json
+    noted = testapp.patch_json(
+        f"/api/invoices/{cancellation['id']}",
+        {"comment": "customer threatened chargeback"},
+        headers=api_headers(token),
+        status=200,
+    ).json
+    assert noted["comment"] == "customer threatened chargeback"
+
+    # everything else stays immutable through PATCH
+    testapp.patch_json(
+        f"/api/invoices/{first['id']}",
+        {"amount": "1.00"},
+        headers=api_headers(token),
+        status=422,
+    )
+
+
 def test_edit_last_invoice_reissues_under_same_number(testapp, client_payload):
     """Edit-last mirrors delete-last: same eligibility (highest claimed
     position of the current business year), atomic release-and-reissue

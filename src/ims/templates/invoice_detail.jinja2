@@ -136,12 +136,33 @@
           </div>
 
           {# internal note - IMS-only, deliberately absent from the
-             rendered document on the right #}
-          <div class="card mb-3" x-show="inv.comment">
-            <div class="card-header">{{ ui["common.internal_note"] }}</div>
+             rendered document on the right. Editable on every issued
+             invoice (cancellations included): the note never reaches
+             the document, so immutability is not implicated. The card
+             always shows, so a note can be added later, too. #}
+          <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              {{ ui["common.internal_note"] }}
+              <button type="button" class="btn btn-sm btn-outline-secondary"
+                      x-show="!editingNote" @click="editNote()">{{ ui["common.edit"] }}</button>
+            </div>
             <div class="card-body">
-              <p class="card-text" style="white-space: pre-wrap" x-text="inv.comment"></p>
-              <small class="form-text">{{ ui["detail.note_hint"] }}</small>
+              <template x-if="!editingNote">
+                <div>
+                  <p class="card-text" style="white-space: pre-wrap"
+                     x-show="inv.comment" x-text="inv.comment"></p>
+                  <small class="form-text">{{ ui["detail.note_hint"] }}</small>
+                </div>
+              </template>
+              <template x-if="editingNote">
+                <div>
+                  <textarea class="form-control mb-2" rows="3" x-model="noteDraft"></textarea>
+                  <button type="button" class="btn btn-sm btn-primary me-2"
+                          @click="saveNote()" :disabled="busy">{{ ui["common.save"] }}</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                          @click="editingNote = false" :disabled="busy">{{ ui["common.cancel"] }}</button>
+                </div>
+              </template>
             </div>
           </div>
 

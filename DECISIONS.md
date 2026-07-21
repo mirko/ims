@@ -1057,3 +1057,16 @@ visible highlight.
   git directly, and returns None when nothing is known - the footer
   omits the parenthesis then. The generated file never lands in the
   source tree, so checkouts stay clean.
+
+## 2026-07-21 (internal note editable on every issued invoice)
+
+- The internal note (`invoices.comment`) becomes PATCH-editable on ANY
+  issued invoice - regardless of position or business year, and on
+  cancellations too - without reissuing. Rationale: immutability
+  protects the issued DOCUMENT and its accounting-relevant data; the
+  note is IMS-only and never part of the render context, so it belongs
+  with the other post-issue mutables (`date_cleared`, `remind_after`),
+  all of which share exactly that never-on-the-document property.
+  Previously the note froze at issue and could only be changed through
+  the last-invoice reissue path. The detail view's note card now always
+  shows (a note can be added later, not just changed).
