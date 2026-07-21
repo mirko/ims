@@ -85,3 +85,61 @@ class YearBase64Fibonacci:
     def seq_of(self, number: str) -> int:
         return self._fib_index(int(number.rsplit("-", 1)[1])) - self.start
 
+
+class YearPrimeSequence:
+    id = "546ce646"
+    version = "0.1"
+    name = "Year-Prime"
+    desc = (
+        "Two-digit business year, dash, the position-th prime number "
+        "(first invoice = 2). Non-linear numbering, no client field."
+    )
+    # informational only (see module note): the printed prime reaches six
+    # digits around position 9999 (the 9999th prime is 104723).
+    max = 9999
+    start = 1
+    examples = [
+        ("15-2", "BusinessYear(2015) - Prime(1) = 2"),
+        ("12-31", "BusinessYear(2012) - Prime(11) = 31"),
+    ]
+
+    @staticmethod
+    def _is_prime(k: int) -> bool:
+        if k < 2:
+            return False
+        if k < 4:
+            return True
+        if k % 2 == 0:
+            return False
+        i = 3
+        while i * i <= k:
+            if k % i == 0:
+                return False
+            i += 2
+        return True
+
+    @classmethod
+    def _nth_prime(cls, n: int) -> int:
+        """The n-th prime, one-based: ``_nth_prime(1) == 2``."""
+        count = 0
+        candidate = 1
+        while count < n:
+            candidate += 1
+            if cls._is_prime(candidate):
+                count += 1
+        return candidate
+
+    @classmethod
+    def _prime_index(cls, p: int) -> int:
+        """One-based position of prime ``p`` in the prime series (its
+        prime-counting value); ValueError if ``p`` is not prime."""
+        if not cls._is_prime(p):
+            raise ValueError(f"{p} is not prime")
+        return sum(1 for k in range(2, p + 1) if cls._is_prime(k))
+
+    def gen_nr(self, seq: int, context: dict) -> str:
+        year = context["invoice"]["businessyear_start"]
+        return f"{year:%y}-{self._nth_prime(seq + 1)}"
+
+    def seq_of(self, number: str) -> int:
+        return self._prime_index(int(number.rsplit("-", 1)[1])) - 1

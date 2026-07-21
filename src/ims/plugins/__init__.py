@@ -72,6 +72,7 @@ def load_builtin_plugins() -> None:
 
     register_number_generator(number_generators.YearPaddedSequence())
     register_number_generator(number_generators.YearBase64Fibonacci())
+    register_number_generator(number_generators.YearPrimeSequence())
     register_invoice_template(latex_gbrief2.LatexGBrief2())
     register_invoice_template(latex_scrlttr2.LatexScrlttr2())
     register_invoice_template(html_din5008.HtmlDin5008())

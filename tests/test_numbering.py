@@ -143,6 +143,7 @@ def test_number_generator_inversion_round_trips():
     from ims.plugins.number_generators import (
         YearBase64Fibonacci,
         YearPaddedSequence,
+        YearPrimeSequence,
     )
 
     ctx = {
@@ -151,9 +152,28 @@ def test_number_generator_inversion_round_trips():
             "client": {"name_full": "ACME"},
         }
     }
-    for gen in (YearPaddedSequence(), YearBase64Fibonacci()):
+    for gen in (YearPaddedSequence(), YearBase64Fibonacci(), YearPrimeSequence()):
         for seq in range(0, 25):
             assert gen.seq_of(gen.gen_nr(seq, ctx)) == seq
+
+
+def test_prime_generator_emits_primes():
+    """YearPrimeSequence prints the position-th prime, first invoice = 2,
+    with no client field; the inverse rejects a non-prime token."""
+    from ims.plugins.number_generators import YearPrimeSequence
+
+    ctx = {
+        "invoice": {
+            "businessyear_start": date(2025, 4, 1),
+            "client": {"name_full": "ACME"},
+        }
+    }
+    gen = YearPrimeSequence()
+    assert [gen.gen_nr(s, ctx) for s in range(6)] == [
+        "25-2", "25-3", "25-5", "25-7", "25-11", "25-13",
+    ]
+    with pytest.raises(ValueError):
+        gen.seq_of("25-4")
 
 
 def test_invoice_can_only_be_cancelled_once_even_in_a_race(

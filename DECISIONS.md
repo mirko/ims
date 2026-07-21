@@ -1025,6 +1025,10 @@ visible highlight.
   number-generator plugin"). It recovers the POSITION only; a one-way
   client-derived field in the number (the Fibonacci hash segment) is
   ignored.
+- **New `YearPrimeSequence` generator** (`546ce646`): two-digit year -
+  the position-th prime, first invoice = 2, no client field. A second
+  non-linear demonstration alongside the Fibonacci one, without the
+  hashed-name clutter.
 - **`start`/`max` are NOT a shared, enforced API.** REVERSAL of a brief
   same-day attempt to hoist them into a base class that hard-capped
   every generator. `start` is generator-internal (only the Fibonacci

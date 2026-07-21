@@ -70,9 +70,11 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   two HTML/CSS designs (a classic DIN 5008 letter and the modern
   "Nova", both rendered in-process by WeasyPrint - optional
   `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
-  plain-text example template. Document language is separate
-  from the UI language; previews and drafts render with a DRAFT
-  watermark.
+  plain-text example template; number generators ship a zero-padded
+  incremental scheme plus two non-linear demonstrations (Fibonacci and
+  prime), each invertible back to its sequence position. Document
+  language is separate from the UI language; previews and drafts render
+  with a DRAFT watermark.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
   dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
   - escalation by preset, no rigid enum) render on the same letterhead,

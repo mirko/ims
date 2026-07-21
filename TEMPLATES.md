@@ -253,13 +253,14 @@ number alone for position-injective schemes (see ARCHITECTURE.md
 
 `start` and `max` are NOT a shared, enforced contract. `start` is a
 generator's own affair - the Fibonacci generator reads it to begin its
-series at 5, skipping the degenerate leading 0,1,1,2,3; the padded
-generator ignores it. `max` is an informational hint of how large
+series at 5, skipping the degenerate leading 0,1,1,2,3; the padded and
+prime generators ignore it. `max` is an informational hint of how large
 the number string grows over a business year; nothing enforces it, so a
 generator never hard-stops on it.
 
-Shipped: `YearPaddedSequence` (zero-padded incremental) and
-`YearBase64Fibonacci` (non-linear, client-prefixed Fibonacci).
+Shipped: `YearPaddedSequence` (zero-padded incremental),
+`YearBase64Fibonacci` (non-linear, client-prefixed Fibonacci) and
+`YearPrimeSequence` (the position-th prime, first invoice = 2).
 
 ## Authoring checklist
 
