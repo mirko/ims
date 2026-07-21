@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 from pyramid.httpexceptions import HTTPFound
 from pyramid.renderers import render_to_response
 from pyramid.response import Response
@@ -8,6 +10,7 @@ from time import monotonic
 from sqlalchemy import select
 
 from .. import l10n
+from ..buildinfo import revision
 from ..models import User
 from ..schemas import UserSchema
 from ..security import check_password, dummy_verify
@@ -125,7 +128,10 @@ def logout(request):
 def dashboard(request):
     if not request.identity.set_up:
         return HTTPFound(request.route_url("settings"))
-    return _page_context(request)
+    return _page_context(request) | {
+        "app_version": version("ims"),
+        "app_revision": revision(),
+    }
 
 
 @view_config(route_name="invoices", renderer="invoices.jinja2", permission="view")

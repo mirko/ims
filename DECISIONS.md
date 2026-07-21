@@ -1016,3 +1016,19 @@ visible highlight.
   absolute/scheme-relative URL form stays for deployments with a fixed
   admin address. The OpenWrt package switches to "8080,8443", matching
   its LuCI-on-8080/8443 nginx vhost.
+
+## 2026-07-21 (dashboard footer shows the source revision)
+
+- The dashboard gains a footer line "IMS <version> (<revision>)". The
+  revision is baked into the wheel at `pip install .` time: setup.py
+  (which exists ONLY for this build_py hook - pyproject.toml stays the
+  packaging source of truth) writes a generated `ims/_buildinfo.py`
+  into the build tree, sourced from `$IMS_SOURCE_REVISION` (tarball
+  builds without .git, e.g. distro packaging) or `git rev-parse`.
+  Chosen over setuptools-scm (would couple the VERSION to git tags;
+  the version is set manually per release) and over reading git at
+  runtime only (installed trees are not checkouts). A development
+  checkout has no generated file; `ims.buildinfo.revision()` then asks
+  git directly, and returns None when nothing is known - the footer
+  omits the parenthesis then. The generated file never lands in the
+  source tree, so checkouts stay clean.
