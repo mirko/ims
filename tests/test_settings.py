@@ -118,6 +118,7 @@ def test_refdata(testapp):
         "locales",
         "vat_treatments",
         "number_generators",
+        "placeholders",
         "invoice_templates",
     ):
         assert refdata[key], key

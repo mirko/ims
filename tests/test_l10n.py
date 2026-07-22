@@ -64,3 +64,16 @@ def test_invoice_number_labels_present():
         assert l10n.document_string("doc_label.invoice_number", lang)
         assert l10n.document_string("doc_label.invoice_number_short", lang)
     assert l10n.document_string("doc_label.invoice_number_short", "de") == "R-Nr."
+
+
+def test_ui_catalogs_have_identical_keys():
+    """en and de UI catalogs carry the same key set - a key added to one
+    language only surfaces as its raw name in the other (t() falls back
+    to the key)."""
+    import json
+    from pathlib import Path
+
+    base = Path("src/ims/data/l10n/ui")
+    en = set(json.loads((base / "en.json").read_text()))
+    de = set(json.loads((base / "de.json").read_text()))
+    assert en == de, f"only en: {sorted(en - de)}; only de: {sorted(de - en)}"

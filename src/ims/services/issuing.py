@@ -23,12 +23,20 @@ from ..plugins.invoice_templates._context import _service_period
 
 PLACEHOLDER_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "signature")
 
+# bare placeholder names in display order - the SINGLE SOURCE the hint
+# UIs render (exposed via /api/refdata); a test pins this list against
+# the actual substitution dict, so a placeholder cannot exist without
+# being advertised (or vice versa)
+PROSE_PLACEHOLDERS = (
+    "client_name", "client_name-first", "client_name-full",
+    "user_name", "user_name-first", "user_name-full",
+    "date_due", "amount_desc", "service_period",
+)
 
-def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
-    """Substitute ::client_name::-style placeholders in the text fields.
-    Operates on the stored values on purpose (as gen1 did): the rendered
-    document must never change retroactively because a name changed."""
-    replacements = {
+
+def placeholder_values(invoice: Invoice, user: User, client: Client) -> dict:
+    """::name:: -> substitution value for invoice prose."""
+    return {
         "::client_name::": client.name or "",
         "::client_name-first::": client.name_first or "",
         "::client_name-full::": client.name_full or "",
@@ -54,6 +62,13 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
             user.locale_invoices or "en",
         ),
     }
+
+
+def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
+    """Substitute ::client_name::-style placeholders in the text fields.
+    Operates on the stored values on purpose (as gen1 did): the rendered
+    document must never change retroactively because a name changed."""
+    replacements = placeholder_values(invoice, user, client)
     for field in PLACEHOLDER_FIELDS:
         value = getattr(invoice, field)
         if not value:

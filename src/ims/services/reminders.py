@@ -30,18 +30,23 @@ def _substitute(value: str, replacements: dict) -> str:
     return value
 
 
-def build_notice_context(
-    user: User, client: Client, invoice: Invoice, *,
-    name: str, prose: dict,
-    prior_count: int | None = None, print_date: date | None = None,
-) -> dict:
-    """Plain-data context for the reminder letter, mirroring the invoice
-    render contract's shape under `notice.` - parties, labels, the frame
-    line referencing the chased invoice, and the substituted prose."""
-    from .issuing import _party_context  # shared party snapshot
-    from ..plugins.invoice_templates._context import _service_period
+# bare names in display order - single source for the reminder hint UIs
+# (via /api/refdata), pinned against placeholder_values by a test
+REMINDER_PLACEHOLDERS = (
+    "invoice_number", "invoice_date", "amount_due", "amount_net",
+    "amount_gross", "date_due", "service_period",
+    "reminder_count", "reminder_ordinal",
+    "client_name", "client_name-first", "client_name-full",
+    "user_name", "user_name-first", "user_name-full",
+)
 
-    loc = Locale.parse(user.locale_invoices or "en")
+
+def placeholder_values(
+    user: User, client: Client, invoice: Invoice,
+    prior_count: int | None, loc,
+) -> dict:
+    """::name:: -> substitution value for reminder prose."""
+    from ..plugins.invoice_templates._context import _service_period
 
     def money(value):
         return (
@@ -49,7 +54,7 @@ def build_notice_context(
             + " " + (user.currency or "")
         ).strip()
 
-    replacements = {
+    return {
         "::invoice_number::": invoice.number or "",
         "::invoice_date::": format_date(
             invoice.date_issued.date() if invoice.date_issued else date.today(),
@@ -85,6 +90,20 @@ def build_notice_context(
             invoice.date_service_start, invoice.date_service_end, loc
         ) if invoice.date_service_start and invoice.date_service_end else "",
     }
+
+
+def build_notice_context(
+    user: User, client: Client, invoice: Invoice, *,
+    name: str, prose: dict,
+    prior_count: int | None = None, print_date: date | None = None,
+) -> dict:
+    """Plain-data context for the reminder letter, mirroring the invoice
+    render contract's shape under `notice.` - parties, labels, the frame
+    line referencing the chased invoice, and the substituted prose."""
+    from .issuing import _party_context  # shared party snapshot
+
+    loc = Locale.parse(user.locale_invoices or "en")
+    replacements = placeholder_values(user, client, invoice, prior_count, loc)
 
     def default(field):
         if field == "body":

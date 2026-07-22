@@ -403,3 +403,26 @@ def test_notice_deletion_order_and_remind_after_rewind(testapp, client_payload, 
                    headers=api_headers(token), status=204)
     testapp.delete(f"/api/payment-notices/{b['id']}",
                    headers=api_headers(token), status=204)
+
+
+def test_reminder_placeholders_advertised_completely():
+    """REMINDER_PLACEHOLDERS (hint list via refdata) must equal the keys
+    placeholder_values() substitutes - same pin as the invoice side."""
+    from datetime import date as d
+    from decimal import Decimal
+
+    from babel import Locale
+
+    from ims.models import Client, Invoice, User
+    from ims.services.reminders import REMINDER_PLACEHOLDERS, placeholder_values
+
+    user = User(username="u", password_hash="x", name="U", entity=0,
+                currency="EUR", locale_invoices="de_DE")
+    client = Client(name="C", entity=0)
+    invoice = Invoice(number="26-00001", amount=Decimal("100.00"),
+                      vat_perc=Decimal("19.00"),
+                      date_service_start=d(2026, 6, 1),
+                      date_service_end=d(2026, 6, 30))
+    values = placeholder_values(user, client, invoice, None,
+                                Locale.parse("de_DE"))
+    assert set(values) == {f"::{n}::" for n in REMINDER_PLACEHOLDERS}

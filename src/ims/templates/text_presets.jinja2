@@ -58,8 +58,8 @@
         <div class="col-12">
           {# the available set follows the preset kind: reminder presets
              fill LETTERS and know the chased invoice #}
-          <small class="form-text" x-show="!editing.reminder">{{ ui["tpreset.placeholders_invoice"] }}</small>
-          <small class="form-text" x-show="editing.reminder">{{ ui["tpreset.placeholders_reminder"] }}</small>
+          <small class="form-text" x-show="!editing.reminder" x-text="phHint('invoice')"></small>
+          <small class="form-text" x-show="editing.reminder" x-text="phHint('reminder')"></small>
         </div>
 
         {# reminder letters print a subject (their escalation label); no

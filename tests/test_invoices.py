@@ -742,6 +742,25 @@ def test_internal_comment(testapp, client_payload):
     assert cancellation["comment"] is None
 
 
+def test_prose_placeholders_advertised_completely():
+    """PROSE_PLACEHOLDERS (what the hints advertise, via refdata) must
+    equal the keys placeholder_values() actually substitutes - a
+    placeholder cannot exist unadvertised, nor be advertised without
+    existing (::service_period:: shipped hint-less once)."""
+    from datetime import date as d
+
+    from ims.models import Client, Invoice, User
+    from ims.services.issuing import PROSE_PLACEHOLDERS, placeholder_values
+
+    user = User(username="u", password_hash="x", name="U", entity=0,
+                locale_invoices="de_DE")
+    client = Client(name="C", entity=0)
+    invoice = Invoice(date_service_start=d(2026, 6, 1),
+                      date_service_end=d(2026, 6, 30))
+    values = placeholder_values(invoice, user, client)
+    assert set(values) == {f"::{n}::" for n in PROSE_PLACEHOLDERS}
+
+
 def test_service_period_placeholder(testapp, client_payload):
     """::service_period:: substitutes the same convenience string the
     templates print for the service-period line (invoice locale, frozen

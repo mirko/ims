@@ -50,6 +50,23 @@ function renderOverlay(show) {
 /* UI string lookup (bootstrap.i18n, server-resolved for the user's
  * interface language). Returns the key itself when missing - a visible
  * marker instead of a blank. {name}-style vars interpolate. */
+/* Placeholder hint line for prose forms: the list comes from
+ * refdata.placeholders (derived server-side from the substitution
+ * code - the single source), annotations from optional
+ * placeholder.<name> catalog keys, plus the shared formatting
+ * sentence (and the preset pages' fallback note). */
+function placeholdersHint(names, presetFallback = false) {
+  const i18n = (window.IMS && IMS.i18n) || {};
+  const list = (names || []).map((n) => {
+    const note = i18n["placeholder." + n];
+    return "::" + n + "::" + (note ? " (" + note + ")" : "");
+  }).join(", ");
+  const parts = [t("placeholders.frame", { list: list })];
+  if (presetFallback) parts.push(t("placeholders.presets_fallback"));
+  parts.push(t("placeholders.formatting"));
+  return parts.join(" ");
+}
+
 function t(key, vars) {
   let str = (window.IMS && IMS.i18n && IMS.i18n[key]) || key;
   if (vars) {
@@ -338,6 +355,7 @@ document.addEventListener("alpine:init", () => {
     statsYear: null,        // business-year label of the revenue chart
     reminderPresets: [],
     proseDefaults: {},
+    placeholders: {},
     pickedPreset: {},       // invoice id -> chosen reminder preset id
     error: null,
     busy: false,
@@ -615,6 +633,7 @@ document.addEventListener("alpine:init", () => {
     clearDate: new Date().toISOString().slice(0, 10),
     reminderPresets: [],
     proseDefaults: {},
+    placeholders: {},
     composing: false,  // inline reminder composer open?
     editingNote: false,
     noteDraft: "",
@@ -635,6 +654,7 @@ document.addEventListener("alpine:init", () => {
           api("/api/refdata"),
         ]);
         this.proseDefaults = refdata.prose_defaults || {};
+        this.placeholders = refdata.placeholders || {};
         const language = (this.user.locale_invoices || "en").replace("-", "_").split("_")[0];
         this.reminderPresets = presets.filter(
           (p) => p.reminder
@@ -804,6 +824,10 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
+    phHint() {
+      return placeholdersHint(this.placeholders.reminder);
+    },
+
     async snoozeReminder(days) {
       // days === null -> mute; 0 -> offer again now (un-mute)
       const value = days === null ? null : isoAddDays(todayIso(), days);
@@ -970,6 +994,7 @@ document.addEventListener("alpine:init", () => {
     // prices, line totals derive as qty x each
     quantitiesEnabled: false,
     itemPresets: [], // matching the invoice locale's language
+    placeholders: {}, // refdata.placeholders (hint lists per pipeline)
     // column captions {quantity, desc, amount}; all empty = no header row.
     // Identical captions form one item "type" - presets are offered only
     // when their captions match these (or either side is untyped)
@@ -1002,6 +1027,7 @@ document.addEventListener("alpine:init", () => {
         ]);
         this.templates = refdata.invoice_templates;
         this.treatments = refdata.vat_treatments;
+        this.placeholders = refdata.placeholders || {};
         this.proseDefaults = refdata.prose_defaults || {};
         this.units = refdata.units || [];
         // language-specific presets: offer only those matching the
@@ -1635,6 +1661,10 @@ document.addEventListener("alpine:init", () => {
       };
     },
 
+    phHint() {
+      return placeholdersHint(this.placeholders.invoice);
+    },
+
     toggleProse(field) {
       this.proseEnabled[field] = !this.proseEnabled[field];
       if (!this.proseEnabled[field]) {
@@ -2130,6 +2160,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("textPresetsPage", () => ({
     presets: [],
     proseByLanguage: {},
+    placeholders: {},
     enabled: {},
     editing: null, // working copy; null = list view
     loaded: false,
@@ -2148,10 +2179,15 @@ document.addEventListener("alpine:init", () => {
         ]);
         this.presets = presets;
         this.proseByLanguage = refdata.prose_defaults_by_language || {};
+        this.placeholders = refdata.placeholders || {};
         this.loaded = true;
       } catch (err) {
         this.error = parseError(err).message;
       }
+    },
+
+    phHint(kind) {
+      return placeholdersHint(this.placeholders[kind], true);
     },
 
     /* the l10n baseline for the language being edited - shown as

@@ -316,6 +316,30 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     assert pt.get_attribute("value") != "Custom terms."
 
 
+def test_placeholder_hint_lists_every_placeholder(server, browser, testapp):
+    """The form hint is BUILT from refdata's placeholder list (which a
+    server test pins against the substitution code), so every
+    placeholder appears - ::service_period:: shipped without a hint
+    mention once. Also carries the shared formatting sentence."""
+    from ims.services.issuing import PROSE_PLACEHOLDERS
+
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.execute_script(
+            "const el = document.querySelector('small[x-text=\"phHint()\"]');"
+            "return el && el.textContent.trim()"
+        )
+    )
+    hint = browser.execute_script(
+        "return document.querySelector('small[x-text=\"phHint()\"]').textContent"
+    )
+    for name in PROSE_PLACEHOLDERS:
+        assert f"::{name}::" in hint, f"hint misses ::{name}::"
+    assert "**" in hint  # the formatting sentence rides along
+    assert severe_console(browser) == []
+
+
 def test_zero_quantity_stays_zero(server, browser, testapp):
     """A typed quantity must stand as typed: qtyOf() shipped as
     `parseAmount(qty) || 1`, silently rewriting an explicit 0 into

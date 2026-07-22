@@ -1161,3 +1161,18 @@ visible highlight.
   LITERAL per CommonMark - no nested formatting, no backslash
   escapes - but still runs through the engine escape. Both prose
   pipelines at once (shared converter), all four hint pairs updated.
+
+## 2026-07-22 (placeholder hints: derived, not hand-written)
+
+- The placeholder hint texts were EIGHT hand-maintained strings (4
+  keys x 2 languages) with already-drifting wording - the mechanism
+  behind "::service_period:: is not mentioned" style gaps. Replaced by
+  derivation: the services export PROSE_PLACEHOLDERS /
+  REMINDER_PLACEHOLDERS (display order; tests pin them against the
+  keys the substitution dicts actually carry), /api/refdata exposes
+  them, and one JS builder renders every hint - frame sentence + the
+  list (with optional placeholder.<name> annotations from the catalog)
+  + the shared formatting sentence (+ the preset pages' fallback
+  note). A new placeholder now surfaces in every hint automatically;
+  forgetting the constant fails a test. The four view-specific catalog
+  keys are gone; en/de key parity is now test-enforced, too.

@@ -275,7 +275,7 @@
                 <div class="mb-2">
                   <label class="form-label">{{ ui["prose.body_short"] }}</label>
                   <textarea class="form-control form-control-sm" rows="4" x-model="notice.body"></textarea>
-                  <small class="form-text">{{ ui["reminder.placeholders_hint"] }}</small>
+                  <small class="form-text" x-text="phHint()"></small>
                 </div>
                 <div class="alert alert-warning py-1 px-2" x-show="notice.editingId">
                   <small>{{ ui["reminder.reauthor_1"] }} "<span x-text="notice.name"></span>": {{ ui["reminder.reauthor_2"] }}</small>
