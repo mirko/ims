@@ -351,7 +351,7 @@ def test_zero_quantity_is_refused_not_coerced(server, browser, testapp):
     # swallow the click before the handler runs - the guard under test
     # sits in save()/_submit(), before any confirm() or request
     browser.execute_script("Alpine.$data(arguments[0]).save()", qty)
-    expected = U("invoice.quantity_positive").split("{")[0]
+    expected = U("invoice.quantity_nonzero").split("{")[0]
     WebDriverWait(browser, 5).until(
         lambda d: expected in d.execute_script(
             "return (Alpine.$data(arguments[0]).errors.items || []).join(' ')", qty
@@ -363,6 +363,14 @@ def test_zero_quantity_is_refused_not_coerced(server, browser, testapp):
         if el.is_displayed() and expected in el.text
     ]
     assert shown, "row-level error not visible under the item table"
+
+    # a NEGATIVE quantity is a legitimate discount line - no error
+    browser.execute_script(
+        "arguments[0].value = '-2';"
+        "arguments[0].dispatchEvent(new Event('input', {bubbles: true}))", qty)
+    assert browser.execute_script(
+        "return Alpine.$data(arguments[0])._itemsValid()", qty
+    ) is True
 
     # a BLANKED field keeps the mid-edit "counts as 1" convenience
     # (clear() alone fires no input event, which x-model listens on)

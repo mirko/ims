@@ -1070,3 +1070,16 @@ visible highlight.
   Previously the note froze at issue and could only be changed through
   the last-invoice reissue path. The detail view's note card now always
   shows (a note can be added later, not just changed).
+
+## 2026-07-22 (item quantities: negative allowed, zero refused)
+
+- Quantities may be negative: a deduction line at the regular rate
+  (-2 hours x 10.00 prints -20.00 and reduces the totals, VAT
+  breakdown included) is an established invoicing idiom for discounts
+  and corrections. The schema rule changes from "strictly positive" to
+  "not zero" - a zero-quantity line zeroes any price and can only be a
+  typo, so it stays refused, now on both sides (the form mirrors the
+  rule with a row-scoped error instead of the historical silent 0->1
+  coercion). Cancellation math is sign-neutral (it negates unit
+  prices, keeping quantities), as is the e-invoice line mapping
+  (EN 16931 permits negative line amounts).

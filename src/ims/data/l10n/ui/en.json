@@ -149,7 +149,7 @@
   "invoice.preset_none": "none (built-in defaults)",
   "invoice.quantities": "Quantities",
   "invoice.quantities_hint": "amounts become unit prices; each line sums up as quantity times amount",
-  "invoice.quantity_positive": "Quantity must be greater than 0 (row {rows})",
+  "invoice.quantity_nonzero": "Quantity must not be 0 (row {rows})",
   "invoice.reissue": "Re-issue invoice",
   "invoice.save_as_draft": "Save as draft",
   "invoice.save_draft": "Save draft",

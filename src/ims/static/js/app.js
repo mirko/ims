@@ -1470,16 +1470,18 @@ document.addEventListener("alpine:init", () => {
       return this.itemNet(item) * this.qtyOf(item);
     },
     _itemsValid() {
-      // mirror the server rule (quantity strictly positive) client-side
-      // instead of coercing; runs before ANY network call so nothing
-      // other than what was typed can reach a document
+      // mirror the server rule client-side instead of coercing; runs
+      // before ANY network call so nothing other than what was typed
+      // can reach a document. Negative quantities are legitimate
+      // discount/deduction lines (-2 hours at the regular rate);
+      // exactly 0 can only be a typo and is refused.
       if (!this.quantitiesEnabled) return true;
       const bad = this.inv.items
-        .map((item, i) => (this.qtyOf(item) <= 0 ? i + 1 : null))
+        .map((item, i) => (this.qtyOf(item) === 0 ? i + 1 : null))
         .filter((x) => x !== null);
       if (!bad.length) return true;
       this.errors = {
-        items: [t("invoice.quantity_positive").replace("{rows}", bad.join(", "))],
+        items: [t("invoice.quantity_nonzero").replace("{rows}", bad.join(", "))],
       };
       return false;
     },

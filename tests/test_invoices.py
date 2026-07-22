@@ -145,15 +145,15 @@ def test_item_quantities(testapp, client_payload):
     ).json
     assert "items" in res["errors"]
 
-    # zero and negative quantities -> rejected
-    for bad in ("0", "-1"):
-        testapp.post_json(
-            "/api/invoices",
-            invoice_payload(client_id, amount="0", vat_perc=None, items=[
-                {"desc": "A", "amount": "10.00", "vat_perc": "19.00", "quantity": bad},
-            ]),
-            headers=api_headers(token), status=422,
-        )
+    # zero quantity -> rejected (negative is a legitimate deduction
+    # line since 2026-07-22, see test_negative_quantity_is_a_discount_line)
+    testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, amount="0", vat_perc=None, items=[
+            {"desc": "A", "amount": "10.00", "vat_perc": "19.00", "quantity": "0"},
+        ]),
+        headers=api_headers(token), status=422,
+    )
 
     # 23 x 2.00 = 46.00; 2.5 x 0.99 = 2.475 -> 2.48 per-line rounding
     created = testapp.post_json(
@@ -750,6 +750,39 @@ def test_internal_comment(testapp, client_payload):
         status=200,
     ).json
     assert cancellation["comment"] is None
+
+
+def test_negative_quantity_is_a_discount_line(testapp, client_payload):
+    """Negative quantities are legitimate deduction lines (-2 hours at the
+    regular rate): the line total goes negative and reduces the invoice
+    total. Exactly 0 stays refused - a zero line can only be a typo."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    payload = invoice_payload(
+        client_id,
+        amount="0",
+        vat_perc=None,
+        items=[
+            {"desc": "Consulting", "amount": "10.00", "vat_perc": "19.00",
+             "quantity": "3"},
+            {"desc": "Discount", "amount": "10.00", "vat_perc": "19.00",
+             "quantity": "-2"},
+        ],
+    )
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
+    ).json
+    assert created["amount"] == "10.00"  # 3x10 - 2x10
+    discount = next(i for i in created["items"] if i["desc"] == "Discount")
+    assert discount["quantity"] == "-2.000"
+
+    # zero remains refused, with the row-scoped error
+    payload["items"][1]["quantity"] = "0"
+    res = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=422
+    ).json
+    assert "quantity" in str(res["errors"]["items"])
 
 
 def test_internal_comment_editable_after_issue(testapp, client_payload):
