@@ -241,6 +241,31 @@ def test_declared_treatments_render_their_notices(template, monkeypatch):
             f"{template.id} renders a structured tax-id entry as a dict")
 
 
+@pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
+def test_prose_inline_formatting_renders(template, monkeypatch):
+    """**bold**, *italic*, ++underline++ in prose arrive as ENGINE markup
+    (LaTeX \\textbf/\\emph/\\underline, HTML strong/em/u, plain text
+    bare words) - raw markers must never print on a document."""
+    if not template.features.get("body"):
+        pytest.skip("template prints no body prose")
+    ctx = _context()
+    ctx["invoice"]["body"] = "**FETTM** *KURSIVM* ++UNTERM++"
+    source = _render_source(template, ctx, monkeypatch)
+    module = importlib.import_module(type(template).__module__)
+    if hasattr(module, "latex_to_pdf"):
+        assert "\\textbf{FETTM}" in source
+        assert "\\emph{KURSIVM}" in source
+        assert "\\underline{UNTERM}" in source
+    elif hasattr(module, "html_to_pdf"):
+        assert "<strong>FETTM</strong>" in source
+        assert "<em>KURSIVM</em>" in source
+        assert "<u>UNTERM</u>" in source
+    else:
+        assert "FETTM" in source and "KURSIVM" in source and "UNTERM" in source
+    assert "**" not in source and "++" not in source, (
+        f"{template.id} leaks raw formatting markers")
+
+
 def test_service_period_is_one_string():
     """date_service is ONE pre-joined string (since 2026-07-22): single
     day -> the date; whole calendar month(s) -> named months; whole

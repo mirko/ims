@@ -20,6 +20,7 @@ from jinja2 import TemplateError as JinjaTemplateError
 from .. import PluginError
 from ..renderers import html_to_pdf
 from ._context import formatted_context
+from ._prose import TAGS_HTML, prose_markup
 
 
 def escape_html(value: str) -> str:
@@ -62,7 +63,10 @@ class HtmlTemplateBase:
         return compile_fn(source, pdf_variant=pdf_variant)
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
-        prepared = formatted_context(ctx, escape=escape_html)
+        prepared = formatted_context(
+            ctx, escape=escape_html,
+            prose=lambda s: prose_markup(s, escape_html, TAGS_HTML),
+        )
         inv = prepared["invoice"]
         # same gating as the LaTeX templates: previews (drafts) skip the
         # PDF/A-3 conformance work, issued e-invoices always carry it

@@ -5,6 +5,7 @@ from jinja2 import TemplateError as JinjaTemplateError
 
 from ... import PluginError
 from .._context import formatted_context
+from .._prose import TAGS_PLAIN, prose_markup
 
 HERE = Path(__file__).parent
 
@@ -43,7 +44,10 @@ class SimpleText:
     }
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
-        prepared = formatted_context(ctx)  # no escaping needed in plain text
+        # no escaping needed in plain text; formatting markers drop
+        prepared = formatted_context(
+            ctx, prose=lambda s: prose_markup(s, lambda x: x, TAGS_PLAIN)
+        )
         try:
             source = _env.get_template("template.txt").render(**prepared)
         except JinjaTemplateError as exc:

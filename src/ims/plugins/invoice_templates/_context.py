@@ -82,10 +82,13 @@ def _service_period(start, end, loc) -> str:
     )
 
 
-def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
+def formatted_context(ctx: dict, escape=lambda s: s, prose=None) -> dict:
     """Deep-copy the raw render context and turn every value into a display
     string: dates and money formatted for the user's invoice locale, all
-    free-text fields passed through `escape`."""
+    free-text fields passed through `escape`. `prose` (default: plain
+    `escape`) converts the six prose fields - it is where inline
+    formatting (**bold**, *italic*, ++underline++) becomes engine
+    markup, see _prose.prose_markup."""
     inv = deepcopy(ctx["invoice"])
     loc = Locale.parse(inv["user"]["locale_invoices"])
 
@@ -217,7 +220,7 @@ def formatted_context(ctx: dict, escape=lambda s: s) -> dict:
         entry["value"] = escape(str(entry["value"]))
 
     for field in TEXT_FIELDS:
-        inv[field] = escape(inv[field] or "")
+        inv[field] = (prose or escape)(inv[field] or "")
     for party in ("user", "client"):
         for field in PARTY_FIELDS:
             if inv[party].get(field):

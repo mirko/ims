@@ -148,7 +148,11 @@ receive under `invoice.`:
 - **Prose**: `salutation`, `body`, `footer`, `valediction`,
   `payment_terms`, `signature` - resolved, substituted, escaped; empty
   string when deselected. Print what is there; no fallbacks in the
-  template.
+  template. Inline formatting (`**bold**`, `*italic*`,
+  `++underline++` - a CommonMark inline subset, see `_prose.py`)
+  arrives ALREADY CONVERTED to the engine's markup
+  (`\textbf`/`<strong>`/...; plain-text templates receive the bare
+  words) - templates print prose verbatim and never parse markers.
 - **Labels**: `labels` dict (`invoice`, `cancellation`, `date`, `total`,
   `service_period`, `bank`, `iban`, `bic`, `invoice_number`,
   `invoice_number_short`) from the `doc_label.*` catalog entries. On

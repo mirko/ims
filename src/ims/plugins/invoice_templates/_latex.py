@@ -14,6 +14,7 @@ from jinja2 import TemplateError as JinjaTemplateError
 from .. import PluginError
 from ..renderers import escape_latex, latex_language, latex_to_pdf
 from ._context import formatted_context
+from ._prose import TAGS_LATEX, prose_markup
 
 
 def latex_environment(resource_dir: Path) -> Environment:
@@ -42,7 +43,10 @@ class LatexTemplateBase:
     resource_dir: Path
 
     def render(self, ctx: dict) -> tuple[str, bytes]:
-        prepared = formatted_context(ctx, escape=escape_latex)
+        prepared = formatted_context(
+            ctx, escape=escape_latex,
+            prose=lambda s: prose_markup(s, escape_latex, TAGS_LATEX),
+        )
         prepared["invoice"]["latex_language"] = latex_language(
             ctx["invoice"]["user"]["locale_invoices"]
         )

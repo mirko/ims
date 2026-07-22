@@ -1111,3 +1111,29 @@ visible highlight.
 - The same string is available in prose as ::service_period:: (all
   placeholder fields, invoice locale, frozen at issue like every
   placeholder); the form and text-preset hints list it.
+
+## 2026-07-22 (prose inline formatting: **bold**, *italic*, ++underline++)
+
+- Prose fields accept a CommonMark INLINE SUBSET, parsed with
+  markdown-it-py (the reference CommonMark implementation; new runtime
+  dependency) on the "zero" preset - only emphasis, backslash-escapes
+  and newlines are live; links, images, code, headings and raw HTML
+  never parse. Deliberately existing syntax and existing parser, no
+  homegrown mini-language. ++underline++ is the markdown-it
+  ecosystem's ins-plugin syntax (underline does not exist in core
+  Markdown); mdit-py-plugins does not port that plugin, so
+  `_prose.py` carries a faithful ~80-line port of the official rule,
+  structurally identical to markdown-it-py's built-in strikethrough.
+- Conversion happens at the render seam (`formatted_context`'s new
+  `prose` hook), per engine: LaTeX \textbf/\emph/\underline, HTML
+  strong/em/u, plain text drops the markers. Text segments still run
+  through the engine's escape - the injection contract is untouched.
+  Marker-free prose renders BYTE-IDENTICAL to before (pinned by
+  tests): existing documents re-render unchanged. Templates print
+  prose verbatim, as always; none changed.
+- Accepted edge (documented, not worked around): placeholder values
+  substituted at issue (::client_name:: ...) are parsed like any
+  prose - a client literally named "*stars*" would italicize;
+  CommonMark backslash-escapes are the manual out. Reminder letters
+  (payment notices) keep plain prose for now. LaTeX \underline does
+  not wrap across lines - acceptable for short emphasis.
