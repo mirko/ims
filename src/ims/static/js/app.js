@@ -1459,31 +1459,16 @@ document.addEventListener("alpine:init", () => {
     },
     qtyOf(item) {
       // an EMPTIED field counts as 1 so totals never collapse mid-edit.
-      // An explicit 0 stays 0: live totals must not lie, and submission
-      // refuses it (_itemsValid) - the old `|| 1` fallback silently
-      // rewrote a typed 0 into quantity 1 on the issued document.
+      // Any TYPED value stands as typed - the old `|| 1` fallback
+      // silently rewrote an explicit 0 into quantity 1 on the issued
+      // document. 0 is a free line (shows the price, totals 0.00),
+      // negative a deduction line.
       if (!this.quantitiesEnabled) return 1;
       if (String(item.quantity ?? "").trim() === "") return 1;
       return this.parseAmount(item.quantity);
     },
     lineNet(item) {
       return this.itemNet(item) * this.qtyOf(item);
-    },
-    _itemsValid() {
-      // mirror the server rule client-side instead of coercing; runs
-      // before ANY network call so nothing other than what was typed
-      // can reach a document. Negative quantities are legitimate
-      // discount/deduction lines (-2 hours at the regular rate);
-      // exactly 0 can only be a typo and is refused.
-      if (!this.quantitiesEnabled) return true;
-      const bad = this.inv.items
-        .map((item, i) => (this.qtyOf(item) === 0 ? i + 1 : null))
-        .filter((x) => x !== null);
-      if (!bad.length) return true;
-      this.errors = {
-        items: [t("invoice.quantity_nonzero").replace("{rows}", bad.join(", "))],
-      };
-      return false;
     },
     _headersValue(h) {
       // canonical captions value; {} = untyped
@@ -1694,7 +1679,6 @@ document.addEventListener("alpine:init", () => {
     },
 
     async saveDraft() {
-      if (!this._itemsValid()) return;
       // the template draft IS the periodic's content: edits apply to
       // every invoice it issues from now on (already-issued ones are
       // frozen) - say so before persisting
@@ -1721,7 +1705,6 @@ document.addEventListener("alpine:init", () => {
     },
 
     async _submit(path, after) {
-      if (!this._itemsValid()) return;
       this.busy = true;
       this.error = null;
       this.errors = {};
@@ -1793,13 +1776,11 @@ document.addEventListener("alpine:init", () => {
         ).show();
         return;
       }
-      if (!this._itemsValid()) return;
       if (!confirm(t("confirm.issue_invoice"))) return;
       return this.issueConfirmed();
     },
 
     async _do_reissue() {
-      if (!this._itemsValid()) return;
       this.busy = true;
       this.error = null;
       this.errors = {};

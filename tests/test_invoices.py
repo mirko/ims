@@ -145,16 +145,6 @@ def test_item_quantities(testapp, client_payload):
     ).json
     assert "items" in res["errors"]
 
-    # zero quantity -> rejected (negative is a legitimate deduction
-    # line since 2026-07-22, see test_negative_quantity_is_a_discount_line)
-    testapp.post_json(
-        "/api/invoices",
-        invoice_payload(client_id, amount="0", vat_perc=None, items=[
-            {"desc": "A", "amount": "10.00", "vat_perc": "19.00", "quantity": "0"},
-        ]),
-        headers=api_headers(token), status=422,
-    )
-
     # 23 x 2.00 = 46.00; 2.5 x 0.99 = 2.475 -> 2.48 per-line rounding
     created = testapp.post_json(
         "/api/invoices",
@@ -755,7 +745,7 @@ def test_internal_comment(testapp, client_payload):
 def test_negative_quantity_is_a_discount_line(testapp, client_payload):
     """Negative quantities are legitimate deduction lines (-2 hours at the
     regular rate): the line total goes negative and reduces the invoice
-    total. Exactly 0 stays refused - a zero line can only be a typo."""
+    total. Zero is a free line: it shows the price and totals 0.00."""
     token = login(testapp)
     client_id = _create_client(testapp, token, client_payload)
 
@@ -777,12 +767,18 @@ def test_negative_quantity_is_a_discount_line(testapp, client_payload):
     discount = next(i for i in created["items"] if i["desc"] == "Discount")
     assert discount["quantity"] == "-2.000"
 
-    # zero remains refused, with the row-scoped error
-    payload["items"][1]["quantity"] = "0"
-    res = testapp.post_json(
-        "/api/invoices", payload, headers=api_headers(token), status=422
+    # zero is a FREE line: the price stays visible, the line totals 0.00
+    payload["items"].append(
+        {"desc": "Freebie", "amount": "5.00", "vat_perc": "19.00",
+         "quantity": "0"}
+    )
+    created = testapp.post_json(
+        "/api/invoices", payload, headers=api_headers(token), status=201
     ).json
-    assert "quantity" in str(res["errors"]["items"])
+    assert created["amount"] == "10.00"  # unchanged by the free line
+    freebie = next(i for i in created["items"] if i["desc"] == "Freebie")
+    assert freebie["quantity"] == "0.000"
+    assert freebie["line_total"] == "0.00"
 
 
 def test_internal_comment_editable_after_issue(testapp, client_payload):

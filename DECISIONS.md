@@ -1083,3 +1083,15 @@ visible highlight.
   coercion). Cancellation math is sign-neutral (it negates unit
   prices, keeping quantities), as is the e-invoice line mapping
   (EN 16931 permits negative line amounts).
+
+## 2026-07-22 (zero quantity allowed: free lines)
+
+- REVERSAL of the same-day "zero refused" rule: a quantity of 0 is a
+  legitimate FREE line - it presents an item that normally costs N
+  (the unit price stays visible on the document) at a line total of
+  0.00. Quantities are therefore unrestricted (0, negative, fractional;
+  None still means "no quantity"), and the whole client-side quantity
+  guard is gone again. What SURVIVES from the zero-refusal commit is
+  its actual point: a typed value stands as typed - the historical
+  `|| 1` fallback that silently rewrote 0 into 1 on the issued
+  document remains dead; only a BLANKED field counts as 1 mid-edit.

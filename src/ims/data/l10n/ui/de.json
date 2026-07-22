@@ -149,7 +149,6 @@
   "invoice.preset_none": "keine (eingebaute Standardtexte)",
   "invoice.quantities": "Mengen",
   "invoice.quantities_hint": "Beträge werden Einzelpreise; jede Zeile summiert sich als Menge mal Betrag",
-  "invoice.quantity_nonzero": "Anzahl darf nicht 0 sein (Zeile {rows})",
   "invoice.reissue": "Rechnung neu stellen",
   "invoice.save_as_draft": "Als Entwurf speichern",
   "invoice.save_draft": "Entwurf speichern",

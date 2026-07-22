@@ -316,11 +316,12 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     assert pt.get_attribute("value") != "Custom terms."
 
 
-def test_zero_quantity_is_refused_not_coerced(server, browser, testapp):
-    """A typed quantity of 0 must never be silently rewritten: it shipped
-    as `parseAmount(qty) || 1`, which swallowed an explicit 0 and issued
-    the invoice with quantity 1. Now the live total shows the honest 0
-    and submission refuses with a row-level error before any request."""
+def test_zero_quantity_stays_zero(server, browser, testapp):
+    """A typed quantity must stand as typed: qtyOf() shipped as
+    `parseAmount(qty) || 1`, silently rewriting an explicit 0 into
+    quantity 1 on the issued document. 0 is a valid FREE line now
+    (price visible, line total 0.00), negative a deduction line - and
+    only a BLANKED field keeps the mid-edit "counts as 1" convenience."""
     browser_login(browser, server)
     browser.get(server + "/invoices/new")
     WebDriverWait(browser, 10).until(
@@ -344,33 +345,19 @@ def test_zero_quantity_is_refused_not_coerced(server, browser, testapp):
             "return Alpine.$data(arguments[0]).inv.items[0].quantity", qty
         ) == "0"
     )
+    state = browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);"
+        "return [c.qtyOf(c.inv.items[0]), c.lineNet(c.inv.items[0])]", qty)
+    assert state == [0, 0], f"typed 0 must stay 0 (got qty={state[0]}, line={state[1]})"
 
-    url_before = browser.current_url
-    # call issue() on the component directly: the surrounding form's
-    # native `required` validation (client not chosen) would otherwise
-    # swallow the click before the handler runs - the guard under test
-    # sits in save()/_submit(), before any confirm() or request
-    browser.execute_script("Alpine.$data(arguments[0]).save()", qty)
-    expected = U("invoice.quantity_nonzero").split("{")[0]
-    WebDriverWait(browser, 5).until(
-        lambda d: expected in d.execute_script(
-            "return (Alpine.$data(arguments[0]).errors.items || []).join(' ')", qty
-        )
-    )
-    assert browser.current_url == url_before  # nothing submitted, no redirect
-    shown = [
-        el.text for el in browser.find_elements(By.CSS_SELECTOR, ".field-error")
-        if el.is_displayed() and expected in el.text
-    ]
-    assert shown, "row-level error not visible under the item table"
-
-    # a NEGATIVE quantity is a legitimate discount line - no error
+    # negative: a deduction line, honestly negative in the live total
     browser.execute_script(
         "arguments[0].value = '-2';"
         "arguments[0].dispatchEvent(new Event('input', {bubbles: true}))", qty)
-    assert browser.execute_script(
-        "return Alpine.$data(arguments[0])._itemsValid()", qty
-    ) is True
+    state = browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);"
+        "return [c.qtyOf(c.inv.items[0]), c.lineNet(c.inv.items[0])]", qty)
+    assert state == [-2, -200]
 
     # a BLANKED field keeps the mid-edit "counts as 1" convenience
     # (clear() alone fires no input event, which x-model listens on)

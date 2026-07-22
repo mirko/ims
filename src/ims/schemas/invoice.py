@@ -9,11 +9,6 @@ from .plugin import InvoiceTemplateSchema, NumberGeneratorSchema
 from .validators import member_of
 
 
-def _nonzero(value):
-    if value == 0:
-        raise ValidationError("Must not be 0.")
-
-
 def _vat_abs_repr(obj):
     """`vat_abs` is either None, a Decimal, or {vat_perc: Decimal}."""
     value = obj.vat_abs
@@ -41,13 +36,10 @@ class InvoiceItemSchema(Schema):
     desc = fields.String(required=True, validate=validate.Length(min=1))
     # with a quantity: price per unit; the line total derives (qty x each)
     amount = fields.Decimal(places=2, as_string=True, required=True)
-    # negative quantities are legitimate discount/deduction lines
-    # (e.g. -2 hours at the regular rate); only exactly 0 is refused -
-    # a zero-quantity line prints a total of 0 no matter the price and
-    # can only be a typo
-    quantity = fields.Decimal(
-        places=3, as_string=True, allow_none=True, validate=_nonzero,
-    )
+    # any quantity goes: negative is a deduction line (-2 hours at the
+    # regular rate), 0 is a free line (shows the price, totals 0.00) -
+    # None still means "no quantity" (the amount IS the line)
+    quantity = fields.Decimal(places=3, as_string=True, allow_none=True)
     # UN/ECE Rec 20 unit of measure (e-invoice BT-130); absent = the
     # e-invoice mapping defaults to C62 ("one")
     unit = fields.String(
