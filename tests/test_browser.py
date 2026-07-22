@@ -316,6 +316,67 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     assert pt.get_attribute("value") != "Custom terms."
 
 
+def test_zero_quantity_is_refused_not_coerced(server, browser, testapp):
+    """A typed quantity of 0 must never be silently rewritten: it shipped
+    as `parseAmount(qty) || 1`, which swallowed an explicit 0 and issued
+    the invoice with quantity 1. Now the live total shows the honest 0
+    and submission refuses with a row-level error before any request."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
+    )
+    add = browser.find_element(
+        By.XPATH, f"//button[contains(., {U('invoice.add_item')!r})]")
+    browser.execute_script("arguments[0].click()", add)
+    browser.execute_script(
+        "arguments[0].click()",
+        browser.find_element(By.CSS_SELECTOR, 'input[\\:checked="quantitiesEnabled"]'),
+    )
+    row = browser.find_element(By.CSS_SELECTOR, "tbody tr")
+    row.find_element(By.CSS_SELECTOR, "input[x-model='item.desc']").send_keys("Consulting")
+    row.find_element(By.CSS_SELECTOR, "input[x-model='item.amount']").send_keys("100")
+    qty = row.find_element(By.CSS_SELECTOR, "input[x-model='item.quantity']")
+    qty.clear()
+    qty.send_keys("0")
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).inv.items[0].quantity", qty
+        ) == "0"
+    )
+
+    url_before = browser.current_url
+    # call issue() on the component directly: the surrounding form's
+    # native `required` validation (client not chosen) would otherwise
+    # swallow the click before the handler runs - the guard under test
+    # sits in save()/_submit(), before any confirm() or request
+    browser.execute_script("Alpine.$data(arguments[0]).save()", qty)
+    expected = U("invoice.quantity_positive").split("{")[0]
+    WebDriverWait(browser, 5).until(
+        lambda d: expected in d.execute_script(
+            "return (Alpine.$data(arguments[0]).errors.items || []).join(' ')", qty
+        )
+    )
+    assert browser.current_url == url_before  # nothing submitted, no redirect
+    shown = [
+        el.text for el in browser.find_elements(By.CSS_SELECTOR, ".field-error")
+        if el.is_displayed() and expected in el.text
+    ]
+    assert shown, "row-level error not visible under the item table"
+
+    # a BLANKED field keeps the mid-edit "counts as 1" convenience
+    # (clear() alone fires no input event, which x-model listens on)
+    browser.execute_script(
+        "arguments[0].value = '';"
+        "arguments[0].dispatchEvent(new Event('input', {bubbles: true}))", qty)
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).qtyOf(Alpine.$data(arguments[0]).inv.items[0])", qty
+        ) == 1
+    )
+    assert severe_console(browser) == []
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited
