@@ -742,6 +742,28 @@ def test_internal_comment(testapp, client_payload):
     assert cancellation["comment"] is None
 
 
+def test_service_period_placeholder(testapp, client_payload):
+    """::service_period:: substitutes the same convenience string the
+    templates print for the service-period line (invoice locale, frozen
+    at issue): whole calendar month -> named month."""
+    token = login(testapp)
+    client_id = _create_client(testapp, token, client_payload)
+
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(
+            client_id,
+            date_service_start="2026-06-01",
+            date_service_end="2026-06-30",
+            body="Leistungszeitraum: ::service_period::.",
+        ),
+        headers=api_headers(token),
+        status=201,
+    ).json
+    # alice invoices in de_DE (conftest): full June prints as a name
+    assert created["body"] == "Leistungszeitraum: Juni 2026."
+
+
 def test_negative_quantity_is_a_discount_line(testapp, client_payload):
     """Negative quantities are legitimate deduction lines (-2 hours at the
     regular rate): the line total goes negative and reduces the invoice

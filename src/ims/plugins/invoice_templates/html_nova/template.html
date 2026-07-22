@@ -222,11 +222,7 @@
       <span class="val num">
         {# range: the dash LEADS the second line, so both lines end in
            their year and the years right-align with each other #}
-        {% if invoice.date_service|length == 2 %}
-        {{ invoice.date_service[0] }}<br>- {{ invoice.date_service[1] }}
-        {% else %}
-        {{ invoice.date_service[0] }}
-        {% endif %}
+        {{ invoice.date_service }}
       </span>
     </div>
   </div>

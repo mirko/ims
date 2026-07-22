@@ -1095,3 +1095,19 @@ visible highlight.
   its actual point: a typed value stands as typed - the historical
   `|| 1` fallback that silently rewrote 0 into 1 on the issued
   document remains dead; only a BLANKED field counts as 1 mid-edit.
+
+## 2026-07-22 (date_service: one string, not a list)
+
+- The render context's `date_service` becomes ONE pre-joined string
+  (contract change): the length-1/2 list shape forced every template
+  to carry the same if/else branching - five shipped templates had it,
+  which is exactly the boilerplate a convenience value should absorb.
+  Formatting rules stay period-label aware: single day -> one date,
+  whole calendar month(s) -> named months, NEW whole calendar
+  year(s) -> bare year(s) ("2026"), anything else the exact range
+  "start - end" (dd.MM.y). Layout freedom to place the two ends
+  separately (html_nova's former two-line cell) is deliberately
+  traded away for the simpler contract.
+- The same string is available in prose as ::service_period:: (all
+  placeholder fields, invoice locale, frozen at issue like every
+  placeholder); the form and text-preset hints list it.

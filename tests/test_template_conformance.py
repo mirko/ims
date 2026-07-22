@@ -239,3 +239,28 @@ def test_declared_treatments_render_their_notices(template, monkeypatch):
         # Python syntax (and pdflatex-breaking underscores) on the letter
         assert "'kind'" not in source, (
             f"{template.id} renders a structured tax-id entry as a dict")
+
+
+def test_service_period_is_one_string():
+    """date_service is ONE pre-joined string (since 2026-07-22): single
+    day -> the date; whole calendar month(s) -> named months; whole
+    calendar year(s) -> bare years; anything else "start - end". The
+    former length-1/2 list forced identical branching into every
+    template."""
+    from babel import Locale
+
+    from ims.plugins.invoice_templates._context import _service_period
+
+    loc = Locale.parse("de_DE")
+
+    def f(s, e):
+        return _service_period(s, e, loc)
+
+    assert f(date(2026, 6, 3), date(2026, 6, 3)) == "03.06.2026"
+    assert f(date(2026, 6, 1), date(2026, 6, 30)) == "Juni 2026"
+    assert f(date(2026, 6, 1), date(2026, 8, 31)) == "Juni 2026 - August 2026"
+    assert f(date(2026, 1, 1), date(2026, 12, 31)) == "2026"
+    assert f(date(2025, 1, 1), date(2026, 12, 31)) == "2025 - 2026"
+    assert f(date(2026, 6, 3), date(2026, 6, 17)) == "03.06.2026 - 17.06.2026"
+    # not a whole unit despite touching month borders: day-exact range
+    assert f(date(2026, 6, 1), date(2026, 7, 3)) == "01.06.2026 - 03.07.2026"

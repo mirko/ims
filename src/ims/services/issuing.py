@@ -19,6 +19,7 @@ from . import einvoice
 from ..models import Client, Invoice, InvoiceItem, InvoiceSequence, Periodic, User
 from ..models.user import utcnow
 from ..plugins import INVOICE_TEMPLATES, NUMBER_GENERATORS, PluginError, is_available
+from ..plugins.invoice_templates._context import _service_period
 
 PLACEHOLDER_FIELDS = ("salutation", "body", "footer", "valediction", "payment_terms", "signature")
 
@@ -44,6 +45,14 @@ def replace_placeholders(invoice: Invoice, user: User, client: Client) -> None:
         # so the printed prose and the e-invoice XML line name (BT-153)
         # coincide by construction - one entry, two outputs
         "::amount_desc::": invoice.amount_desc or "",
+        # the same convenience string the templates print for the
+        # service-period line: "Juni 2026", "2026", one date, or the
+        # exact "start - end" range
+        "::service_period::": _service_period(
+            invoice.date_service_start,
+            invoice.date_service_end,
+            user.locale_invoices or "en",
+        ),
     }
     for field in PLACEHOLDER_FIELDS:
         value = getattr(invoice, field)

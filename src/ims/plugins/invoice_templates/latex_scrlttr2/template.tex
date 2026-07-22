@@ -36,7 +36,7 @@
 % number and date), as a custom KOMA reference field
 \newkomavar[\VAR{invoice.labels.service_period}]{serviceperiod}
 \addtoreffields{serviceperiod}
-\setkomavar{serviceperiod}{\BLOCK{if invoice.date_service|length == 2}\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}\BLOCK{else}\VAR{invoice.date_service[0]}\BLOCK{endif}}
+\setkomavar{serviceperiod}{\VAR{invoice.date_service}}
 \setkomavar{signature}{\VAR{invoice.signature}}
 \BLOCK{if invoice.user.phone}
 %\setkomavar{fromphone}{\VAR{invoice.user.phone}}

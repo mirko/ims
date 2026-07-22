@@ -172,11 +172,7 @@
 ~\\
 ~\\
 \VAR{invoice.labels.service_period}:
-\BLOCK{if invoice.date_service|length == 2}
-\VAR{invoice.date_service[0]} - \VAR{invoice.date_service[1]}
-\BLOCK{else}
-\VAR{invoice.date_service[0]}
-\BLOCK{endif}
+\VAR{invoice.date_service}
 \BLOCK{if invoice.vat_notice}
 ~\\
 ~\\

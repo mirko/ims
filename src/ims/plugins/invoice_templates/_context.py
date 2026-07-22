@@ -50,26 +50,36 @@ def _perc(value, loc):
 _number = _perc
 
 
-def _service_period(start, end, loc) -> list[str]:
-    """One or two strings describing the service period (rules from gen1):
-    same day -> one date; full calendar months -> month names; else the
-    exact date range. Exact dates use dd.MM.y, the same numeric format
-    as every other date on the document (decision 2026-07-15); whole
-    calendar months stay NAMED ("Juni 2026") - a period label, not a
-    date."""
+def _service_period(start, end, loc) -> str:
+    """ONE string describing the service period - templates print it
+    verbatim, no array/branching (simplified 2026-07-22; the length-2
+    list shape made every template carry the same if/else). Rules:
+    same day -> one date; full calendar year(s) -> bare year(s); full
+    calendar month(s) -> month names; anything else the exact range
+    "start - end". Exact dates use dd.MM.y, the same numeric format as
+    every other date on the document (decision 2026-07-15); whole
+    months/years stay NAMED ("Juni 2026", "2026") - period labels, not
+    dates."""
     if start == end:
-        return [format_date(start, format="dd.MM.y", locale=loc)]
+        return format_date(start, format="dd.MM.y", locale=loc)
+    if (start.month, start.day) == (1, 1) and (end.month, end.day) == (12, 31):
+        if start.year == end.year:
+            return format_date(start, format="y", locale=loc)
+        return "%s - %s" % (
+            format_date(start, format="y", locale=loc),
+            format_date(end, format="y", locale=loc),
+        )
     if start.day == 1 and end.day == monthrange(end.year, end.month)[1]:
         if (start.year, start.month) == (end.year, end.month):
-            return [format_date(start, format="MMMM y", locale=loc)]
-        return [
+            return format_date(start, format="MMMM y", locale=loc)
+        return "%s - %s" % (
             format_date(start, format="MMMM y", locale=loc),
             format_date(end, format="MMMM y", locale=loc),
-        ]
-    return [
+        )
+    return "%s - %s" % (
         format_date(start, format="dd.MM.y", locale=loc),
         format_date(end, format="dd.MM.y", locale=loc),
-    ]
+    )
 
 
 def formatted_context(ctx: dict, escape=lambda s: s) -> dict:

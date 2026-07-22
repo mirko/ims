@@ -105,7 +105,10 @@ receive under `invoice.`:
 
 - **Identity**: `number`, `draft`, `einvoice` (this render must
   produce the PDF/A-3 e-invoice container), `date_issued`, `date_service`
-  (list of one or two formatted strings), `date_due`,
+  (ONE formatted string, printed verbatim: a single date for a one-day
+  period, named period labels for whole calendar months/years
+  ("Juni 2026", "2026"), otherwise "start - end"; was a length-1/2
+  list until 2026-07-22), `date_due`,
   `businessyear_start`, `latex_language` (LaTeX plugins).
 - **Parties**: `user` / `client` dicts (name variants, address,
   contact/bank fields, `country` `{id, name}`, `currency`,

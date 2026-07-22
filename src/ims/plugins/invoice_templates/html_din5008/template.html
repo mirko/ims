@@ -257,11 +257,7 @@
 
 <div class="service-period">
   {{ invoice.labels.service_period }}:
-  {% if invoice.date_service|length == 2 %}
-  {{ invoice.date_service[0] }} - {{ invoice.date_service[1] }}
-  {% else %}
-  {{ invoice.date_service[0] }}
-  {% endif %}
+  {{ invoice.date_service }}
 </div>
 
 {% if invoice.customer_tax_id %}
