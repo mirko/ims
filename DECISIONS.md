@@ -1134,6 +1134,14 @@ visible highlight.
 - Accepted edge (documented, not worked around): placeholder values
   substituted at issue (::client_name:: ...) are parsed like any
   prose - a client literally named "*stars*" would italicize;
-  CommonMark backslash-escapes are the manual out. Reminder letters
-  (payment notices) keep plain prose for now. LaTeX \underline does
-  not wrap across lines - acceptable for short emphasis.
+  CommonMark backslash-escapes are the manual out. LaTeX \underline
+  does not wrap across lines - acceptable for short emphasis.
+
+## 2026-07-22 (reminder letters format prose too)
+
+- The "reminder letters keep plain prose for now" gap above lasted a
+  few hours: the first real reminder showed literal markers. The same
+  converter now runs in every engine's render_reminder over the same
+  semantic prose subset - salutation, body, valediction, signature;
+  `name` and `re_line` are heading lines and stay plain. The reminder
+  and reminder-preset hints mention the syntax.

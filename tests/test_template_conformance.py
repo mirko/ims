@@ -289,3 +289,49 @@ def test_service_period_is_one_string():
     assert f(date(2026, 6, 3), date(2026, 6, 17)) == "03.06.2026 - 17.06.2026"
     # not a whole unit despite touching month borders: day-exact range
     assert f(date(2026, 6, 1), date(2026, 7, 3)) == "01.06.2026 - 03.07.2026"
+
+
+def test_reminder_prose_formatting_all_engines(monkeypatch):
+    """Reminder letters format the same prose subset as invoices
+    (salutation/body/valediction/signature; name/re_line stay plain
+    headers) - raw markers must never print (gap closed 2026-07-22,
+    same day the invoice-side formatting landed)."""
+    notice = {
+        "name": "1. Mahnung", "re_line": "zu 26-00042",
+        "date_created": "15.07.2026",
+        "salutation": "Sehr geehrte Damen und Herren,",
+        "body": "bitte zahlen Sie **sofort**, *spätestens* ++jetzt++.",
+        "valediction": "MfG", "signature": "Max",
+        "labels": {"date": "Datum", "bank": "Bank", "iban": "IBAN", "bic": "BIC"},
+        "user": {
+            "name_full": "Max", "street": "W", "house_nr": "1", "zip_code": "1",
+            "city": "B", "country": {"id": "DE", "name": "DE"}, "email": None,
+            "www": None, "phone": None, "bank_name": None, "iban": None,
+            "bic": None, "locale_invoices": "de_DE",
+        },
+        "client": {
+            "name_full": "ACME", "street": "S", "house_nr": "2",
+            "zip_code": "2", "city": "H", "country": {"id": "DE", "name": "DE"},
+        },
+    }
+    for template in _templates():
+        if not template.features.get("reminders"):
+            continue
+        module = importlib.import_module(type(template).__module__)
+        if hasattr(module, "latex_to_pdf"):
+            monkeypatch.setattr(module, "latex_to_pdf",
+                                lambda s, resource_dir=None: b"")
+        if hasattr(module, "html_to_pdf"):
+            monkeypatch.setattr(module, "html_to_pdf",
+                                lambda s, pdf_variant=None: b"")
+        source, _ = template.render_reminder({"notice": dict(notice)})
+        if hasattr(module, "latex_to_pdf"):
+            assert "\\textbf{sofort}" in source, template.id
+            assert "\\underline{jetzt}" in source, template.id
+        elif hasattr(module, "html_to_pdf"):
+            assert "<strong>sofort</strong>" in source, template.id
+            assert "<u>jetzt</u>" in source, template.id
+        else:
+            assert "sofort" in source and "jetzt" in source, template.id
+        assert "**" not in source and "++" not in source, (
+            f"{template.id} reminder leaks raw formatting markers")

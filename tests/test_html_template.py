@@ -72,7 +72,7 @@ def test_reminder_renders_pdf(template):
         "re_line": "zu Rechnung 26-00042 vom 08.07.2026",
         "date_created": "15.07.2026",
         "salutation": "Sehr geehrte Damen und Herren,",
-        "body": "es ist noch offen: 119,00 EUR.\nBitte zahlen Sie sofort.",
+        "body": "es ist noch offen: 119,00 EUR.\nBitte zahlen Sie **sofort**.",
         "valediction": "Mit freundlichen Grüßen",
         "signature": "Max Mustermann",
         "labels": {"date": "Datum", "bank": "Kreditinstitut",
@@ -91,6 +91,7 @@ def test_reminder_renders_pdf(template):
     }
     source, pdf = template().render_reminder({"notice": notice})
     assert "1. Mahnung" in source and "26-00042" in source
+    assert "<strong>sofort</strong>" in source  # inline formatting
     assert pdf.startswith(b"%PDF")
     # a dunning letter carries no tax identifiers (it is not an invoice)
     assert "USt-IdNr" not in source and "Steuernummer" not in source

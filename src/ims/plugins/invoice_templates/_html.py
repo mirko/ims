@@ -84,9 +84,14 @@ class HtmlTemplateBase:
         arrives pre-substituted and unescaped - escape here like
         render()."""
         notice = dict(ctx["notice"])
-        for key in ("name", "re_line", "salutation", "body", "valediction",
-                    "signature"):
+        # heading lines stay plain; the prose fields get inline
+        # formatting like invoice prose (same converter, same subset)
+        for key in ("name", "re_line"):
             notice[key] = escape_html(str(notice.get(key) or ""))
+        for key in ("salutation", "body", "valediction", "signature"):
+            notice[key] = prose_markup(
+                str(notice.get(key) or ""), escape_html, TAGS_HTML
+            )
         notice["labels"] = {k: escape_html(v) for k, v in notice["labels"].items()}
         for party in ("user", "client"):
             notice[party] = {

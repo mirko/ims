@@ -313,7 +313,7 @@ def test_gbrief2_reminder_letter_compiles(render_context):
     ctx = build_notice_context(
         user, client, invoice,
         name="1. Mahnung",
-        prose={"body": "50% offen für ::invoice_number:: & Co."},
+        prose={"body": "50% *offen* für ::invoice_number:: & Co."},
     )
     load_builtin_plugins()
     try:
@@ -327,6 +327,7 @@ def test_gbrief2_reminder_letter_compiles(render_context):
     assert "26-00042" in source
     assert r"50\% offen" in source.replace("\\%", "\\%") or r"50\%" in source
     assert r"\%" in source  # user prose escaped
+    assert r"\emph{offen}" in source  # inline formatting, reminders too
 
 
 def test_compiler_output_with_non_utf8_bytes(monkeypatch, tmp_path):

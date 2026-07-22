@@ -55,8 +55,16 @@ class SimpleText:
         return source, source.encode("utf-8")
 
     def render_reminder(self, ctx: dict) -> tuple[str, bytes]:
+        # formatting markers drop in plain text, like invoice prose
+        notice = dict(ctx["notice"])
+        for key in ("salutation", "body", "valediction", "signature"):
+            notice[key] = prose_markup(
+                str(notice.get(key) or ""), lambda x: x, TAGS_PLAIN
+            )
         try:
-            source = _env.get_template("reminder.txt").render(**ctx)
+            source = _env.get_template("reminder.txt").render(
+                **{**ctx, "notice": notice}
+            )
         except JinjaTemplateError as exc:
             raise PluginError(f"Template rendering failed: {exc}") from exc
         return source, source.encode("utf-8")
