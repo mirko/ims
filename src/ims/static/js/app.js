@@ -1195,8 +1195,9 @@ document.addEventListener("alpine:init", () => {
       this.$watch("dueEnabled", () => this.fillDefaults());
       // the body baseline has a lump-sum variant (see fillDefaults);
       // opening/emptying the item table swaps it like dueEnabled does
-      // for the payment line
-      this.$watch("inv.items.length", () => this.fillDefaults());
+      // for the payment line. ONLY body: item changes must not surface
+      // conflicts for (or reset) anything else
+      this.$watch("inv.items.length", () => this.fillDefaults(false, ["body"]));
       // a with-VAT treatment needs a rate; default to the scheme's
       // standard rate (first in the scheme) instead of "none"
       this.$watch("treatment", () => this.syncVatRate());
@@ -1343,15 +1344,19 @@ document.addEventListener("alpine:init", () => {
       };
     },
 
-    fillDefaults(fromPresetChange = false) {
+    fillDefaults(fromPresetChange = false, only = null) {
       // cancellation mode needs no special casing: prose starts
       // deselected and the per-field checkboxes gate the prefill chain;
       // vatIncl's inputs (client, treatment, profile default) are locked
-      // constants there, so the display block is idempotent
+      // constants there, so the display block is idempotent.
+      // `only` limits the recompute to the named prose fields: a trigger
+      // that can change just ONE default (items.length -> body) must not
+      // drag unrelated hand-edited fields into the conflict dialog, nor
+      // reset a manually flipped vatIncl.
       const client = this.client;
       const entity = client ? client.entity : 0;
       const defaults = this.user.defaults || {};
-      if (this.withVat) {
+      if (this.withVat && !only) {
         if (client && defaults.vat_incl !== undefined && defaults.vat_incl !== 0) {
           this.vatIncl = defaults.vat_incl === 2;
         } else if (client) {
@@ -1368,6 +1373,7 @@ document.addEventListener("alpine:init", () => {
         return v || null;
       };
       for (const field of ["salutation", "body", "footer", "valediction", "payment_terms", "signature"]) {
+        if (only && !only.includes(field)) continue;
         if (fromPresetChange && preset && preset.strings && preset.strings[field] === null) {
           // the preset deselects this field - only at the moment the
           // preset is chosen, so a manual re-check afterwards sticks
@@ -1630,7 +1636,9 @@ document.addEventListener("alpine:init", () => {
         this.inv[field] = "";
         delete this.autoFilled[field];
       } else {
-        this.fillDefaults();
+        // re-enabling one field fills that field - it must not raise
+        // conflicts for other hand-edited fields
+        this.fillDefaults(false, [field]);
       }
     },
     toggleAmountDesc() {

@@ -316,6 +316,60 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     assert pt.get_attribute("value") != "Custom terms."
 
 
+def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
+    """Adding an item legitimately recomputes only the BODY default (the
+    lump-sum vs items variant) - it must not drag other hand-edited
+    prose fields into the prefill-conflict dialog: it shipped raising
+    the modal for footer/payment terms/signature whenever those
+    differed from their defaults."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'textarea[x-model="inv.footer"]').get_attribute("value")
+    )
+    footer = browser.find_element(By.CSS_SELECTOR, 'textarea[x-model="inv.footer"]')
+    footer.clear()
+    footer.send_keys("Handwritten footer")
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).inv.footer", footer
+        ) == "Handwritten footer"
+    )
+
+    add = browser.find_element(
+        By.XPATH, f"//button[contains(., {U('invoice.add_item')!r})]")
+    browser.execute_script("arguments[0].click()", add)
+    WebDriverWait(browser, 5).until(
+        lambda d: len(d.find_elements(By.CSS_SELECTOR, "tbody tr")) == 1
+    )
+
+    state = lambda: browser.execute_script(
+        "return [document.getElementById('modal_prefill').classList.contains('show'),"
+        " Alpine.$data(arguments[0]).pendingPrefill]", footer
+    )
+    shown, pending = state()
+    assert not shown and not pending, (
+        f"adding an item raised the prefill-conflict dialog ({pending!r})"
+    )
+    assert footer.get_attribute("value") == "Handwritten footer"
+
+    # deleting the item runs the same items.length watcher - same contract
+    browser.execute_script(
+        "arguments[0].click()",
+        browser.find_element(
+            By.CSS_SELECTOR, f"tbody tr button[title='{U('common.remove')}']"),
+    )
+    WebDriverWait(browser, 5).until(
+        lambda d: len(d.find_elements(By.CSS_SELECTOR, "tbody tr")) == 0
+    )
+    shown, pending = state()
+    assert not shown and not pending, (
+        f"deleting an item raised the prefill-conflict dialog ({pending!r})"
+    )
+    assert footer.get_attribute("value") == "Handwritten footer"
+    assert severe_console(browser) == []
+
+
 def test_edit_as_new_preserves_disabled_prose(server, browser, testapp, client_payload):
     """'Edit as new' must carry the per-field prose opt-out over from the
     source invoice: a field deliberately left empty arrives deselected
