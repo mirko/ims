@@ -80,11 +80,14 @@ def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
             )
 
         for cmd in cmds:
+            # capture BYTES: TeX logs are not guaranteed UTF-8 (T1/8-bit
+            # "Missing character" warnings, locale-dependent latexmk
+            # chatter) - text=True once turned a stray 0xfc in the log of
+            # an otherwise fine compile into a UnicodeDecodeError 500
             proc = subprocess.run(
                 cmd,
                 cwd=tmpdir,
                 capture_output=True,
-                text=True,
                 timeout=120,
             )
             if proc.returncode != 0:
@@ -93,14 +96,18 @@ def latex_to_pdf(source: str, resource_dir: Path | None = None) -> bytes:
                 # operator-deployed, so the operator is who debugs them).
                 # The response carries only the distilled error markers -
                 # no filesystem paths or TeX internals to arbitrary
-                # authenticated users.
-                output = proc.stdout
+                # authenticated users. Decoded tolerantly: this is
+                # diagnostic text, odd bytes surface as \xNN escapes.
+                stdout = proc.stdout.decode("utf-8", "backslashreplace")
+                output = stdout
                 if proc.stderr:
-                    output += "\n--- stderr ---\n" + proc.stderr
+                    output += "\n--- stderr ---\n" + proc.stderr.decode(
+                        "utf-8", "backslashreplace"
+                    )
                 log.error("LaTeX compilation failed (%s):\n%s",
                           " ".join(cmd), output)
                 markers = "\n".join(
-                    line for line in proc.stdout.splitlines()
+                    line for line in stdout.splitlines()
                     if line.startswith("!")
                 ) or "no error marker in the compiler output"
                 raise PluginError(

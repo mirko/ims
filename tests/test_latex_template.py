@@ -327,3 +327,45 @@ def test_gbrief2_reminder_letter_compiles(render_context):
     assert "26-00042" in source
     assert r"50\% offen" in source.replace("\\%", "\\%") or r"50\%" in source
     assert r"\%" in source  # user prose escaped
+
+
+def test_compiler_output_with_non_utf8_bytes(monkeypatch, tmp_path):
+    """TeX logs are not guaranteed UTF-8 (T1 "Missing character"
+    warnings write 8-bit bytes, latexmk chatter is locale-dependent).
+    text=True once decoded the log strictly BEFORE the returncode
+    check, so a stray 0xfc turned even a SUCCESSFUL compile into a
+    UnicodeDecodeError 500 (hit in production by a payment-notice
+    render). Bytes mode: success never decodes the log, failure decodes
+    tolerantly into the PluginError markers."""
+    from pathlib import Path
+    from subprocess import CompletedProcess
+
+    from ims.plugins import PluginError, renderers
+
+    monkeypatch.setattr(
+        renderers.shutil, "which",
+        lambda name: "/usr/bin/latexmk" if name == "latexmk" else None,
+    )
+
+    # success with a dirty log: the log is never decoded at all
+    def run_ok(cmd, cwd, **kwargs):
+        Path(cwd, "invoice.pdf").write_bytes(b"%PDF-fake")
+        return CompletedProcess(cmd, 0, stdout=b"Missing character: \xfc\n", stderr=b"")
+
+    monkeypatch.setattr(renderers.subprocess, "run", run_ok)
+    assert renderers.latex_to_pdf("\\documentclass{article}") == b"%PDF-fake"
+
+    # failure with dirty bytes: PluginError with the marker line, the
+    # odd byte surfaced as an escape - never a UnicodeDecodeError
+    def run_fail(cmd, cwd, **kwargs):
+        return CompletedProcess(
+            cmd, 1,
+            stdout=b"! Undefined control sequence near \xfc.\n",
+            stderr=b"\xfc chatter",
+        )
+
+    monkeypatch.setattr(renderers.subprocess, "run", run_fail)
+    with pytest.raises(PluginError) as err:
+        renderers.latex_to_pdf("\\documentclass{article}")
+    assert "Undefined control sequence" in str(err.value)
+    assert "\\xfc" in str(err.value)
