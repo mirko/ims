@@ -249,19 +249,22 @@ def test_prose_inline_formatting_renders(template, monkeypatch):
     if not template.features.get("body"):
         pytest.skip("template prints no body prose")
     ctx = _context()
-    ctx["invoice"]["body"] = "**FETTM** *KURSIVM* ++UNTERM++"
+    ctx["invoice"]["body"] = "**FETTM** *KURSIVM* ++UNTERM++ `MONOM`"
     source = _render_source(template, ctx, monkeypatch)
     module = importlib.import_module(type(template).__module__)
     if hasattr(module, "latex_to_pdf"):
         assert "\\textbf{FETTM}" in source
         assert "\\emph{KURSIVM}" in source
         assert "\\underline{UNTERM}" in source
+        assert "\\texttt{MONOM}" in source
     elif hasattr(module, "html_to_pdf"):
         assert "<strong>FETTM</strong>" in source
         assert "<em>KURSIVM</em>" in source
         assert "<u>UNTERM</u>" in source
+        assert "<code>MONOM</code>" in source
     else:
-        assert "FETTM" in source and "KURSIVM" in source and "UNTERM" in source
+        assert ("FETTM" in source and "KURSIVM" in source
+                and "UNTERM" in source and "MONOM" in source)
     assert "**" not in source and "++" not in source, (
         f"{template.id} leaks raw formatting markers")
 
@@ -300,7 +303,7 @@ def test_reminder_prose_formatting_all_engines(monkeypatch):
         "name": "1. Mahnung", "re_line": "zu 26-00042",
         "date_created": "15.07.2026",
         "salutation": "Sehr geehrte Damen und Herren,",
-        "body": "bitte zahlen Sie **sofort**, *spätestens* ++jetzt++.",
+        "body": "bitte zahlen Sie **sofort**, *spätestens* ++jetzt++: `26-00042`.",
         "valediction": "MfG", "signature": "Max",
         "labels": {"date": "Datum", "bank": "Bank", "iban": "IBAN", "bic": "BIC"},
         "user": {
@@ -328,9 +331,11 @@ def test_reminder_prose_formatting_all_engines(monkeypatch):
         if hasattr(module, "latex_to_pdf"):
             assert "\\textbf{sofort}" in source, template.id
             assert "\\underline{jetzt}" in source, template.id
+            assert "\\texttt{26-00042}" in source, template.id
         elif hasattr(module, "html_to_pdf"):
             assert "<strong>sofort</strong>" in source, template.id
             assert "<u>jetzt</u>" in source, template.id
+            assert "<code>26-00042</code>" in source, template.id
         else:
             assert "sofort" in source and "jetzt" in source, template.id
         assert "**" not in source and "++" not in source, (

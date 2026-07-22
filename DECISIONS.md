@@ -1152,3 +1152,12 @@ visible highlight.
   formatting) land on BOTH pipelines - invoice prose and reminder
   prose - including the four hint strings and tests on both sides, or
   the divergence is documented here.
+
+## 2026-07-22 (prose formatting: monospace joins)
+
+- Inline code spans (`monospace`, CommonMark backticks - the zero
+  preset's own rule, nothing added) join the prose formatting set:
+  LaTeX \texttt, HTML <code>, plain text bare. Code content stays
+  LITERAL per CommonMark - no nested formatting, no backslash
+  escapes - but still runs through the engine escape. Both prose
+  pipelines at once (shared converter), all four hint pairs updated.

@@ -51,8 +51,8 @@ def test_text_inside_marks_stays_engine_escaped():
 
 
 def test_other_markdown_stays_dead():
-    # zero preset: no headings, links, images, code, lists, raw HTML
-    for s in ("# heading", "[link](http://x)", "![img](y)", "`code`",
+    # zero preset: no headings, links, images, lists, raw HTML
+    for s in ("# heading", "[link](http://x)", "![img](y)",
               "> quote", "- item", "<b>html</b>"):
         assert plain(s) == s
         assert html(s) == escape_html(s)
@@ -63,6 +63,17 @@ def test_backslash_escapes_and_malformed_markers():
     assert plain("**unclosed") == "**unclosed"
     assert plain("++unclosed") == "++unclosed"
     assert plain("+single+") == "+single+"
+
+
+def test_monospace_code_spans():
+    src = "run `ims-initialize-db` first"
+    assert html(src) == "run <code>ims-initialize-db</code> first"
+    assert latex(src) == "run \\texttt{ims-initialize-db} first"
+    assert plain(src) == "run ims-initialize-db first"
+    # code content is LITERAL per CommonMark: no nested formatting, but
+    # still engine-escaped
+    assert html("`**raw** & <x>`") == "<code>**raw** &amp; &lt;x&gt;</code>"
+    assert plain("`unclosed") == "`unclosed"
 
 
 def test_nesting_and_newlines():

@@ -34,8 +34,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   multiple VAT rates per invoice, or a plain one-sum amount;
   placeholder substitution (client/user names, due date, one-sum
   item description) frozen at issue time; basic inline formatting in
-  every prose field (`**bold**`, `*italic*`, `++underlined++` -
-  CommonMark subset), rendered natively by LaTeX, HTML and plain-text
+  every prose field (`**bold**`, `*italic*`, `++underlined++`,
+  `` `monospace` `` - CommonMark subset), rendered natively by LaTeX, HTML and plain-text
   templates alike; corrections via
   cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST

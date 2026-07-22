@@ -149,7 +149,8 @@ receive under `invoice.`:
   `payment_terms`, `signature` - resolved, substituted, escaped; empty
   string when deselected. Print what is there; no fallbacks in the
   template. Inline formatting (`**bold**`, `*italic*`,
-  `++underline++` - a CommonMark inline subset, see `_prose.py`)
+  `++underline++`, `` `monospace` `` - a CommonMark inline subset,
+  see `_prose.py`)
   arrives ALREADY CONVERTED to the engine's markup
   (`\textbf`/`<strong>`/...; plain-text templates receive the bare
   words) - templates print prose verbatim and never parse markers.

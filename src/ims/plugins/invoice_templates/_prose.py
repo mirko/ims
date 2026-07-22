@@ -1,10 +1,11 @@
-"""Inline formatting for prose fields: **bold**, *italic*, ++underline++.
+"""Inline formatting for prose: **bold**, *italic*, ++underline++, `mono`.
 
 A CommonMark inline SUBSET via markdown-it-py (the reference CommonMark
 implementation for Python), parsed on the "zero" preset with only
-emphasis, backslash-escapes and newlines enabled. Links, images, code,
-headings and raw HTML never parse - prose stays prose, a stray '#' or
-'[' means nothing.
+emphasis, backslash-escapes, newlines and inline code enabled. Links,
+images, headings and raw HTML never parse - prose stays prose, a stray
+'#' or '[' means nothing. Inline code (`monospace`) keeps its content
+LITERAL per CommonMark - no nested formatting, no backslash escapes.
 
 ++underline++ is the markdown-it ecosystem's established ins syntax
 (underline does not exist in core Markdown). The Python plugin
@@ -118,7 +119,7 @@ def _ins_plugin(md: MarkdownIt) -> None:
 
 _md = (
     MarkdownIt("zero")
-    .enable(["emphasis", "escape", "newline"])
+    .enable(["emphasis", "escape", "newline", "backticks"])
     .enable(["balance_pairs", "fragments_join"], ignoreInvalid=True)
     .use(_ins_plugin)
 )
@@ -127,6 +128,7 @@ TAGS_HTML = {
     "strong": ("<strong>", "</strong>"),
     "em": ("<em>", "</em>"),
     "ins": ("<u>", "</u>"),
+    "code": ("<code>", "</code>"),
 }
 # \underline is core LaTeX (no extra package); note it does not wrap
 # across lines - fine for the short phrases prose emphasis is for
@@ -134,9 +136,10 @@ TAGS_LATEX = {
     "strong": ("\\textbf{", "}"),
     "em": ("\\emph{", "}"),
     "ins": ("\\underline{", "}"),
+    "code": ("\\texttt{", "}"),
 }
 # plain text drops the markers ("**word**" prints as "word")
-TAGS_PLAIN = {"strong": ("", ""), "em": ("", ""), "ins": ("", "")}
+TAGS_PLAIN = {"strong": ("", ""), "em": ("", ""), "ins": ("", ""), "code": ("", "")}
 
 _OPEN_CLOSE = {
     "strong_open": ("strong", 0), "strong_close": ("strong", 1),
@@ -156,6 +159,9 @@ def prose_markup(text, escape, tags) -> str:
             kind = _OPEN_CLOSE.get(tok.type)
             if kind is not None:
                 out.append(tags[kind[0]][kind[1]])
+            elif tok.type == "code_inline":
+                # literal content per CommonMark, engine-escaped as text
+                out.append(tags["code"][0] + escape(tok.content) + tags["code"][1])
             elif tok.type in ("softbreak", "hardbreak"):
                 # through escape like any text: escape_latex turns the
                 # newline itself into the LaTeX line break
