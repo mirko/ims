@@ -316,6 +316,44 @@ def test_prefill_conflict_dialog(server, browser, testapp):
     assert pt.get_attribute("value") != "Custom terms."
 
 
+def test_edit_as_new_preserves_disabled_prose(server, browser, testapp, client_payload):
+    """'Edit as new' must carry the per-field prose opt-out over from the
+    source invoice: a field deliberately left empty arrives deselected
+    and empty - it shipped re-enabled and re-filled with the l10n
+    default by the prefill chain (the opt-out state was restored in the
+    edit/draft branches but not in the from= branch)."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, salutation=""),  # deliberately none
+        headers=api_headers(token),
+        status=201,
+    ).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/new?from={created['id']}")
+    # the async prefill is done once the body text arrived
+    WebDriverWait(browser, 10).until(
+        lambda d: d.execute_script(
+            "return document.querySelector('textarea[x-model=\"inv.body\"]')?.value"
+        ) == "For services rendered."
+    )
+    state = browser.execute_script(
+        "return ["
+        "document.getElementById('prose_salutation').checked,"
+        "document.querySelector('input[x-model=\"inv.salutation\"]').value,"
+        "document.getElementById('prose_body').checked]"
+    )
+    assert state == [False, "", True], (
+        "deselected prose field must stay deselected and empty, got "
+        f"checked={state[0]!r} value={state[1]!r} (body checked={state[2]!r})"
+    )
+    assert severe_console(browser) == []
+
+
 def test_internal_comment_ui(server, browser, testapp, client_payload):
     """The internal note's UI half (the API half lives in test_invoices):
     form textarea present, detail page shows the note card, list row

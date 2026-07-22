@@ -1142,6 +1142,7 @@ document.addEventListener("alpine:init", () => {
             valediction: src.valediction || "",
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
+            amount_desc: src.amount_desc || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
@@ -1153,6 +1154,15 @@ document.addEventListener("alpine:init", () => {
           this.itemHeaders = Object.assign(
             { quantity: "", desc: "" }, src.item_headers || {}
           );
+          // mirror the edit/draft branches: a prose field deliberately
+          // left empty on the source arrives DESELECTED - otherwise the
+          // prefill chain re-enables it and fills in defaults (and a
+          // one-sum line name would silently vanish; the internal note
+          // is deliberately NOT inherited, like for cancellations)
+          for (const f of Object.keys(this.proseEnabled)) {
+            this.proseEnabled[f] = !!this.inv[f];
+          }
+          this.amountDescEnabled = !!this.inv.amount_desc;
         } catch (err) {
           this.error = parseError(err).message;
         }
