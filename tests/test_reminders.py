@@ -57,7 +57,8 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
         f"/api/invoices/{inv['id']}/notices",
         # explicit body: the amount assertion must not depend on the
         # catalog baseline's free wording (wording-free convention)
-        {"name": "1. Mahnung", "body": "Offen: ::amount_due::"},
+        {"name": "1. Mahnung",
+         "body": "Offen: ::amount_due:: (Leistung: ::service_period::)"},
         headers=api_headers(token), status=201,
     ).json
     assert notice["name"] == "1. Mahnung"
@@ -73,6 +74,9 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
     assert inv["number"] in text
     # amount chased = the ORIGINAL gross, no interest, no fees
     assert "Offen: 119,00 EUR" in text
+    # the chased invoice's service period substitutes too (same-day
+    # period -> the single date, dd.MM.y like on the invoice)
+    assert f"(Leistung: {date.today().strftime('%d.%m.%Y')})" in text
 
     # the invoice now carries the notice facts and a retreated offer
     inv2 = testapp.get(f"/api/invoices/{inv['id']}", status=200).json

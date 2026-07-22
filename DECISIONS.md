@@ -1145,3 +1145,10 @@ visible highlight.
   semantic prose subset - salutation, body, valediction, signature;
   `name` and `re_line` are heading lines and stay plain. The reminder
   and reminder-preset hints mention the syntax.
+- Same-day follow-up: ::service_period:: substitutes in reminders too
+  (their replacement set in services/reminders is separate from the
+  issue-time substitution - the second one-sided prose feature within
+  a day). CONVENTION going forward: prose capabilities (placeholders,
+  formatting) land on BOTH pipelines - invoice prose and reminder
+  prose - including the four hint strings and tests on both sides, or
+  the divergence is documented here.

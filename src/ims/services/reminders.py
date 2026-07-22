@@ -39,6 +39,7 @@ def build_notice_context(
     render contract's shape under `notice.` - parties, labels, the frame
     line referencing the chased invoice, and the substituted prose."""
     from .issuing import _party_context  # shared party snapshot
+    from ..plugins.invoice_templates._context import _service_period
 
     loc = Locale.parse(user.locale_invoices or "en")
 
@@ -78,6 +79,11 @@ def build_notice_context(
         "::user_name::": user.name or "",
         "::user_name-first::": user.name_first or "",
         "::user_name-full::": user.name_full or "",
+        # the chased invoice's service period - the same convenience
+        # string the documents print (whole months/years named)
+        "::service_period::": _service_period(
+            invoice.date_service_start, invoice.date_service_end, loc
+        ) if invoice.date_service_start and invoice.date_service_end else "",
     }
 
     def default(field):
