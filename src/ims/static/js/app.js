@@ -1216,7 +1216,11 @@ document.addEventListener("alpine:init", () => {
         }
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
-      this.$watch("inv.template_id", () => this.fillDefaults());
+      // NO template_id watcher: the invoice template does not feed the
+      // prose prefill chain (fillDefaults reads client, vat-incl
+      // default, the TEXT preset, the l10n baseline, items, dueEnabled -
+      // never template_id), so recomputing on a template switch only
+      // surfaced spurious "replace edited fields?" conflicts
       this.$watch("presetId", () => this.fillDefaults(true));
       this.$watch("dueEnabled", () => this.fillDefaults());
       // the body baseline has a lump-sum variant (see fillDefaults);

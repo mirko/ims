@@ -396,6 +396,48 @@ def test_zero_quantity_stays_zero(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_switching_invoice_template_does_not_warn_about_prose(server, browser, testapp):
+    """The invoice template does not feed the prose prefill chain, so
+    switching it must not recompute prose - it shipped with an
+    inv.template_id watcher that did, raising "replace edited fields?"
+    for any hand-edited prose whenever the template changed."""
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'textarea[x-model="inv.footer"]').get_attribute("value")
+    )
+    footer = browser.find_element(By.CSS_SELECTOR, 'textarea[x-model="inv.footer"]')
+    footer.clear()
+    footer.send_keys("Handwritten footer")
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).inv.footer", footer
+        ) == "Handwritten footer"
+    )
+
+    # change the template through the same reactive path the <select>
+    # drives (the watcher under test fires on inv.template_id)
+    changed = browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);"
+        "const other = c.templatesForTreatment.find(t => t.id !== c.inv.template_id);"
+        "if (!other) return false;"
+        "c.inv.template_id = other.id; return true;",
+        footer,
+    )
+    if not changed:
+        pytest.skip("only one invoice template registered - no switch to test")
+
+    shown, pending = browser.execute_script(
+        "return [document.getElementById('modal_prefill').classList.contains('show'),"
+        " Alpine.$data(arguments[0]).pendingPrefill]", footer
+    )
+    assert not shown and not pending, (
+        f"switching the invoice template raised the prefill dialog ({pending!r})"
+    )
+    assert footer.get_attribute("value") == "Handwritten footer"
+    assert severe_console(browser) == []
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited
