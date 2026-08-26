@@ -40,6 +40,10 @@ class ClientSchema(Schema):
     buyer_reference = fields.String(allow_none=True, validate=validate.Length(max=64))
     # internal note: IMS-only, never rendered (same idiom everywhere)
     comment = fields.String(allow_none=True)
+    # per-client override of the invoice-e-mail subject/body; empty = the
+    # built-in localized default (services/email.py). Never printed.
+    email_subject = fields.String(allow_none=True, validate=validate.Length(max=256))
+    email_body = fields.String(allow_none=True)
 
     # BZSt eVatR verification state (server-managed; POST .../vat-check)
     vat_check_status = fields.String(dump_only=True)
@@ -68,4 +72,6 @@ CLIENT_WRITABLE = (
     "vat_id",
     "buyer_reference",
     "comment",
+    "email_subject",
+    "email_body",
 )

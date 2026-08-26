@@ -340,6 +340,81 @@ def test_placeholder_hint_lists_every_placeholder(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_smtp_encryption_suggests_port(server, browser):
+    """The encryption picker pre-fills the conventional port, but never
+    overrides a port the user has typed (STARTTLS -> 587, SSL/TLS -> 465,
+    none -> 25; a hand-set port sticks - 25 is a valid STARTTLS port)."""
+    from selenium.webdriver.support.ui import Select
+
+    browser_login(browser, server)
+    browser.get(server + "/settings")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, 'select[x-model="form.smtp_encryption"]')
+    )
+    enc = Select(browser.find_element(By.CSS_SELECTOR, 'select[x-model="form.smtp_encryption"]'))
+    port = browser.find_element(By.CSS_SELECTOR, 'input[x-model="form.smtp_port"]')
+
+    enc.select_by_value("starttls")
+    WebDriverWait(browser, 5).until(lambda d: port.get_attribute("value") == "587")
+    enc.select_by_value("ssltls")
+    WebDriverWait(browser, 5).until(lambda d: port.get_attribute("value") == "465")
+
+    # hand-edit the port -> a later encryption change must not clobber it
+    port.clear()
+    port.send_keys("2525")
+    WebDriverWait(browser, 5).until(
+        lambda d: d.execute_script(
+            "return Alpine.$data(arguments[0]).form.smtp_port", port
+        ) in ("2525", 2525)
+    )
+    enc.select_by_value("starttls")
+    assert port.get_attribute("value") == "2525", "custom port was overwritten"
+    assert severe_console(browser) == []
+
+
+def test_send_email_dialog_prefill(server, browser, testapp):
+    """The send-by-e-mail dialog pre-fills the recipient (client address)
+    and the localized subject/body with the invoice number; "To me"
+    retargets it to the user's own address."""
+    from .test_settings import _current_settings
+
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body.update(smtp_host="smtp.example.org", smtp_port=587,
+                smtp_encryption="starttls", smtp_username="u", smtp_password="p")
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+
+    client_id = testapp.post_json(
+        "/api/clients",
+        {"entity": 0, "name": "ACME", "street": "S", "house_nr": "1",
+         "zip_code": "1", "city": "H", "country_id": "DE", "email": "billing@acme.de"},
+        headers=api_headers(token), status=201).json["id"]
+    inv = testapp.post_json("/api/invoices", invoice_payload(client_id),
+                            headers=api_headers(token), status=201).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{inv['id']}")
+    send = WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(
+            By.XPATH, f"//button[contains(., {U('detail.send_email')!r})]")
+    )
+    browser.execute_script("arguments[0].click()", send)
+    WebDriverWait(browser, 5).until(
+        lambda d: d.find_element(By.ID, "modal_email").get_attribute("class").find("show") >= 0
+    )
+    to = browser.find_element(By.CSS_SELECTOR, '#modal_email input[x-model="email.to"]')
+    WebDriverWait(browser, 5).until(lambda d: to.get_attribute("value") == "billing@acme.de")
+    subject = browser.find_element(By.CSS_SELECTOR, '#modal_email input[x-model="email.subject"]')
+    assert inv["number"] in subject.get_attribute("value")
+
+    # "To me" retargets to the user's own address
+    browser.execute_script(
+        "arguments[0].click()",
+        browser.find_element(By.XPATH, f"//button[contains(., {U('email.to_me')!r})]"))
+    WebDriverWait(browser, 5).until(lambda d: to.get_attribute("value") == "max@example.org")
+    assert severe_console(browser) == []
+
+
 def test_zero_quantity_stays_zero(server, browser, testapp):
     """A typed quantity must stand as typed: qtyOf() shipped as
     `parseAmount(qty) || 1`, silently rewriting an explicit 0 into

@@ -85,6 +85,24 @@ class UserSchema(Schema):
     locale_invoices = fields.String(required=True)
     defaults = fields.Dict(allow_none=True)
 
+    # outbound e-mail (SMTP); all optional. The password is LOAD-ONLY -
+    # never dumped back to the client (a blank submission keeps the
+    # stored one, handled in the view); `smtp_configured` is the
+    # dump-only readback of whether email is set up.
+    smtp_host = fields.String(allow_none=True, validate=validate.Length(max=128))
+    smtp_port = fields.Integer(allow_none=True, validate=validate.Range(min=1, max=65535))
+    smtp_encryption = fields.String(
+        allow_none=True, validate=validate.OneOf(["none", "starttls", "ssltls"])
+    )
+    smtp_username = fields.String(allow_none=True, validate=validate.Length(max=128))
+    smtp_password = fields.String(
+        load_only=True, allow_none=True, validate=validate.Length(max=256)
+    )
+    smtp_bcc_self = fields.Boolean(load_default=False)
+    smtp_configured = fields.Function(
+        lambda obj: bool(obj.smtp_host and obj.smtp_encryption), dump_only=True
+    )
+
     # derived, dump only
     set_up = fields.Boolean(dump_only=True)
     name_full = fields.String(dump_only=True)
@@ -211,4 +229,11 @@ USER_WRITABLE = (
     "defaults",
     "einvoice",
     "taxation_basis",
+    "smtp_host",
+    "smtp_port",
+    "smtp_encryption",
+    "smtp_username",
+    "smtp_bcc_self",
+    # smtp_password is NOT here - the view keeps the stored one on a blank
+    # submission, like the login password
 )

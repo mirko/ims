@@ -9,6 +9,7 @@ from ...models import Client, Invoice, InvoiceItem, Periodic
 from ...plugins import INVOICE_TEMPLATES, PluginError, is_available
 from ...schemas import InvoiceSchema
 from ...schemas.invoice import INVOICE_WRITABLE
+from ...services import email as email_service
 from ...services import issuing, reminders
 from . import json_error, naive_utc, validation_error
 
@@ -729,6 +730,48 @@ def download_einvoice(request):
             f'attachment; filename="{invoice.number}-xrechnung.xml"'
         ),
     )
+
+
+@view_config(route_name="api.invoice_email", renderer="json", request_method="GET", permission="view")
+def invoice_email_draft(request):
+    """The editable e-mail draft for the send dialog: recipient (client's
+    address), subject and body, pre-filled per the client override / the
+    localized default with ::placeholders:: resolved."""
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    client = _owned_client(request, invoice.client_id)
+    if client is None:
+        return json_error(request, 422, error="the invoice has no client to e-mail")
+    return email_service.invoice_email_draft(request.identity, client, invoice)
+
+
+@view_config(route_name="api.invoice_email", renderer="json", request_method="POST", permission="edit")
+def send_invoice_email(request):
+    """Send an issued invoice to the given recipient over the user's SMTP.
+    Refuses when SMTP is unconfigured or the recipient is missing."""
+    user = request.identity
+    cfg = email_service.config_from_user(user)
+    if not cfg.configured:
+        return json_error(
+            request, 422,
+            error="e-mail is not configured - set up SMTP in the settings first",
+        )
+    invoice = _owned_issued_invoice(request)
+    if invoice is None:
+        return json_error(request, 404, error="unknown invoice")
+    body = request.json_body or {}
+    to = (body.get("to") or "").strip()
+    if not to:
+        return json_error(request, 422, errors={"to": ["A recipient is required"]})
+    try:
+        email_service.send_invoice_email(
+            cfg, user, invoice, to,
+            body.get("subject") or "", body.get("body") or "",
+        )
+    except email_service.EmailError as exc:
+        return json_error(request, 422, error=str(exc))
+    return {"ok": True, "to": to}
 
 
 @view_config(route_name="api.invoice_cancel", renderer="json", request_method="POST", permission="edit")

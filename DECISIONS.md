@@ -1176,3 +1176,44 @@ visible highlight.
   note). A new placeholder now surfaces in every hint automatically;
   forgetting the constant fails a test. The four view-specific catalog
   keys are gone; en/de key parity is now test-enforced, too.
+
+## 2026-07-22 (outbound e-mail: send invoices over SMTP)
+
+- IMS can e-mail an issued invoice to its client. This is the FIRST and
+  only server-side outbound connection, so the offline positioning was
+  reframed (README): "offline-capable by default", SMTP an optional
+  operator-enabled outbound - parallel to how the browser-side VAT
+  check is framed. The old "no e-mail sending" limitation was not a
+  principle but the fossil of gen1's INERT e-mail settings section,
+  dropped as dead code in gen2 (HISTORY.md); this finishes what gen1
+  intended.
+- Config is per user (host, port, encryption none/starttls/ssltls,
+  username, password, plus a "BCC every send to myself" flag); all
+  optional, e-mail is OFF until host+encryption are set. The send path
+  keys off the encryption MODE, never the port, so STARTTLS on :25 is
+  as valid as :587 - the encryption picker only SUGGESTS a port
+  (587/465/25) and never overrides a hand-set one.
+- SMTP password stored PLAINTEXT: SMTP AUTH needs the cleartext, so it
+  is a recoverable secret by nature. On a single-operator box the DB
+  already holds all business data behind the same trust boundary
+  (chosen over encrypt-at-rest, which would add a config-secret
+  dependency for marginal gain here). It is nonetheless write-only over
+  the API - never dumped back; a blank submission keeps the stored one,
+  like the login password; `smtp_configured` is the boolean read-back.
+- Subject/body: a localized built-in default (::placeholder::-filled)
+  the user edits per send, plus an optional PER-CLIENT override
+  (clients.email_subject/body). No stored templates, no preset surface
+  (considered and declined - one body per client covers a one-person
+  tool; per-send editing absorbs ad-hoc variation). The default's
+  language is the USER's own invoice locale with the standard
+  full-locale -> language -> English fallback: deliberately NO
+  country->language table and NO client-locale field are maintained
+  (both considered and dropped) - a client who needs another language
+  gets a per-client override.
+- Recipient defaults to the client's address, is editable, and has a
+  one-click "to me" to send a reference copy to the user instead.
+  Attachments: always the document PDF; for e-invoices additionally the
+  bare XRechnung XML (some B2G recipients want it separately; the
+  hybrid PDF already embeds it). All columns are nullable -> the
+  migration (b2e4a7c1d3f5) is data-preserving and e-mail stays off for
+  existing users.

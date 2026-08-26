@@ -98,6 +98,22 @@
     <div class="field-error" x-text="(errors.buyer_reference || []).join(', ')"></div>
   </div>
 
+  {# per-client e-mail override: empty = the built-in localized default.
+     Collapsed by default - most clients use the default wording. #}
+  <div class="col-12">
+    <hr class="mt-1 mb-3">
+    <details>
+      <summary class="form-label mb-0" style="cursor: pointer">{{ ui["client.email_override"] }}</summary>
+      <p class="form-text mt-1">{{ ui["client.email_override_hint"] }}</p>
+      <label class="form-label">{{ ui["client.email_subject"] }}</label>
+      <input class="form-control mb-2" type="text" x-model="client.email_subject"
+             :placeholder="t('client.email_override_placeholder')">
+      <label class="form-label">{{ ui["client.email_body"] }}</label>
+      <textarea class="form-control" rows="4" x-model="client.email_body"
+                :placeholder="t('client.email_override_placeholder')"></textarea>
+    </details>
+  </div>
+
   {# the rule draws the line between document data and IMS-only #}
   <div class="col-12">
     <hr class="mt-1 mb-3">

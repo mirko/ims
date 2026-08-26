@@ -7,6 +7,7 @@ from ...plugins import NUMBER_GENERATORS, is_available
 from ...schemas import UserSchema
 from ...schemas.user import USER_WRITABLE
 from ...security import hash_password
+from ...services import email as email_service
 from . import json_error, validation_error
 
 # Settings that define the numbering/taxation of the running business year;
@@ -114,5 +115,49 @@ def update_current(request):
             setattr(user, field, data[field])
     if data.get("password"):
         user.password_hash = hash_password(data["password"])
+    # SMTP password, like the login password: only overwrite when a value
+    # is submitted - a blank field keeps the stored one, so the settings
+    # form need not round-trip the secret. An explicit null clears it.
+    if "smtp_password" in data and data["smtp_password"]:
+        user.smtp_password = data["smtp_password"]
+    elif data.get("smtp_password", "unset") is None:
+        user.smtp_password = None
 
     return UserSchema().dump(user)
+
+
+@view_config(route_name="api.user_smtp_test", renderer="json",
+             request_method="POST", permission="edit")
+def smtp_test(request):
+    """Test SMTP settings the user is still editing (before they are
+    saved). Body: host, port, encryption, username, password (blank
+    reuses the stored one), and mode: "connection" (connect + auth only)
+    or "test_email" (send a message to the user's own address)."""
+    user = request.identity
+    body = request.json_body or {}
+    encryption = body.get("encryption")
+    if encryption not in ("none", "starttls", "ssltls"):
+        return json_error(request, 422, errors={"encryption": ["Choose an encryption mode"]})
+    try:
+        port = int(body.get("port") or 0)
+    except (TypeError, ValueError):
+        return json_error(request, 422, errors={"port": ["Not a valid port"]})
+    if not body.get("host"):
+        return json_error(request, 422, errors={"host": ["A host is required"]})
+
+    cfg = email_service.SmtpConfig(
+        host=body["host"], port=port, encryption=encryption,
+        username=body.get("username") or None,
+        # blank password on the form -> use the stored one (so a test
+        # need not re-enter the secret)
+        password=body.get("password") or user.smtp_password or None,
+    )
+    mode = body.get("mode", "connection")
+    try:
+        if mode == "test_email":
+            email_service.send_test_email(cfg, user)
+        else:
+            email_service.test_connection(cfg)
+    except email_service.EmailError as exc:
+        return json_error(request, 422, error=str(exc))
+    return {"ok": True}

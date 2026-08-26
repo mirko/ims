@@ -86,6 +86,20 @@ class User(Base):
     )
     defaults: Mapped[dict | None] = mapped_column(JSON)
 
+    # Outbound e-mail (SMTP). All optional: email is OFF unless a host and
+    # an encryption mode are set. smtp_encryption is one of "none" /
+    # "starttls" / "ssltls"; the password is stored as-is (SMTP AUTH needs
+    # the cleartext) - the API never dumps it back (see schemas/user.py).
+    smtp_host: Mapped[str | None] = mapped_column(Unicode(128))
+    smtp_port: Mapped[int | None] = mapped_column(SmallInteger)
+    smtp_encryption: Mapped[str | None] = mapped_column(Unicode(8))
+    smtp_username: Mapped[str | None] = mapped_column(Unicode(128))
+    smtp_password: Mapped[str | None] = mapped_column(Unicode(256))
+    # BCC every sent invoice to the user's own address (their records copy)
+    smtp_bcc_self: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0"
+    )
+
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow
     )

@@ -42,6 +42,12 @@ class Client(Base):
     # schema (invoices/text_presets/item_presets carry the same column;
     # renamed from gen1's "notes" for exactly that consistency)
     comment: Mapped[str | None] = mapped_column(UnicodeText)
+    # per-client override of the invoice-e-mail subject/body. Empty = use
+    # the built-in localized default (language derived from country_id,
+    # English fallback). The send dialog pre-fills from here and stays
+    # editable per send; ::placeholder:: substitution applies like prose.
+    email_subject: Mapped[str | None] = mapped_column(Unicode(256))
+    email_body: Mapped[str | None] = mapped_column(UnicodeText)
     date_created: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow
     )

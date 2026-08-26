@@ -639,6 +639,10 @@ document.addEventListener("alpine:init", () => {
     noteDraft: "",
     // reminder composer working state
     notice: { name: "", presetId: "", body: "" },
+    // send-by-e-mail dialog
+    email: { to: "", subject: "", body: "" },
+    emailBusy: false,
+    emailResult: null,
     money,
     fmtDate,
     isoDay,
@@ -826,6 +830,39 @@ document.addEventListener("alpine:init", () => {
 
     phHint() {
       return placeholdersHint(this.placeholders.reminder);
+    },
+
+    async openEmail() {
+      this.emailResult = null;
+      try {
+        // the pre-filled draft: recipient + localized/overridden subject
+        // and body with placeholders resolved
+        this.email = await api("/api/invoices/" + this.inv.id + "/email");
+      } catch (err) {
+        this.error = parseError(err).message;
+        return;
+      }
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("modal_email")
+      ).show();
+    },
+
+    async sendEmail() {
+      this.emailBusy = true;
+      this.emailResult = null;
+      try {
+        await api("/api/invoices/" + this.inv.id + "/email", {
+          method: "POST",
+          body: { to: this.email.to, subject: this.email.subject, body: this.email.body },
+        });
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("modal_email")
+        ).hide();
+      } catch (err) {
+        this.emailResult = { ok: false, message: parseError(err).message };
+      } finally {
+        this.emailBusy = false;
+      }
     },
 
     async snoozeReminder(days) {
@@ -1930,6 +1967,8 @@ document.addEventListener("alpine:init", () => {
       vat_id: "",
       buyer_reference: "",
       comment: "",
+      email_subject: "",
+      email_body: "",
     },
     errors: {},
     error: null,
@@ -1967,6 +2006,9 @@ document.addEventListener("alpine:init", () => {
       // validator rightly rejects "" as an email address
       if (!body.email) body.email = null;
       if (!body.buyer_reference) body.buyer_reference = null;
+      // empty override -> null (fall back to the built-in localized default)
+      if (!body.email_subject) body.email_subject = null;
+      if (!body.email_body) body.email_body = null;
       try {
         const res = clientId
           ? await api("/api/clients/" + clientId, { method: "PUT", body })
@@ -2003,6 +2045,9 @@ document.addEventListener("alpine:init", () => {
       if (!body.vat_id) body.vat_id = null;
       if (!body.email) body.email = null;
       if (!body.buyer_reference) body.buyer_reference = null;
+      // empty override -> null (fall back to the built-in localized default)
+      if (!body.email_subject) body.email_subject = null;
+      if (!body.email_body) body.email_body = null;
       try {
         const saved = await api("/api/clients/" + this.clientId,
                                 { method: "PUT", body });
@@ -2498,6 +2543,11 @@ document.addEventListener("alpine:init", () => {
     // which EU identifier applies: "none" | "vat" | "ku"; only the
     // selected one is submitted, the backend enforces exclusivity
     euIdKind: "none",
+    // SMTP UI state
+    smtpConfigured: false,
+    portTouched: false,
+    smtpBusy: false,
+    smtpResult: null,   // {ok, message}
     errors: {},
     error: null,
     saved: false,
@@ -2550,6 +2600,15 @@ document.addEventListener("alpine:init", () => {
         date_businessyear_start: isoDay(u.date_businessyear_start),
         locale_interface: u.locale_interface || "",
         locale_invoices: u.locale_invoices || "",
+        // outbound e-mail (SMTP). The password stays blank on load - a
+        // blank submission keeps the stored one (smtp_configured tells us
+        // whether one exists); typing replaces it.
+        smtp_host: u.smtp_host || "",
+        smtp_port: u.smtp_port || "",
+        smtp_encryption: u.smtp_encryption || "none",
+        smtp_username: u.smtp_username || "",
+        smtp_password: "",
+        smtp_bcc_self: !!u.smtp_bcc_self,
         // config-only: prose defaults live in text presets / l10n now
         defaults: {
           vat_incl: (u.defaults || {}).vat_incl || 0,
@@ -2557,6 +2616,12 @@ document.addEventListener("alpine:init", () => {
           text_preset_id: (u.defaults || {}).text_preset_id || "",
         },
       };
+      // a saved password exists -> the field's placeholder says so, and a
+      // blank submission keeps it
+      this.smtpConfigured = !!u.smtp_configured;
+      // the port is "custom" once the user edits it; until then the
+      // encryption picker suggests the conventional port
+      this.portTouched = !!u.smtp_port;
       this.euIdKind = u.vat_id ? "vat" : u.ku_id ? "ku" : "none";
       // the KU-IdNr option only exists for small-business profiles
       this.$watch("form.no_vat", (noVat) => {
@@ -2600,6 +2665,42 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
+    // encryption picker suggests the conventional port, but never
+    // overrides a port the user has typed (STARTTLS is commonly 587 but
+    // 25 is valid too - the send path keys off the mode, not the port)
+    suggestPort() {
+      if (this.portTouched) return;
+      this.form.smtp_port =
+        { starttls: 587, ssltls: 465, none: 25 }[this.form.smtp_encryption] || "";
+    },
+
+    async testSmtp(mode) {
+      this.smtpBusy = true;
+      this.smtpResult = null;
+      try {
+        await api("/api/user/smtp-test", {
+          method: "POST",
+          body: {
+            host: this.form.smtp_host,
+            port: this.form.smtp_port ? parseInt(this.form.smtp_port) : 0,
+            encryption: this.form.smtp_encryption,
+            username: this.form.smtp_username || null,
+            password: this.form.smtp_password || null,  // blank -> stored
+            mode,
+          },
+        });
+        this.smtpResult = {
+          ok: true,
+          message: mode === "test_email"
+            ? t("settings.smtp_test_email_sent") : t("settings.smtp_test_ok"),
+        };
+      } catch (err) {
+        this.smtpResult = { ok: false, message: parseError(err).message };
+      } finally {
+        this.smtpBusy = false;
+      }
+    },
+
     async save() {
       this.busy = true;
       this.error = null;
@@ -2607,6 +2708,13 @@ document.addEventListener("alpine:init", () => {
       this.errors = {};
       const body = Object.assign({}, this.form);
       body.defaults = Object.assign({}, body.defaults);
+      // SMTP: empty host/port/encryption submit as null (email OFF); a
+      // blank password keeps the stored one, so drop it from the payload
+      body.smtp_host = body.smtp_host || null;
+      body.smtp_port = body.smtp_port ? parseInt(body.smtp_port) : null;
+      body.smtp_encryption = body.smtp_host ? body.smtp_encryption : null;
+      body.smtp_username = body.smtp_username || null;
+      if (!body.smtp_password) delete body.smtp_password;
       if (!body.defaults.text_preset_id) delete body.defaults.text_preset_id;
       body.vats_id = body.no_vat ? null : body.vats_id || null;
       delete body.no_vat;
@@ -2632,6 +2740,8 @@ document.addEventListener("alpine:init", () => {
         this.saved = true;
         this.form.password = "";
         this.form.password_2 = "";
+        this.form.smtp_password = "";
+        this.smtpConfigured = !!this.user.smtp_configured;
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
         const parsed = parseError(err);

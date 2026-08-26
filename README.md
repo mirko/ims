@@ -43,6 +43,15 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   belonging to a year (issued, created, service period, paid, or still
   open - filterable) and exports a whole year's documents as one ZIP
   or as one merged PDF for printing.
+- **E-mail delivery** (optional): with per-user SMTP configured
+  (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
+  an issued invoice is sent to the client with the PDF attached (plus
+  the bare XRechnung XML for e-invoices). Subject and body come from a
+  localized default (or a per-client override), pre-filled with
+  placeholders and editable per send; the recipient defaults to the
+  client but can be redirected to yourself for reference, and every
+  send can be BCC'd to your own address. Off until you set up SMTP -
+  see the offline note below.
 - **VAT treatments** as an explicit, enforced model: standard, small
   business (§ 19 UStG), exempt, reverse charge, non-taxable abroad -
   each with its statutory notice on the document and its identifier
@@ -100,13 +109,14 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   the verdict (verified / unverified / verification failed), and any
   edit of the attested data voids it. Never automatic - and the call
   is made by **your browser**, not by the server.
-- **Fully offline-capable**: the IMS server needs no internet access
-  at runtime - ever. No CDN assets, no external fonts, no telemetry,
+- **Offline-capable by default**: out of the box the IMS server needs
+  no internet access - no CDN assets, no external fonts, no telemetry,
   no API calls leave the machine; PDF generation runs through a local
-  LaTeX toolchain. It works the same on an air-gapped host. Even the
-  user-triggered VAT-ID verification above keeps it that way: that
-  one call originates in the user's browser, which hands the
-  authority's response to IMS for archival.
+  LaTeX toolchain, and it runs the same on an air-gapped host. The
+  user-triggered VAT-ID verification keeps to this even when used: that
+  one call originates in the user's browser, not the server. The single
+  optional exception is outbound e-mail (below): the server talks to an
+  SMTP host only once you configure one, and never otherwise.
 - **Self-contained and small**: SQLite by default, vendored frontend
   libraries verified against registry integrity hashes, reference data
   (country, currency, VAT-rate and unit-code lists) mirrored as
@@ -124,8 +134,10 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   often demand naked XML with a Leitweg-ID - the XML download covers
   that, but portal workflows are out of scope, as is receiving/parsing
   inbound e-invoices.
-- **No e-mail sending**: documents are downloaded and sent by you;
-  IMS never talks to a mail server.
+- **E-mail is send-only and manual**: with SMTP configured, IMS sends
+  an invoice when you click send; it never polls, receives, or parses
+  inbound mail, and there is no automatic/scheduled dispatch. Without
+  SMTP configured, documents are downloaded and sent by you.
 - **Server-generated error messages are English** even in the German
   UI (API validation texts; localizing them needs an error-code
   contract, not a string sweep).

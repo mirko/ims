@@ -333,6 +333,66 @@
           </div>
         </fieldset>
 
+        <fieldset class="mb-4">
+          <legend class="h5">{{ ui["settings.smtp_heading"] }}</legend>
+          <p class="text-muted small">{{ ui["settings.smtp_hint"] }}</p>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">{{ ui["settings.smtp_host"] }}</label>
+              <input class="form-control" type="text" x-model="form.smtp_host"
+                     placeholder="smtp.example.org" autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ ui["settings.smtp_port"] }}</label>
+              <input class="form-control" type="number" min="1" max="65535"
+                     x-model="form.smtp_port" @input="portTouched = true"
+                     autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ ui["settings.smtp_encryption"] }}</label>
+              <select class="form-select" x-model="form.smtp_encryption" @change="suggestPort()">
+                <option value="none">{{ ui["settings.smtp_enc_none"] }}</option>
+                <option value="starttls">STARTTLS</option>
+                <option value="ssltls">SSL/TLS</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ ui["settings.smtp_username"] }}</label>
+              <input class="form-control" type="text" x-model="form.smtp_username"
+                     autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ ui["settings.smtp_password"] }}</label>
+              <input class="form-control" type="password" x-model="form.smtp_password"
+                     autocomplete="new-password"
+                     :placeholder="smtpConfigured ? t('settings.smtp_password_kept') : ''">
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="smtp_bcc_self"
+                       x-model="form.smtp_bcc_self">
+                <label class="form-check-label" for="smtp_bcc_self">
+                  {{ ui["settings.smtp_bcc_self"] }}
+                </label>
+              </div>
+            </div>
+            <div class="col-12">
+              {# the test uses the form values as-is, no save needed #}
+              <button type="button" class="btn btn-outline-secondary btn-sm me-2"
+                      @click="testSmtp('connection')" :disabled="smtpBusy || !form.smtp_host">
+                {{ ui["settings.smtp_test_connection"] }}
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm"
+                      @click="testSmtp('test_email')" :disabled="smtpBusy || !form.smtp_host">
+                {{ ui["settings.smtp_test_email"] }}
+              </button>
+              <span class="ms-2 small" x-show="smtpResult"
+                    :class="smtpResult && smtpResult.ok ? 'text-success' : 'text-danger'"
+                    x-text="smtpResult ? smtpResult.message : ''"></span>
+            </div>
+          </div>
+        </fieldset>
+
         <button type="submit" class="btn btn-primary" :disabled="busy">{{ ui["settings.save"] }}</button>
       </form>
     </template>

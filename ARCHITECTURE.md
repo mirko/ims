@@ -217,6 +217,25 @@ collection state. The offer itself lives as inline dashboard cards
 create-reminder / mark-paid / snooze / mute actions - and, elaborated,
 as an inline composer on the invoice detail page. No popups.
 
+### Outbound e-mail (the only server-side outbound)
+
+`services/email.py` sends an issued invoice to its client over the
+user's SMTP; nothing else in IMS opens an outbound connection, and this
+one is dormant until a user configures SMTP (host + encryption). The
+service works on an explicit `SmtpConfig`, never global state, so the
+settings page can test a config the user is still editing (before it is
+saved). Encryption dispatches on the MODE (ssltls = implicit-TLS
+socket, starttls = upgrade, none = cleartext), never the port. The
+password is stored in the clear (SMTP AUTH needs it) but is write-only
+over the API. The send dialog's subject/body come from a localized
+built-in default or a per-client override (`clients.email_subject/
+body`), `::placeholder::`-substituted once at draft time and editable
+per send; the default's language is the user's own invoice locale
+(standard catalog fallback, no country/language table). Attachments:
+the document PDF, plus the bare XRechnung XML for e-invoices. The
+recipient defaults to the client but can be sent to the user instead,
+and every send optionally BCCs the user (`users.smtp_bcc_self`).
+
 ## Business-year arithmetic
 
 Business years start on any day (`date_businessyear_start` anchors
@@ -291,7 +310,12 @@ and separate (see TEMPLATES.md).
   /api/invoices/{id}` (PUT edits drafts and reissues the last invoice;
   PATCH sets `date_cleared`, `remind_after` and `comment`),
   `POST /api/invoices/{id}/issue`,
-  `POST /api/invoices/{id}/cancel`
+  `POST /api/invoices/{id}/cancel`,
+  `GET/POST /api/invoices/{id}/email` (GET = the editable draft the send
+  dialog pre-fills; POST = send)
+- `POST /api/user/smtp-test` - tests the SMTP config the settings form
+  is still editing (connection or a test mail to the user), before it
+  is saved
 - `GET/POST /api/invoices/drafts` - drafts are year-independent stencils
   with their own collection (creation deliberately NOT a flag on the
   invoice POST: different validation, different side effects)

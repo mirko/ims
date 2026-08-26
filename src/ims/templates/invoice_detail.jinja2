@@ -38,6 +38,10 @@
             </template>
           </div>
           <button class="btn btn-outline-secondary" @click="printDocument()" :disabled="!inv.final">{{ ui["detail.print"] }}</button>
+          {# e-mail: only when the user has SMTP configured (else the
+             button would only lead to a "not configured" dead end) #}
+          <button class="btn btn-outline-secondary" x-show="user && user.smtp_configured"
+                  :disabled="!inv.final" @click="openEmail()">{{ ui["detail.send_email"] }}</button>
           <a class="btn btn-outline-secondary" :href="'/invoices/new?from=' + inv.id" x-show="!inv.cancels">{{ ui["detail.edit_as_new"] }}</a>
           {# edit-last: same eligibility as Delete (and not a
              cancellation - its content derives from the original) #}
@@ -294,6 +298,48 @@
 
         <div class="col-lg-8">
           <iframe x-ref="docframe" class="document-frame" title="invoice document"></iframe>
+        </div>
+      </div>
+
+      {# send-by-e-mail dialog: recipient defaults to the client, editable;
+         "to me" sends to the user's own address for reference; subject/
+         body pre-filled from the localized default / client override #}
+      <div class="modal fade" id="modal_email" tabindex="-1" x-ref="emailModal">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">{{ ui["email.dialog_title"] }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="alert alert-danger" x-show="emailResult && !emailResult.ok"
+                   x-text="emailResult ? emailResult.message : ''"></div>
+              <div class="mb-3">
+                <label class="form-label">{{ ui["email.to"] }}</label>
+                <div class="input-group">
+                  <input class="form-control" type="email" x-model="email.to">
+                  <button class="btn btn-outline-secondary" type="button"
+                          @click="email.to = user.email"
+                          :disabled="!user.email">{{ ui["email.to_me"] }}</button>
+                </div>
+                <small class="form-text">{{ ui["email.to_hint"] }}</small>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">{{ ui["email.subject"] }}</label>
+                <input class="form-control" type="text" x-model="email.subject">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">{{ ui["email.body"] }}</label>
+                <textarea class="form-control" rows="8" x-model="email.body"></textarea>
+              </div>
+              <p class="form-text mb-0" x-show="user.smtp_bcc_self">{{ ui["email.bcc_note"] }}</p>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ ui["common.cancel"] }}</button>
+              <button type="button" class="btn btn-primary" :disabled="emailBusy || !email.to"
+                      @click="sendEmail()" x-text="emailBusy ? t('email.sending') : t('email.send')"></button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
