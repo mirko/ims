@@ -1258,3 +1258,15 @@ visible highlight.
   known. Changed from: version only - deploys without a version bump
   served fresh templates with day-old cached app.js until a hard reload
   (e.g. the July "card shows, Edit button missing" incident).
+
+## 2026-12-03 (VAT ids stored canonical)
+
+- `users.vat_id` and `clients.vat_id` are canonicalized on load
+  (separators dropped, upper-cased) and existing rows were migrated
+  (c4f8d2a61e93). Chosen over normalizing only for the BZSt request:
+  the stored id is also what documents print and the e-invoice XML
+  carries, so it must not depend on how it was typed. Consequence: an
+  id typed with separators prints without them (`CHE-123.456.789 MWST`
+  -> `CHE123456789MWST`). Re-entering the same id in another format is
+  not an edit and keeps a stored verification. Steuernummer and KU-IdNr
+  are untouched (their separators are part of the format).

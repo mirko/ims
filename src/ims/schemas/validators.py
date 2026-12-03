@@ -35,3 +35,27 @@ def normalized_bic(value: str) -> str:
     if not re.fullmatch(r"[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?", v):
         raise ValidationError("Not a valid BIC")
     return v
+
+
+def normalized_vat_id(value):
+    """Canonical VAT identifier: separators of any kind (spaces, dots,
+    hyphens, slashes) dropped, upper-cased - "fr 40 303.265.045" ->
+    "FR40303265045", "CHE-123.456.789 MWST" -> "CHE123456789MWST". The
+    stored form is what the BZSt check, the e-invoice XML and the printed
+    documents use, so it must not depend on how it was typed. Only for
+    vat_id fields: the Steuernummer and the KU-IdNr carry meaningful
+    separators. Blank after stripping -> None (no identifier)."""
+    import re
+
+    if not isinstance(value, str):
+        return value
+    canonical = re.sub(r"[^0-9A-Za-z]", "", value).upper()
+    return canonical or None
+
+
+def normalize_vat_id_field(data):
+    """pre_load helper: canonicalize data["vat_id"] when present."""
+    if isinstance(data, dict) and "vat_id" in data:
+        data = dict(data)
+        data["vat_id"] = normalized_vat_id(data["vat_id"])
+    return data

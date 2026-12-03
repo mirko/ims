@@ -1,8 +1,8 @@
-from marshmallow import Schema, ValidationError, fields, validate, validates_schema
+from marshmallow import Schema, ValidationError, fields, pre_load, validate, validates_schema
 
 from .. import refdata
 from .invoice import _RelatedInvoiceSchema
-from .validators import member_of, normalized_bic, normalized_iban
+from .validators import member_of, normalize_vat_id_field, normalized_bic, normalized_iban
 
 
 class UserSchema(Schema):
@@ -123,6 +123,10 @@ class UserSchema(Schema):
     country = fields.Function(
         lambda obj: refdata.countries().get(obj.country_id), dump_only=True
     )
+
+    @pre_load
+    def canonical_vat_id(self, data, **kwargs):
+        return normalize_vat_id_field(data)
 
     @validates_schema
     def check_passwords(self, data, **kwargs):

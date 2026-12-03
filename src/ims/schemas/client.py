@@ -1,7 +1,7 @@
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, fields, pre_load, validate
 
 from .. import refdata
-from .validators import member_of
+from .validators import member_of, normalize_vat_id_field
 
 
 class ClientSchema(Schema):
@@ -55,6 +55,10 @@ class ClientSchema(Schema):
     country = fields.Function(
         lambda obj: refdata.countries().get(obj.country_id), dump_only=True
     )
+
+    @pre_load
+    def canonical_vat_id(self, data, **kwargs):
+        return normalize_vat_id_field(data)
 
 
 CLIENT_WRITABLE = (

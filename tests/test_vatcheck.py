@@ -124,3 +124,36 @@ def test_edits_reset_the_verification(testapp):
     ).json
     assert updated["vat_check_status"] is None
     assert updated["vat_check_result"] is None
+
+
+def test_vat_ids_are_stored_canonical(testapp):
+    """VAT ids are stored without separators, upper-cased, however typed
+    (clients and the user's own); the KU-IdNr keeps its hyphen."""
+    token = login(testapp)
+    client = _client(testapp, token, vat_id=" fr 12.345-678/901 ")
+    assert client["vat_id"] == "FR12345678901"
+    from .test_settings import _current_settings
+
+    body = _current_settings(testapp)
+    body["vat_id"] = "de 123 456 789"
+    me = testapp.put_json("/api/user", body, headers=api_headers(token), status=200).json
+    assert me["vat_id"] == "DE123456789"
+
+
+def test_reformatted_same_id_keeps_the_verification(testapp):
+    """Re-entering the SAME id in another format is not an edit of an
+    attested fact: it canonicalizes to the stored value, so the
+    verification survives."""
+    token = login(testapp)
+    client = _client(testapp, token)
+    testapp.post_json(
+        f"/api/clients/{client['id']}/vat-check",
+        _response(ergFirmenname="A", ergStrasse="A", ergPlz="A", ergOrt="A"),
+        headers=api_headers(token), status=200,
+    )
+    updated = testapp.put_json(
+        f"/api/clients/{client['id']}", dict(CLIENT, vat_id="fr 123 456 789 01"),
+        headers=api_headers(token), status=200,
+    ).json
+    assert updated["vat_id"] == "FR12345678901"
+    assert updated["vat_check_status"] == "verified"

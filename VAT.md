@@ -114,6 +114,13 @@ OSS/destination-country B2C.
 | `users.ku_id` | KU-IdNr | optional; only storable on small-business profiles (`vats_id` NULL); mutually exclusive with `vat_id` |
 | `clients.vat_id` | recipient's USt-IdNr | optional; required before a reverse-charge invoice can be issued to that client |
 
+Both `vat_id` columns are stored **canonical**: separators of any kind
+dropped, upper-cased (`fr 40 303.265.045` -> `FR40303265045`), however
+typed (since 2026-12-03, existing rows migrated) - the form printed on
+documents, sent to the BZSt and written to the e-invoice XML. The
+Steuernummer and the KU-IdNr keep their separators (they are part of
+the format).
+
 Two of these constraints are **design decisions, not legal
 requirements** - flagged here so nobody mistakes them for law:
 
