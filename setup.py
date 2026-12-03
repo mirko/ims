@@ -38,6 +38,11 @@ def _revision():
 class build_py_with_revision(build_py):
     def run(self):
         super().run()
+        # editable installs (pip install -e) copy nothing into build_lib -
+        # writing there raised FileNotFoundError - and a live checkout must
+        # not freeze a revision anyway: ims.buildinfo asks git directly
+        if getattr(self, "editable_mode", False):
+            return
         rev = _revision()
         if rev:
             path = os.path.join(self.build_lib, "ims", "_buildinfo.py")
