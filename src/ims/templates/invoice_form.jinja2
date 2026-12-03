@@ -45,9 +45,10 @@
           {# BZSt USt-IdNr. verification of the SELECTED client - the
              user-triggered outbound call, mirrored from the client form #}
           <div class="d-flex flex-wrap align-items-center gap-2 mt-1"
-               x-show="client && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
+               x-show="client && vatCheckRoute(client.vat_id)">
             <button type="button" class="btn btn-sm btn-outline-secondary"
-                    :disabled="busy" @click="verifyClientVat()">{{ ui["vatcheck.button"] }}</button>
+                    :disabled="busy" @click="verifyClientVat()"
+                    x-text="client && vatCheckRoute(client.vat_id) === 'uid-ch' ? t('vatcheck.button_ch') : t('vatcheck.button')"></button>
             <span class="badge" x-show="client && client.vat_check_status"
                   :class="vatCheckBadge(client).cls" :title="vatCheckTooltip(client)"
                   x-text="vatCheckBadge(client).text"></span>

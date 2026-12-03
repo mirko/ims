@@ -102,19 +102,23 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   captions form item "types", bulk authoring, unit codes).
 - **Localized UI** (English and German, proper invoicing terminology)
   and localized documents (separate catalogs; de/en shipped).
-- **VAT-ID verification (BZSt eVatR)**: one button in the client
-  editor and on the invoice form runs the qualified confirmation
-  (§ 18e UStG) of a foreign EU USt-IdNr against the official register
-  - the authority compares name and address, IMS shows and archives
-  the verdict (verified / unverified / verification failed), and any
-  edit of the attested data voids it. Never automatic - and the call
-  is made by **your browser**, not by the server.
+- **VAT-ID verification (BZSt eVatR, Swiss UID register)**: one
+  button in the client editor and on the invoice form checks the
+  client's id against the register its prefix belongs to. Foreign EU
+  ids get the BZSt qualified confirmation (§ 18e UStG) - the authority
+  compares name and address; Swiss CHE numbers are checked against the
+  federal UID register (active VAT number or not). IMS archives only
+  real verdicts (verified / details not confirmed / mismatch / not
+  valid); a refused or failed query is reported and stores nothing,
+  and any edit of the attested data voids the verdict. Never
+  automatic - and the call is made by **your browser**, not by the
+  server.
 - **Offline-capable by default**: out of the box the IMS server needs
   no internet access - no CDN assets, no external fonts, no telemetry,
   no API calls leave the machine; PDF generation runs through a local
   LaTeX toolchain, and it runs the same on an air-gapped host. The
-  user-triggered VAT-ID verification keeps to this even when used: that
-  one call originates in the user's browser, not the server. The single
+  user-triggered VAT-ID verification keeps to this even when used: the
+  register queries originate in the user's browser, not the server. The single
   optional exception is outbound e-mail (below): the server talks to an
   SMTP host only once you configure one, and never otherwise.
 - **Self-contained and small**: SQLite by default, vendored frontend

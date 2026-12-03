@@ -132,3 +132,65 @@ def evaluate(data: dict) -> dict:
         "checked_at": utcnow(),
         "result": data,
     }
+
+
+# --------------------------------------------------------------------------
+# Swiss numbers: the BFS UID register (www.uid-wse.admin.ch, SOAP)
+# --------------------------------------------------------------------------
+#
+# eVatR covers EU member states only; Swiss "CHE..." numbers are checked
+# against the federal UID register's public ValidateVatNumber operation
+# (free, no key, CORS-open - verified 2026-12-03). It answers a single
+# boolean: is this an ACTIVE Swiss VAT (MWST) number. No name/address
+# comparison exists, so the best outcome is "valid" - never "verified".
+# Like eVatR, the BROWSER makes the call and submits
+# {"service": "uid-ch", "vatNumber": "CHE123456789", "result": bool} or,
+# for a SOAP fault, {"service": "uid-ch", "vatNumber": ..., "fault": "..."}.
+# The register is due to be replaced from 2028 (Business Enterprise
+# Register) - the URL lives in app.js (UID_CH_URL).
+
+UID_CH_SERVICE = "uid-ch"
+# the fault the register answers for a malformed number (verified live)
+UID_CH_MALFORMED_FAULT = "Data_validation_failed"
+
+
+def uid_ch_number(vat_id: str | None) -> str | None:
+    """The register's input form for a stored (canonical) Swiss id:
+    "CHE" + the nine digits. The canonical form keeps a "MWST"/"TVA"/
+    "IVA" suffix, which the register rejects as malformed (verified)."""
+    import re
+
+    m = re.fullmatch(r"CHE(\d{9})[A-Z]*", vat_id or "")
+    return f"CHE{m.group(1)}" if m else None
+
+
+def validate_uid_ch_response(data, vat_id: str) -> dict:
+    """Plausibility of a browser-submitted UID-register answer before it
+    is archived: exactly the documented keys, the number the client
+    actually holds, a boolean result or a fault string."""
+    if not isinstance(data, dict) or data.get("service") != UID_CH_SERVICE:
+        raise InvalidResponse("expected a UID register answer")
+    if set(data) - {"service", "vatNumber", "result", "fault"}:
+        raise InvalidResponse("unexpected keys in the UID register answer")
+    if data.get("vatNumber") != uid_ch_number(vat_id):
+        raise InvalidResponse("the answer is for a different number")
+    has_result = isinstance(data.get("result"), bool)
+    has_fault = isinstance(data.get("fault"), str) and len(data["fault"]) <= 200
+    if has_result == has_fault:
+        raise InvalidResponse("expected either a boolean result or a fault")
+    return data
+
+
+def evaluate_uid_ch(data: dict) -> dict:
+    """valid (active Swiss VAT number - details are never compared) /
+    failed (not an active VAT number); a SOAP fault is no verdict:
+    malformed number, or the register could not answer."""
+    if "fault" in data:
+        category = ("malformed" if data["fault"] == UID_CH_MALFORMED_FAULT
+                    else "unavailable")
+        raise NotAVerdict(category, data["fault"])
+    return {
+        "status": "valid" if data["result"] else "failed",
+        "checked_at": utcnow(),
+        "result": data,
+    }

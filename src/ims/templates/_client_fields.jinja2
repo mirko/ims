@@ -76,9 +76,10 @@
     {# BZSt eVatR: user-triggered only (offline-first; the one outbound
        call). Foreign EU ids only; saves the form first so the check
        attests what is stored. #}
-    <div class="d-flex flex-wrap align-items-center gap-2 mt-1" x-show="clientId && client.vat_id && !client.vat_id.trim().toUpperCase().startsWith('DE')">
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-1" x-show="clientId && vatCheckRoute(client.vat_id)">
       <button type="button" class="btn btn-sm btn-outline-secondary"
-              :disabled="busy" @click="verifyVat()">{{ ui["vatcheck.button"] }}</button>
+              :disabled="busy" @click="verifyVat()"
+              x-text="vatCheckRoute(client.vat_id) === 'uid-ch' ? t('vatcheck.button_ch') : t('vatcheck.button')"></button>
       <span class="badge" x-show="vatCheck.status" :class="vatCheckBadge().cls"
             :title="vatCheckTooltip()" x-text="vatCheckBadge().text"></span>
     </div>

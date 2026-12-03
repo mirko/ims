@@ -249,6 +249,7 @@ function vatCheckBadgeFor(state) {
 function vatCheckTooltipFor(state) {
   const result = state && state.result;
   if (!result) return "";
+  if (result.service === "uid-ch") return t("vatcheck.uid_ch_hint");
   const fields = [["ergFirmenname", "vatcheck.field.name"],
                   ["ergStrasse", "vatcheck.field.street"],
                   ["ergPlz", "vatcheck.field.zip"],
@@ -269,10 +270,77 @@ function vatCheckTooltipFor(state) {
  * throw - an unreachable BZSt is not a verdict. */
 const EVATR_URL = "https://api.evatr.vies.bzst.de/app/v1/abfrage";
 
+/* Which register can verify a VAT id - by prefix of its canonical form
+ * (separators dropped, upper-cased; the server stores it that way):
+ * "evatr" for EU member states except DE (BZSt eVatR confirms FOREIGN EU
+ * ids only; Greece is "EL", Northern Ireland "XI"), "uid-ch" for Swiss
+ * CHE + 9 digits (federal UID register), null otherwise (no button). */
+const EVATR_PREFIXES = ["AT", "BE", "BG", "CY", "CZ", "DK", "EE", "EL", "ES",
+  "FI", "FR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT",
+  "RO", "SE", "SI", "SK", "XI"];
+
+function canonicalVatId(value) {
+  return String(value || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+}
+
+function vatCheckRoute(vatId) {
+  const v = canonicalVatId(vatId);
+  if (/^CHE\d{9}/.test(v)) return "uid-ch";
+  if (EVATR_PREFIXES.includes(v.slice(0, 2))) return "evatr";
+  return null;
+}
+
+/* Swiss ids: the federal UID register's public SOAP service (free, no
+ * key, CORS-open - verified 2026-12-03). ValidateVatNumber answers one
+ * boolean: active Swiss VAT number or not; a malformed number is a SOAP
+ * fault. The register is due to be replaced from 2028 - this URL then. */
+const UID_CH_URL = "https://www.uid-wse.admin.ch/V5.0/PublicServices.svc";
+const UID_CH_NS = "http://www.uid.admin.ch/xmlns/uid-wse";
+
+async function uidChQuery(vatId) {
+  // the register wants "CHE" + 9 digits; the canonical form may carry a
+  // MWST/TVA/IVA suffix, which it rejects as malformed (verified)
+  const vatNumber = "CHE" + canonicalVatId(vatId).slice(3, 12);
+  const envelope = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
+    + '<s:Body><ValidateVatNumber xmlns="' + UID_CH_NS + '">'
+    + "<vatNumber>" + vatNumber + "</vatNumber>"
+    + "</ValidateVatNumber></s:Body></s:Envelope>";
+  let text;
+  try {
+    const res = await fetch(UID_CH_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/xml; charset=utf-8",
+        SOAPAction: '"' + UID_CH_NS + '/IPublicServices/ValidateVatNumber"',
+      },
+      body: envelope,
+    });
+    text = await res.text();
+  } catch (err) {
+    const failure = new Error(t("vatcheck.unreachable_ch"));
+    failure.evatr = true; // carries a user-facing message of its own
+    throw failure;
+  }
+  const doc = new DOMParser().parseFromString(text, "text/xml");
+  const result = doc.getElementsByTagNameNS(UID_CH_NS, "ValidateVatNumberResult")[0];
+  if (result) {
+    return { service: "uid-ch", vatNumber, result: result.textContent.trim() === "true" };
+  }
+  const fault = doc.getElementsByTagName("faultstring")[0];
+  return { service: "uid-ch", vatNumber, fault: fault ? fault.textContent.trim() : "no answer" };
+}
+
+/* the answer to submit to /api/clients/{id}/vat-check for a client */
+async function vatVerifyQuery(userVatId, client) {
+  return vatCheckRoute(client.vat_id) === "uid-ch"
+    ? uidChQuery(client.vat_id)
+    : evatrQuery(userVatId, client);
+}
+
 async function evatrQuery(userVatId, client) {
   const payload = {
-    anfragendeUstid: (userVatId || "").replace(/ /g, ""),
-    angefragteUstid: (client.vat_id || "").replace(/ /g, ""),
+    anfragendeUstid: canonicalVatId(userVatId),
+    angefragteUstid: canonicalVatId(client.vat_id),
     firmenname: client.name_full || "",
     strasse: ((client.street || "") + " " + (client.house_nr || "")).trim(),
     plz: client.zip_code || "",
@@ -1878,14 +1946,15 @@ document.addEventListener("alpine:init", () => {
 
     async verifyClientVat() {
       if (!this.client) return;
-      if (!(this.user && this.user.vat_id)) {
+      // only the BZSt route authenticates with the user's own USt-IdNr.
+      if (vatCheckRoute(this.client.vat_id) === "evatr" && !(this.user && this.user.vat_id)) {
         this.error = t("vatcheck.own_id_missing");
         return;
       }
       this.busy = true;
       this.error = null;
       try {
-        const response = await evatrQuery(this.user.vat_id, this.client);
+        const response = await vatVerifyQuery(this.user.vat_id, this.client);
         const res = await api("/api/clients/" + this.client.id + "/vat-check", {
           method: "POST", body: response,
         });
@@ -2116,7 +2185,8 @@ document.addEventListener("alpine:init", () => {
     vatCheckTooltip() { return vatCheckTooltipFor(this.vatCheck); },
 
     async verifyVat() {
-      if (!(this.user && this.user.vat_id)) {
+      // only the BZSt route authenticates with the user's own USt-IdNr.
+      if (vatCheckRoute(this.client.vat_id) === "evatr" && !(this.user && this.user.vat_id)) {
         this.error = t("vatcheck.own_id_missing");
         return;
       }
@@ -2136,7 +2206,7 @@ document.addEventListener("alpine:init", () => {
       try {
         const saved = await api("/api/clients/" + this.clientId,
                                 { method: "PUT", body });
-        const response = await evatrQuery(this.user.vat_id, saved);
+        const response = await vatVerifyQuery(this.user.vat_id, saved);
         const res = await api("/api/clients/" + this.clientId + "/vat-check", {
           method: "POST", body: response,
         });

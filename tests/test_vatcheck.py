@@ -214,3 +214,59 @@ def test_answers_without_verdict_store_nothing(testapp):
         assert res["evatr"] == category and res["evatr_status"] == code
     stored = testapp.get(f"/api/clients/{client['id']}", status=200).json
     assert stored["vat_check_status"] == "verified"
+
+
+SWISS = dict(CLIENT, name="Muster AG", city="Zürich", zip_code="8001",
+             country_id="CH", vat_id="CHE-123.456.789 MWST")
+
+
+def _uid(number="CHE123456789", **answer):
+    return dict({"service": "uid-ch", "vatNumber": number}, **answer)
+
+
+def test_swiss_ids_go_to_the_uid_register(testapp):
+    """CHE ids are checked against the Swiss UID register: an active VAT
+    number is "valid" (the register compares no name/address, so never
+    "verified"), an inactive one "failed". The stored canonical id keeps
+    its MWST suffix; the register input is CHE + 9 digits."""
+    token = login(testapp)
+    client = _client(testapp, token, **{k: SWISS[k] for k in ("name", "city", "zip_code", "country_id", "vat_id")})
+    assert client["vat_id"] == "CHE123456789MWST"
+    url = f"/api/clients/{client['id']}/vat-check"
+    res = testapp.post_json(url, _uid(result=True), headers=api_headers(token), status=200).json
+    assert res["vat_check_status"] == "valid"
+    assert res["vat_check_result"]["service"] == "uid-ch"
+    res = testapp.post_json(url, _uid(result=False), headers=api_headers(token), status=200).json
+    assert res["vat_check_status"] == "failed"
+
+
+def test_swiss_check_needs_no_own_vat_id(testapp):
+    """Only the BZSt route authenticates with the user's own USt-IdNr."""
+    from .test_settings import _current_settings
+
+    token = login(testapp)
+    body = _current_settings(testapp)
+    body["vat_id"] = None
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    client = _client(testapp, token, country_id="CH", vat_id="CHE123456789")
+    testapp.post_json(f"/api/clients/{client['id']}/vat-check", _uid(result=True),
+                      headers=api_headers(token), status=200)
+
+
+def test_swiss_faults_and_foreign_answers_store_nothing(testapp):
+    token = login(testapp)
+    client = _client(testapp, token, country_id="CH", vat_id="CHE123456789")
+    url = f"/api/clients/{client['id']}/vat-check"
+    # SOAP faults are no verdict
+    res = testapp.post_json(url, _uid(fault="Data_validation_failed"),
+                            headers=api_headers(token), status=422).json
+    assert res["evatr"] == "malformed"
+    res = testapp.post_json(url, _uid(fault="Service unavailable"),
+                            headers=api_headers(token), status=422).json
+    assert res["evatr"] == "unavailable"
+    # an answer for ANOTHER number, an eVatR-shaped answer, extra keys
+    for bad in (_uid("CHE999888777", result=True), _response(),
+                dict(_uid(result=True), extra="x")):
+        testapp.post_json(url, bad, headers=api_headers(token), status=422)
+    stored = testapp.get(f"/api/clients/{client['id']}", status=200).json
+    assert stored["vat_check_status"] is None

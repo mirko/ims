@@ -1288,3 +1288,14 @@ visible highlight.
   is now the separate state "valid, details not confirmed". The badge
   for "failed" reads "VAT ID not valid" (it only means that now).
 - Already archived results are not re-evaluated.
+
+## 2026-12-03 (Swiss VAT numbers: checked against the UID register)
+
+- CHE ids are verified against the Swiss federal UID register
+  (`ValidateVatNumber`, SOAP, CORS-open), routed by prefix: EU ids except
+  DE -> BZSt eVatR, CHE -> UID register, others -> no check. VIES was
+  considered and rejected: it covers no non-EU ids, and for EU ids it
+  only repeats a plain validity check eVatR already gives in its
+  stronger, qualified form. Like eVatR the call is made by the browser
+  (the server stays offline). The register compares no name/address, so
+  a Swiss result is at best "valid", never "verified".

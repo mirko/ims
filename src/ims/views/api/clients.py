@@ -98,11 +98,12 @@ def update_client(request):
 
 @view_config(route_name="api.client_vat_check", renderer="json", request_method="POST", permission="edit")
 def vat_check(request):
-    """Store the outcome of a USER-TRIGGERED BZSt eVatR qualified
-    confirmation. The BROWSER makes the outbound call (the IMS server
-    stays fully offline) and submits the raw BZSt response as the
-    request body; this endpoint validates its shape, derives the
-    verdict and archives both on the client (§ 18e documentation)."""
+    """Store the outcome of a USER-TRIGGERED verification of the client's
+    VAT id. The BROWSER makes the outbound call (the IMS server stays
+    offline) and submits the raw answer as the request body: a BZSt
+    eVatR qualified confirmation for EU ids (§ 18e UStG), or a Swiss UID
+    register answer for CHE ids. This endpoint validates its shape,
+    derives the verdict and archives both on the client."""
     client = _owned_client(request)
     if client is None:
         return json_error(request, 404, error="unknown client")
@@ -110,7 +111,8 @@ def vat_check(request):
         return json_error(
             request, 422, errors={"vat_id": ["the client has no VAT ID to verify"]}
         )
-    if client.vat_id.replace(" ", "").upper().startswith("DE"):
+    swiss = vatcheck.uid_ch_number(client.vat_id) is not None
+    if not swiss and client.vat_id.startswith("DE"):
         return json_error(
             request, 422,
             errors={"vat_id": [
@@ -118,7 +120,7 @@ def vat_check(request):
                 "USt-IdNr. cannot be verified here"
             ]},
         )
-    if not request.identity.vat_id:
+    if not swiss and not request.identity.vat_id:
         return json_error(
             request, 422,
             errors={"vat_id": [
@@ -126,19 +128,25 @@ def vat_check(request):
             ]},
         )
     try:
-        response = vatcheck.validate_response(request.json_body)
+        if swiss:
+            response = vatcheck.validate_uid_ch_response(
+                request.json_body, client.vat_id
+            )
+        else:
+            response = vatcheck.validate_response(request.json_body)
     except ValueError as exc:
         # covers unparsable JSON bodies and InvalidResponse alike:
         # nothing implausible gets archived as documentation
-        return json_error(request, 422, error=f"not an eVatR response: {exc}")
+        return json_error(request, 422, error=f"not a verification answer: {exc}")
     try:
-        outcome = vatcheck.evaluate(response)
+        outcome = (vatcheck.evaluate_uid_ch(response) if swiss
+                   else vatcheck.evaluate(response))
     except vatcheck.NotAVerdict as exc:
         # nothing about the queried id - keep any stored verdict; the
         # frontend words the category (vatcheck.refused.*)
         return json_error(
             request, 422,
-            error=f"the BZSt answered {exc.code} ({exc.category}) - no verdict stored",
+            error=f"the register answered {exc.code} ({exc.category}) - no verdict stored",
             evatr=exc.category, evatr_status=exc.code,
         )
     client.vat_check_status = outcome["status"]

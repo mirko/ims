@@ -650,6 +650,43 @@ def test_vat_check_refusal_without_verdict_is_worded(server, browser, testapp):
     assert not data("return c.client.vat_check_status;")
 
 
+# verbatim answers of the Swiss UID register (ValidateVatNumber),
+# captured 2026-12-03 with the service's synthetic sample number
+UID_CH_FALSE = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><ValidateVatNumberResponse xmlns="http://www.uid.admin.ch/xmlns/uid-wse"><ValidateVatNumberResult>false</ValidateVatNumberResult></ValidateVatNumberResponse></s:Body></s:Envelope>'
+UID_CH_FAULT = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultcode>s:Client</faultcode><faultstring xml:lang="de-CH">Data_validation_failed</faultstring><detail><businessFault xmlns="http://www.uid.admin.ch/xmlns/uid-wse" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><operation xmlns="http://www.uid.admin.ch/xmlns/uid-wse-shared/2">Data validation</operation><error xmlns="http://www.uid.admin.ch/xmlns/uid-wse-shared/2">Data_validation_failed</error><errorDetail xmlns="http://www.uid.admin.ch/xmlns/uid-wse-shared/2">Invalid input format. Accepted format: \'CHE123456789\' or \'CHE-123.456.789\' with optional MWST/TVA/IVA extension</errorDetail></businessFault></detail></s:Fault></s:Body></s:Envelope>'
+
+
+def test_vat_check_routing_and_swiss_register_parsing(server, browser, testapp):
+    """Prefix decides the register: EU (not DE) -> BZSt eVatR, CHE ->
+    Swiss UID register, anything else -> no check. The SOAP answers are
+    parsed from REAL captured bodies; fetch is stubbed (no outbound
+    request from tests) and the request must carry CHE + 9 digits."""
+    el, data = _new_invoice_form(browser, server)
+    routes = browser.execute_script(
+        "return ['FR 40 303.265.045','el123456789','XI123456789','DE123456789',"
+        "'CHE-123.456.789 MWST','GB123456789','',null].map(vatCheckRoute);")
+    assert routes == ["evatr", "evatr", "evatr", None, "uid-ch", None, None, None]
+    result = browser.execute_async_script("""
+        const done = arguments[arguments.length - 1];
+        const bodies = {t: arguments[0].replace('false<', 'true<'), f: arguments[0], x: arguments[1]};
+        const sent = [];
+        window.fetch = async (url, opts) => { sent.push(opts.body);
+            return { text: async () => bodies[sent.length === 1 ? 't' : sent.length === 2 ? 'f' : 'x'] }; };
+        (async () => {
+            const out = [];
+            for (const id of ['CHE-123.456.789 MWST', 'CHE123456789', 'CHE123456789TVA'])
+                out.push(await uidChQuery(id));
+            done({out, sent});
+        })();
+    """, UID_CH_FALSE, UID_CH_FAULT)
+    out, sent = result["out"], result["sent"]
+    assert out[0] == {"service": "uid-ch", "vatNumber": "CHE123456789", "result": True}
+    assert out[1] == {"service": "uid-ch", "vatNumber": "CHE123456789", "result": False}
+    assert out[2] == {"service": "uid-ch", "vatNumber": "CHE123456789",
+                      "fault": "Data_validation_failed"}
+    assert all("<vatNumber>CHE123456789</vatNumber>" in b for b in sent)
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited

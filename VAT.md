@@ -204,10 +204,29 @@ the session quota (`0008`), and service failures / unlisted codes. The
 user sees the BZSt code and what to check. A transport failure is not a
 verdict either: the browser shows an error and submits nothing.
 
+**Swiss ids (`CHE` + 9 digits) - the federal UID register.** eVatR
+covers EU member states only (VIES likewise - Switzerland is not in the
+EU). CHE ids are checked against the BFS UID register's public SOAP
+operation `ValidateVatNumber` (www.uid-wse.admin.ch, free, no key,
+CORS-open - verified 2026-12-03), again from the browser. It answers
+one boolean - active Swiss VAT (MWST) number or not - and compares no
+name/address: the best outcome is **valid**, never "verified"; `false`
+is **failed**; a SOAP fault (e.g. `Data_validation_failed`) is no
+verdict and stores nothing. The register input is `CHE` + 9 digits
+(the stored canonical form may carry a MWST/TVA/IVA suffix). A Swiss
+verdict has no § 6a / § 18e meaning - it documents the client's
+business/VAT status (useful as § 3a Abs. 2 B2B evidence). The register
+is due to be replaced from 2028; the URL is `UID_CH_URL` in app.js.
+
+Which register applies is decided by the id's prefix: EU member states
+except DE (Greece `EL`, Northern Ireland `XI`) -> eVatR; `CHE` -> UID
+register; anything else (DE, non-EU) -> no check offered.
+
 Constraints and semantics:
 
 - eVatR confirms **foreign EU ids only** and requires the requester's
-  own German USt-IdNr - both are guarded before any request is sent.
+  own German USt-IdNr - both are guarded before any request is sent
+  (the Swiss register needs neither).
 - The check runs ONLY on button press, never implicitly (offline-first
   rule; this is the single outbound network call around IMS, and it
   originates in the browser).
