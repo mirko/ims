@@ -1267,6 +1267,12 @@ document.addEventListener("alpine:init", () => {
       // for the payment line. ONLY body: item changes must not surface
       // conflicts for (or reset) anything else
       this.$watch("inv.items.length", () => this.fillDefaults(false, ["body"]));
+      // an EMPTIED table is untyped again (presetMatchesType already says
+      // so) - the captions a removed preset row brought must go with it,
+      // or the next free-text row inherits e.g. "Länge / m"
+      this.$watch("inv.items.length", (n, was) => {
+        if (n === 0 && was > 0) this.itemHeaders = { quantity: "", desc: "" };
+      });
       // a with-VAT treatment needs a rate; default to the scheme's
       // standard rate (first in the scheme) instead of "none"
       this.$watch("treatment", () => this.syncVatRate());

@@ -545,6 +545,20 @@ def test_impossible_date_is_refused_not_dropped(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_emptied_item_table_drops_preset_captions(server, browser, testapp):
+    """Captions a preset row brought must not survive the table emptying:
+    a later free-text row inherited them (e.g. "Länge / m")."""
+    el, data = _new_invoice_form(browser, server)
+    data("c.itemHeaders = {quantity: 'Länge / m', desc: 'Material'}; c.addItem();")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.inv.items.length;") == 1)
+    data("c.removeItem(0);")
+    WebDriverWait(browser, 5).until(
+        lambda d: data("return c.itemHeaders;") == {"quantity": "", "desc": ""})
+    data("c.addItem();")
+    assert data("return c.itemHeaders;") == {"quantity": "", "desc": ""}
+    assert severe_console(browser) == []
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited
