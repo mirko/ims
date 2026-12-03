@@ -1040,6 +1040,10 @@ document.addEventListener("alpine:init", () => {
     dueTouched: false, // manual due-date edits survive date_issued changes
     vatIncl: false, // false: entered amounts are net, true: gross
     autoFilled: {}, // field -> last auto-filled value (so manual edits survive)
+    // field -> the default computed on the previous pass, applied or not:
+    // a hand-edited field is only worth a "replace?" question when its
+    // default actually CHANGED since then
+    lastDefault: {},
     // per-field opt-out: a deselected prose field stays empty (submitted
     // as "" = deliberately none) and is skipped by the prefill chain
     proseEnabled: {salutation: true, body: true, footer: true,
@@ -1472,13 +1476,19 @@ document.addEventListener("alpine:init", () => {
         const value = pick(preset && preset.strings, source) || pick(this.proseDefaults, baseline);
         if (!value) continue;
         const current = this.inv[field];
+        const previous = this.lastDefault[field];
+        this.lastDefault[field] = value;
         if (!current || current === this.autoFilled[field]) {
           this.inv[field] = value;
           this.autoFilled[field] = value;
-        } else if (!this.loading && current !== value) {
-          // manually edited AND the change implies a different default:
-          // do not clobber silently, but do not stay silent either -
-          // collect and let the user decide (modal)
+        } else if (!this.loading && current !== value && previous !== value) {
+          // manually edited AND the trigger produced a DIFFERENT default
+          // than before: do not clobber silently, but do not stay silent
+          // either - collect and let the user decide (modal). An
+          // unchanged default (most triggers leave most fields' defaults
+          // alone) is no reason to ask: the earlier comparison against
+          // the edited text flagged every edited field on every trigger,
+          // and re-asked after the user had chosen to keep their text
           conflicts[field] = value;
         }
       }

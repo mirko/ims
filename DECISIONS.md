@@ -1243,3 +1243,10 @@ visible highlight.
   was silently backdated. Drafts saved before this change keep their
   stored value, but it is ignored on issue.
 
+## 2026-12-03 (prose prefill: ask only when a default changed)
+
+- The "replace edited fields?" question is asked only
+  when a field's computed DEFAULT changed since the previous pass (and
+  the field holds hand-edited text). Changed from: comparing the edited
+  text against the new default, which flagged every edited field on
+  every recompute trigger and re-asked after "keep mine".

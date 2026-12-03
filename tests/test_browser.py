@@ -559,6 +559,33 @@ def test_emptied_item_table_drops_preset_captions(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_unchanged_default_never_asks_to_replace(server, browser, testapp):
+    """The "replace edited fields?" question compared the edited text with
+    the NEW default, so any trigger flagged every edited field even when
+    its default did not change - e.g. switching between two company
+    clients, or re-asking right after the user chose to keep their text."""
+    token = login(testapp)
+    ids = [testapp.post_json(
+        "/api/clients",
+        {"entity": 0, "name": n, "street": "S", "house_nr": "1", "zip_code": "1",
+         "city": "H", "country_id": "DE"},
+        headers=api_headers(token), status=201).json["id"] for n in ("A GmbH", "B GmbH")]
+    el, data = _new_invoice_form(browser, server)
+    el.clear()
+    el.send_keys("Handwritten footer")
+    WebDriverWait(browser, 5).until(
+        lambda d: data("return c.inv.footer;") == "Handwritten footer")
+    for cid in ids:  # same entity -> same defaults -> no question
+        data(f"c.inv.client_id = {cid};")
+        WebDriverWait(browser, 5).until(
+            lambda d: data("return String(c.inv.client_id);") == str(cid))
+        assert not data("return c.pendingPrefill;")
+        assert not browser.execute_script(
+            "return document.getElementById('modal_prefill').classList.contains('show')")
+    assert data("return c.inv.footer;") == "Handwritten footer"
+    assert severe_console(browser) == []
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited
