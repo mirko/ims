@@ -250,6 +250,10 @@ class Invoice(Base):
                         TWO_PLACES
                     )
             return vats
+        # drafts may lack an amount (stencils, "an empty draft is legal"):
+        # no amount means no VAT figure, not a crash on dump
+        if self.amount is None:
+            return None
         return (self.amount * self.vat_perc / 100).quantize(TWO_PLACES)
 
     @property

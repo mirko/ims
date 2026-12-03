@@ -575,6 +575,21 @@ def test_draft_lifecycle(testapp, client_payload):
     assert [i["id"] for i in listing["invoices"]] == [issued["id"]]
 
 
+def test_draft_with_vat_rate_but_no_amount(testapp, client_payload):
+    """What the form sends for an amount-less draft: a VAT rate (the form
+    always has one under a with-VAT treatment) and no amount. Dumping it
+    computed None x rate and answered 500."""
+    token = login(testapp)
+    draft = testapp.post_json(
+        "/api/invoices/drafts", {"vat_perc": "19.00", "salutation": "Hallo"},
+        headers=api_headers(token), status=201,
+    ).json
+    assert draft["amount"] is None and draft["vat_abs"] is None
+    assert draft["amount_gross"] is None
+    # and the drafts listing dumps it too
+    testapp.get("/api/invoices/drafts", status=200)
+
+
 def test_draft_delete_is_free(testapp, client_payload):
     token = login(testapp)
     draft = testapp.post_json(
