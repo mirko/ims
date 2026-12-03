@@ -1317,6 +1317,32 @@ document.addEventListener("alpine:init", () => {
       // init is done populating: from here, prefill conflicts on
       // manually edited fields surface the dialog instead of silence
       this.loading = false;
+      // unsaved-changes guard: the baseline is taken AFTER the watchers
+      // init triggered have settled (they run asynchronously - e.g. the
+      // vatIncl conversion), so an untouched form never counts as dirty.
+      // Every navigation is a full page load, so beforeunload covers
+      // links, back button and closing the tab alike.
+      setTimeout(() => { this._baseline = this._snapshot(); }, 0);
+      window.addEventListener("beforeunload", (event) => {
+        if (this._leaving || !this.dirty) return;
+        event.preventDefault();
+        event.returnValue = "";  // older browsers need a value set
+      });
+    },
+
+    _baseline: null,
+    _leaving: false,
+    _snapshot() {
+      return JSON.stringify([this.payload(), this.presetId]);
+    },
+    get dirty() {
+      return this._baseline !== null && this._snapshot() !== this._baseline;
+    },
+    /* a navigation the form itself initiates after a successful save /
+     * issue / delete - must not trigger the unsaved-changes prompt */
+    _leave(url) {
+      this._leaving = true;
+      window.location.href = url;
     },
 
     /* cancellation mode: all invoice DATA is fixed by the original */
@@ -1779,7 +1805,7 @@ document.addEventListener("alpine:init", () => {
       this.error = null;
       try {
         await api("/api/invoices/" + this.draftId, { method: "DELETE" });
-        window.location.href = "/invoices";
+        this._leave("/invoices");
       } catch (err) {
         // e.g. 409: a periodic claimed the draft meanwhile
         this.error = parseError(err).message;
@@ -1804,7 +1830,7 @@ document.addEventListener("alpine:init", () => {
         } else {
           await api("/api/invoices/drafts", { method: "POST", body: this.draftPayload() });
         }
-        window.location.href = "/invoices";
+        this._leave("/invoices");
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
@@ -1911,7 +1937,7 @@ document.addEventListener("alpine:init", () => {
         const res = await api("/api/invoices/" + this.editId, {
           method: "PUT", body: this.payload(),
         });
-        window.location.href = "/invoices/" + res.id;
+        this._leave("/invoices/" + res.id);
       } catch (err) {
         const parsed = parseError(err);
         this.errors = parsed.fields;
@@ -1935,7 +1961,7 @@ document.addEventListener("alpine:init", () => {
             const res = await api("/api/invoices/" + this.cancelsId + "/cancel", {
               method: "POST", body: prose,
             });
-            window.location.href = "/invoices/" + res.id;
+            this._leave("/invoices/" + res.id);
           } catch (err) {
             const parsed = parseError(err);
             this.errors = parsed.fields;
@@ -1957,7 +1983,7 @@ document.addEventListener("alpine:init", () => {
               method: "POST",
               body: { with_due_date: this.dueEnabled, date_issued: this.inv.date_issued },
             });
-            window.location.href = "/invoices/" + res.id;
+            this._leave("/invoices/" + res.id);
           } catch (err) {
             const parsed = parseError(err);
             this.errors = parsed.fields;
@@ -1968,7 +1994,7 @@ document.addEventListener("alpine:init", () => {
         })();
       }
       return this._submit("/api/invoices", async (res) => {
-        window.location.href = "/invoices/" + res.id;
+        this._leave("/invoices/" + res.id);
       });
     },
 

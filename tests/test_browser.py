@@ -586,6 +586,23 @@ def test_unchanged_default_never_asks_to_replace(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_unsaved_changes_guard(server, browser, testapp):
+    """Leaving the form with unsaved input asks first; an untouched form
+    and the form's own post-save navigation do not."""
+    el, data = _new_invoice_form(browser, server)
+    WebDriverWait(browser, 5).until(lambda d: data("return c._baseline !== null;"))
+    unload = ("const e = new Event('beforeunload', {cancelable: true});"
+              "window.dispatchEvent(e); return e.defaultPrevented;")
+    assert data("return c.dirty;") is False
+    assert browser.execute_script(unload) is False
+    el.clear()
+    el.send_keys("Typed something")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.dirty;") is True)
+    assert browser.execute_script(unload) is True
+    data("c._leaving = true;")  # what _leave() sets before navigating
+    assert browser.execute_script(unload) is False
+
+
 def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
     """The vat-check refusals are vat_id FIELD errors; the invoice form has
     no vat_id field, so it showed only "please correct the fields below"
