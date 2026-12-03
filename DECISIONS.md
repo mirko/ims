@@ -1270,3 +1270,21 @@ visible highlight.
   -> `CHE123456789MWST`). Re-entering the same id in another format is
   not an edit and keeps a stored verification. Steuernummer and KU-IdNr
   are untouched (their separators are part of the format).
+
+## 2026-12-03 (eVatR: only verdicts are archived; "verified" means confirmed)
+
+- REVERSAL of "HTTP error bodies carry an evatr-* status and count as
+  responses": every eVatR answer used to be archived on the client, so a
+  malformed query, a problem with the user's OWN id, the session quota
+  or a BZSt outage was recorded as "failed" - i.e. as if the authority
+  had called the client's id invalid, in the § 18e documentation. Now
+  answers are classified by evatr code (per the API spec; HTTP status
+  is unusable - "not issued" arrives as 404): only verdicts are
+  archived, everything else is reported and leaves a stored verdict
+  alone.
+- "verified" now requires every compared detail confirmed (all A).
+  Changed from "no B": all-D (member state disclosed nothing) or C (not
+  requested) counted as verified, overstating what was confirmed; that
+  is now the separate state "valid, details not confirmed". The badge
+  for "failed" reads "VAT ID not valid" (it only means that now).
+- Already archived results are not re-evaluated.

@@ -31,12 +31,25 @@ from ..models.user import utcnow
 
 EVATR_URL = "https://api.evatr.vies.bzst.de/app/v1/abfrage"
 
-# the eVatR codes meaning "the queried USt-IdNr. is valid", per the API
-# spec (https://api.evatr.vies.bzst.de/api-docs, checked 2026-12-03):
-# 0000 plain valid; 2008 valid with a "Besonderheit" for the qualified
-# part. (An earlier "evatr-0003" here does not exist in the spec, and
-# 2008 was missing - a valid id answered with it was archived "failed".)
-VALID_STATUSES = ("evatr-0000", "evatr-2008")
+# eVatR status codes, classified per the API spec
+# (https://api.evatr.vies.bzst.de/api-docs, checked 2026-12-03). The
+# HTTP status is NOT the classifier: "not issued" (2001) is a verdict but
+# arrives as 404. Only VERDICT codes are archived on the client; every
+# other answer says nothing about the queried id and is reported to the
+# user without touching a stored verdict.
+VALID_STATUSES = ("evatr-0000", "evatr-2008")  # 2008: valid, special case
+INVALID_STATUSES = ("evatr-2001", "evatr-2002", "evatr-2006")
+REFUSAL_CATEGORIES = {
+    # the query itself was malformed (ids, mandatory fields, call)
+    "malformed": ("evatr-0002", "evatr-0005", "evatr-0012", "evatr-2003",
+                  "evatr-0007"),
+    # the REQUESTER's own German USt-IdNr. was not accepted
+    "own_id": ("evatr-0004", "evatr-2005", "evatr-0006"),
+    # per-session quota of qualified queries reached
+    "quota": ("evatr-0008",),
+}
+# anything else (the 5xx family, codes the spec does not list): the
+# service could not answer - "unavailable"
 
 MATCH_FIELDS = ("ergFirmenname", "ergStrasse", "ergPlz", "ergOrt")
 MATCH_LETTERS = {"A", "B", "C", "D"}
@@ -47,6 +60,16 @@ MAX_RESULT_BYTES = 8192
 
 class InvalidResponse(ValueError):
     """The submitted payload is not a plausible eVatR response."""
+
+
+class NotAVerdict(Exception):
+    """A plausible eVatR answer that says nothing about the queried id
+    (malformed query, own-id problem, quota, service failure)."""
+
+    def __init__(self, category: str, code: str):
+        super().__init__(f"{category}: {code}")
+        self.category = category
+        self.code = code
 
 
 def validate_response(data) -> dict:
@@ -75,18 +98,35 @@ def validate_response(data) -> dict:
 
 def evaluate(data: dict) -> dict:
     """Derive the verdict from a validated eVatR response and return
-    {status, checked_at, result} - status is verified/unverified/failed.
-    verified: id valid and NO field answered "B" (mismatch);
-    unverified: id valid but at least one mismatch;
-    failed: id invalid (or the service refused the query).
-    A transport failure never reaches this point: the browser stores
-    nothing then - an unreachable service is not a verdict."""
+    {status, checked_at, result}:
+
+    - verified: id valid and EVERY compared detail confirmed (all A);
+    - unverified: id valid but at least one detail mismatched (any B);
+    - valid: id valid, details not (fully) confirmed - not requested (C),
+      not disclosed by the member state (D) or absent. Not "verified":
+      the authority confirmed nothing about name/address;
+    - failed: the authority says the id is not valid / not issued.
+
+    Answers without a verdict raise NotAVerdict; a transport failure
+    never reaches this point (the browser stores nothing then)."""
     evatr_status = data.get("status", "")
     if evatr_status in VALID_STATUSES:
         letters = [data.get(field) for field in MATCH_FIELDS]
-        status = "unverified" if "B" in letters else "verified"
-    else:
+        if "B" in letters:
+            status = "unverified"
+        elif all(letter == "A" for letter in letters):
+            status = "verified"
+        else:
+            status = "valid"
+    elif evatr_status in INVALID_STATUSES:
         status = "failed"
+    else:
+        category = next(
+            (name for name, codes in REFUSAL_CATEGORIES.items()
+             if evatr_status in codes),
+            "unavailable",
+        )
+        raise NotAVerdict(category, evatr_status)
     return {
         "status": status,
         "checked_at": utcnow(),

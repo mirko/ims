@@ -70,8 +70,10 @@ def test_valid_with_special_case_is_not_failed(testapp):
 def test_invalid_id_is_failed(testapp):
     token = login(testapp)
     client = _client(testapp, token)
+    # evatr-2001 "not issued" is a verdict although the BZSt sends it
+    # with HTTP 404 - classification goes by code, not HTTP status
     res = testapp.post_json(
-        f"/api/clients/{client['id']}/vat-check", _response(status="evatr-0005"),
+        f"/api/clients/{client['id']}/vat-check", _response(status="evatr-2001"),
         headers=api_headers(token), status=200,
     ).json
     assert res["vat_check_status"] == "failed"
@@ -172,3 +174,43 @@ def test_reformatted_same_id_keeps_the_verification(testapp):
     ).json
     assert updated["vat_id"] == "FR12345678901"
     assert updated["vat_check_status"] == "verified"
+
+
+def test_unconfirmed_details_are_not_verified(testapp):
+    """"verified" needs every compared detail confirmed (A). Not disclosed
+    by the member state (D) or not requested (C) means the authority
+    confirmed nothing about name/address - a separate "valid" state."""
+    token = login(testapp)
+    client = _client(testapp, token)
+    for letters in ({"ergFirmenname": "D", "ergStrasse": "D", "ergPlz": "D", "ergOrt": "D"},
+                    {"ergFirmenname": "A", "ergStrasse": "C", "ergPlz": "A", "ergOrt": "A"},
+                    {}):
+        res = testapp.post_json(
+            f"/api/clients/{client['id']}/vat-check", _response(**letters),
+            headers=api_headers(token), status=200,
+        ).json
+        assert res["vat_check_status"] == "valid", letters
+
+
+def test_answers_without_verdict_store_nothing(testapp):
+    """Malformed query, own-id problem, quota and service failure say
+    nothing about the queried id: 422 naming the category, and a stored
+    verdict survives (they were archived as "failed" before)."""
+    token = login(testapp)
+    client = _client(testapp, token)
+    testapp.post_json(
+        f"/api/clients/{client['id']}/vat-check",
+        _response(ergFirmenname="A", ergStrasse="A", ergPlz="A", ergOrt="A"),
+        headers=api_headers(token), status=200,
+    )
+    cases = {"evatr-0005": "malformed", "evatr-2003": "malformed",
+             "evatr-0004": "own_id", "evatr-0008": "quota",
+             "evatr-1004": "unavailable", "evatr-9999": "unavailable"}
+    for code, category in cases.items():
+        res = testapp.post_json(
+            f"/api/clients/{client['id']}/vat-check", _response(status=code),
+            headers=api_headers(token), status=422,
+        ).json
+        assert res["evatr"] == category and res["evatr_status"] == code
+    stored = testapp.get(f"/api/clients/{client['id']}", status=200).json
+    assert stored["vat_check_status"] == "verified"

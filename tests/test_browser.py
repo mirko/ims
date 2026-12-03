@@ -628,6 +628,28 @@ def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
         "422" in e["message"] for e in severe_console(browser))
 
 
+def test_vat_check_refusal_without_verdict_is_worded(server, browser, testapp):
+    """A BZSt answer without a verdict (here: malformed query) is shown in
+    the category's own words, not as a stored "failed" badge. BZSt call
+    stubbed - no outbound request from tests."""
+    token = login(testapp)
+    cid = testapp.post_json(
+        "/api/clients",
+        {"entity": 0, "name": "Café SARL", "street": "Rue", "house_nr": "3",
+         "zip_code": "75002", "city": "Paris", "country_id": "FR",
+         "vat_id": "FR12345678901"},
+        headers=api_headers(token), status=201).json["id"]
+    el, data = _new_invoice_form(browser, server)
+    browser.execute_script("window.evatrQuery = async () => ({status: 'evatr-0005'});")
+    data(f"c.inv.client_id = {cid};")
+    WebDriverWait(browser, 5).until(lambda d: data("return !!c.client;"))
+    data("c.verifyClientVat();")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.error;"))
+    expected = U("vatcheck.refused.malformed").replace("{code}", "evatr-0005")
+    assert data("return c.error;") == expected
+    assert not data("return c.client.vat_check_status;")
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited

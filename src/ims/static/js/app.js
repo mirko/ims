@@ -148,6 +148,10 @@ function parseError(err) {
       (m) => typeof m === "string",
     );
     out.message = orphan.length ? orphan.join(" ") : t("error.validation");
+  } else if (err.data && err.data.evatr) {
+    // BZSt eVatR answer without a verdict (malformed query, own id,
+    // quota, service down): worded per category, nothing was stored
+    out.message = t("vatcheck.refused." + err.data.evatr, { code: err.data.evatr_status || "" });
   } else if (err.data && err.data.error) {
     out.message = err.data.error;
   } else {
@@ -232,6 +236,8 @@ function reminderPresetSubject(preset) {
 function vatCheckBadgeFor(state) {
   const map = {
     verified: ["vatcheck.verified", "text-bg-success"],
+    // id valid, but name/address not confirmed by the authority (C/D)
+    valid: ["vatcheck.valid", "text-bg-info"],
     unverified: ["vatcheck.unverified", "text-bg-warning"],
     failed: ["vatcheck.failed", "text-bg-danger"],
   };

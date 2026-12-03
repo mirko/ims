@@ -184,14 +184,25 @@ server-fetched archive would be equally self-recorded.
 
 Outcome mapping (persisted on the client as `vat_check_status` /
 `vat_check_at` / `vat_check_result`, the full response archived for
-documentation):
+documentation). Classification goes by the `evatr-*` code per the API
+spec, never by HTTP status ("not issued" is a verdict sent with 404):
 
 - **verified** - id valid (`evatr-0000`, or `evatr-2008`: valid with a
-  special case for the qualified part), no field answered B;
-- **unverified** - id valid, but at least one mismatch;
-- **failed** - the id itself is invalid (or the service refused the
-  query). A transport failure is NOT a verdict: the browser shows an
-  error and submits nothing - nothing is stored.
+  special case for the qualified part) and EVERY compared detail
+  confirmed (all four letters A);
+- **unverified** - id valid, at least one detail mismatched (any B);
+- **valid** - id valid, details not (fully) confirmed: not requested
+  (C), not disclosed by the member state (D) or absent. Deliberately not
+  "verified": the authority confirmed nothing about name/address;
+- **failed** - the authority says the id is not issued / not valid
+  (`evatr-2001`, `-2002`, `-2006`).
+
+Every other answer carries **no verdict** and is NOT archived - a
+stored verdict stays: malformed query (`0002`, `0005`, `0012`, `2003`,
+`0007`), the requester's own id not accepted (`0004`, `2005`, `0006`),
+the session quota (`0008`), and service failures / unlisted codes. The
+user sees the BZSt code and what to check. A transport failure is not a
+verdict either: the browser shows an error and submits nothing.
 
 Constraints and semantics:
 

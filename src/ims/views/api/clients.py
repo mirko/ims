@@ -131,7 +131,16 @@ def vat_check(request):
         # covers unparsable JSON bodies and InvalidResponse alike:
         # nothing implausible gets archived as documentation
         return json_error(request, 422, error=f"not an eVatR response: {exc}")
-    outcome = vatcheck.evaluate(response)
+    try:
+        outcome = vatcheck.evaluate(response)
+    except vatcheck.NotAVerdict as exc:
+        # nothing about the queried id - keep any stored verdict; the
+        # frontend words the category (vatcheck.refused.*)
+        return json_error(
+            request, 422,
+            error=f"the BZSt answered {exc.code} ({exc.category}) - no verdict stored",
+            evatr=exc.category, evatr_status=exc.code,
+        )
     client.vat_check_status = outcome["status"]
     client.vat_check_at = outcome["checked_at"]
     client.vat_check_result = outcome["result"]
