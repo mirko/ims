@@ -16,7 +16,7 @@
       "strings": {
         "subject": "Mahnung",
         "body": [
-          "da weder auf die ursprünglich am ::invoice_date:: gestellte Rechnung ::invoice_number:: über ::amount_due::, noch die darauf folgende(n) Zahlungserinnerung(en) reagiert wurde, wird die Zahlung dieser hiermit angemahnt.\n\nSofern der Rechnungsbetrag nicht innerhalb von 5 Werktagen nach Eingang beglichen wird, werden weitere Schritte eingeleitet.\n\nBitte haben Sie Verständnis dafür, dass dieser Mahnung keine weiteren folgen werden."
+          "da weder auf die ursprünglich am ::invoice_date:: gestellte Rechnung ::invoice_number:: über ::amount_due:: noch auf die darauf folgende(n) Zahlungserinnerung(en) reagiert wurde, wird die Zahlung dieser hiermit angemahnt.\n\nSofern der Rechnungsbetrag nicht innerhalb von 5 Werktagen nach Eingang beglichen wird, werden weitere Schritte eingeleitet.\n\nBitte haben Sie Verständnis dafür, dass dieser Mahnung keine weiteren folgen werden."
         ]
       },
       "comment": "Beispiel - generische Mahnung. Frei anpassbar oder löschbar."

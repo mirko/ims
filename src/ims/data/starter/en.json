@@ -16,7 +16,7 @@
       "strings": {
         "subject": "Dunning notice",
         "body": [
-          "as neither the invoice ::invoice_number:: issued on ::invoice_date:: over ::amount_due:: nor the subsequent payment reminder(s) have been answered, payment is hereby formally demanded.\n\nUnless the amount is settled within 5 working days of receipt, further steps will be taken.\n\nPlease understand that no further notices will follow this one."
+          "as neither the invoice ::invoice_number:: issued on ::invoice_date:: for ::amount_due:: nor the subsequent payment reminder(s) have been answered, payment is hereby formally demanded.\n\nUnless the amount is settled within 5 working days of receipt, further steps will be taken.\n\nPlease understand that no further notices will follow this one."
         ]
       },
       "comment": "Example - generic dunning notice. Adapt or delete freely."
