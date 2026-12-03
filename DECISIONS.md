@@ -1250,3 +1250,11 @@ visible highlight.
   the field holds hand-edited text). Changed from: comparing the edited
   text against the new default, which flagged every edited field on
   every recompute trigger and re-asked after "keep mine".
+
+## 2026-12-03 (static assets: cache key includes the build revision)
+
+- The cache-busting query token is `<version>-<revision>` (the revision
+  baked into the wheel, see buildinfo), version only when no revision is
+  known. Changed from: version only - deploys without a version bump
+  served fresh templates with day-old cached app.js until a hard reload
+  (e.g. the July "card shows, Edit button missing" incident).

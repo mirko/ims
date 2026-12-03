@@ -3,16 +3,21 @@ from importlib.metadata import version
 from pyramid.security import NO_PERMISSION_REQUIRED
 from pyramid.static import QueryStringConstantCacheBuster
 
+from .buildinfo import revision
+
 
 def includeme(config):
     config.add_static_view(
         "static", "ims:static", cache_max_age=86400, permission=NO_PERMISSION_REQUIRED
     )
-    # bust browser caches when the app version changes; without it a
-    # deploy serves stale CSS/JS until users hard-reload
-    config.add_cache_buster(
-        "ims:static", QueryStringConstantCacheBuster(version("ims"))
-    )
+    # bust browser caches on every DEPLOY, not only on version bumps: the
+    # token is version + build revision (the one baked into the wheel, see
+    # buildinfo). Keyed on the version alone, deploys without a bump mixed
+    # fresh templates with day-old cached app.js until a hard reload. No
+    # revision known (tarball without IMS_SOURCE_REVISION): version only.
+    rev = revision()
+    token = f"{version('ims')}-{rev}" if rev else version("ims")
+    config.add_cache_buster("ims:static", QueryStringConstantCacheBuster(token))
 
     # pages
     config.add_route("home", "/")
