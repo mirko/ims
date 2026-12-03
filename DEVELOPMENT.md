@@ -172,18 +172,16 @@ re-learns them:
   for correct hyphenation. Both bugs hid behind tests that monkeypatched
   `latex_to_pdf`; `test_latex_template.py` now really compiles every
   template x language x draft combination (skips without a toolchain).
-- **babel `ngerman` vs `german`**: `ngerman` means the reformed 1996
-  orthography (official since 1998) in EVERY babel-german version.
-  What `german` means depends on the installation: traditionally the
-  1901 orthography (`language.dat`: `german loadhyph-de-1901.tex` /
-  `ngerman loadhyph-de-1996.tex`), but babel-german 3.0 (2026-03-05)
-  redefined it to contemporary German unless ngerman/naustrian/
-  nswissgerman is also loaded
-  (https://www.ctan.org/ctan-ann/id/aasGNWEoJ-s8sxgu@prptp). Debian
-  trixie ships TeX Live 2024 (snapshot 2025-03-09), i.e. the OLD
-  behaviour; `ngerman` is therefore the only name that selects current
-  German on every host old or new - keep it until pre-3.0 TeX Live
-  installations are out of support everywhere IMS runs.
+- **babel `german`, not `ngerman`** (since 2026-12-03): both LaTeX
+  templates load babel with `provide=*` (the ini mechanism), and babel
+  26.x (TeX Live 2026.11) rejects the legacy name there outright
+  (`'ngerman' not valid with the 'ini' mechanism` - a deliberate redirect
+  in `locale/invalid/babel-ngerman.tex`). Under ini, `german` selects
+  `babel-de.ini` with `hyphenrules = ngerman-x-latest`, i.e. the
+  reformed 1996 orthography (verified: `Zu-cker`, not 1901 `Zuk-ker`).
+  This drops support for pre-2026 TeX Live: there `german` could mean
+  the 1901 orthography (babel-german < 3.0), which is why `ngerman` was
+  used until then. Minimum supported TeX Live: 2026.11 (the dev host's).
 - **Locale identifiers, two worlds**: canonical storage is Babel
   underscore form (`de_DE`), validated at input; the browser is the only
   consumer needing BCP 47 and gets it via exactly one conversion

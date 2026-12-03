@@ -53,7 +53,7 @@
 \VorschubH = 0.0mm
 \VorschubV = 0.0mm
 
-\def\sprache{ngerman}
+\def\sprache{german}% IMS: ini name (babel >= 26 rejects ngerman with provide=*)
 \def\adresstext{Adresse}
 \def\telefontext{Telefon}
 \def\internettext{Internet}

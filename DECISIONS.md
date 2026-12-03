@@ -1217,3 +1217,17 @@ visible highlight.
   hybrid PDF already embeds it). All columns are nullable -> the
   migration (b2e4a7c1d3f5) is data-preserving and e-mail stays off for
   existing users.
+
+## 2026-12-03 (LaTeX: babel `german` replaces `ngerman`; TeX Live 2026.11 minimum)
+
+- REVERSAL of the documented "keep `ngerman` until pre-3.0 TeX Live is
+  out of support" rule. TeX Live 2026.11 (babel 26.16) rejects `ngerman`
+  under the ini mechanism that both LaTeX templates use (`provide=*`),
+  so every German LaTeX document failed to compile - invoices,
+  cancellations and reminders alike. Under ini, `german` selects
+  babel-de.ini with the reformed (1996) hyphenation (verified on the dev
+  host). Older TeX Live is deliberately no longer supported (user
+  decision): there `german` may mean the 1901 orthography. The vendored
+  g-brief2.cls default (`\sprache`) follows. Lesson recorded: legally
+  binding output depends on the host toolchain; the real-compile tests
+  in test_latex_template.py are what caught it after the distro update.
