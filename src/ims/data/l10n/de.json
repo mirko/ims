@@ -23,7 +23,7 @@
   "prose_default.footer": "Vielen Dank für Ihr Vertrauen!",
   "prose_default.payment_terms": "Bitte überweisen Sie den Gesamtbetrag bis zum ::date_due:: auf die genannte Kontoverbindung.",
   "prose_default.payment_terms_no_due": "Bitte überweisen Sie den Gesamtbetrag auf die genannte Kontoverbindung.",
-  "prose_default.reminder_body": "hiermit wird freundlich an die gestellte Rechnung **::invoice_number::** vom **::invoice_date::** über **::amount_due::** für den Leistungszeitraum **::service_period::** erinnert, deren Zahlung bisher nicht festgestellt werden konnte.\n\nDie Zahlung wurde zum **::date_due::** fällig und ist damit in Verzug.\n\nEs wird entsprechend um zügigen Ausgleich gebeten.",
+  "prose_default.reminder_body": "hiermit wird freundlich an die gestellte Rechnung **::invoice_number::** vom **::invoice_date::** über **::amount_due::** für den Leistungszeitraum **::service_period::** erinnert, deren Zahlung bisher nicht festgestellt werden konnte.\n\nDie Zahlung war zum **::date_due::** fällig.\n\nEs wird entsprechend um zügigen Ausgleich gebeten.",
   "prose_default.salutation": [
     "Sehr geehrte Damen und Herren,",
     "Sehr geehrter Herr ::client_name::,",

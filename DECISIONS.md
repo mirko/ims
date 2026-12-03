@@ -1299,3 +1299,16 @@ visible highlight.
   stronger, qualified form. Like eVatR the call is made by the browser
   (the server stays offline). The register compares no name/address, so
   a Swiss result is at best "valid", never "verified".
+
+## 2026-12-03 (default reminder text: no claim of default/Verzug)
+
+- The German default reminder body said the payment "wurde zum
+  ::date_due:: fällig und ist damit in Verzug". Changed to "war zum
+  ::date_due:: fällig": a printed due date does not by itself put the
+  client in default. § 286 Abs. 2 Nr. 1 BGB needs a time "nach dem
+  Kalender bestimmt" (as commonly read, an agreed one, not one the
+  invoice sets unilaterally - not verified against case law); otherwise default starts with a Mahnung (Abs. 1) or 30
+  days after due date and receipt of the invoice (Abs. 3) - for
+  consumers only if the invoice pointed that out. The reminder states
+  the undisputed fact (due date passed) and leaves the legal
+  consequence out.
