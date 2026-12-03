@@ -52,6 +52,21 @@ def test_mismatch_is_unverified(testapp):
     assert res["vat_check_result"]["ergStrasse"] == "B"
 
 
+def test_valid_with_special_case_is_not_failed(testapp):
+    """evatr-2008 is a VALID answer ("gültig", with a special case for the
+    qualified part) - it was missing from the valid set and archived as
+    "failed"; the letters decide as for evatr-0000."""
+    token = login(testapp)
+    client = _client(testapp, token)
+    res = testapp.post_json(
+        f"/api/clients/{client['id']}/vat-check",
+        _response(status="evatr-2008", ergFirmenname="A", ergStrasse="A",
+                  ergPlz="A", ergOrt="A"),
+        headers=api_headers(token), status=200,
+    ).json
+    assert res["vat_check_status"] == "verified"
+
+
 def test_invalid_id_is_failed(testapp):
     token = login(testapp)
     client = _client(testapp, token)

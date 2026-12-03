@@ -31,9 +31,12 @@ from ..models.user import utcnow
 
 EVATR_URL = "https://api.evatr.vies.bzst.de/app/v1/abfrage"
 
-VALID_STATUS = "evatr-0000"
-# valid, but the qualified part could not run (missing fields)
-VALID_UNQUALIFIED_STATUS = "evatr-0003"
+# the eVatR codes meaning "the queried USt-IdNr. is valid", per the API
+# spec (https://api.evatr.vies.bzst.de/api-docs, checked 2026-12-03):
+# 0000 plain valid; 2008 valid with a "Besonderheit" for the qualified
+# part. (An earlier "evatr-0003" here does not exist in the spec, and
+# 2008 was missing - a valid id answered with it was archived "failed".)
+VALID_STATUSES = ("evatr-0000", "evatr-2008")
 
 MATCH_FIELDS = ("ergFirmenname", "ergStrasse", "ergPlz", "ergOrt")
 MATCH_LETTERS = {"A", "B", "C", "D"}
@@ -79,7 +82,7 @@ def evaluate(data: dict) -> dict:
     A transport failure never reaches this point: the browser stores
     nothing then - an unreachable service is not a verdict."""
     evatr_status = data.get("status", "")
-    if evatr_status in (VALID_STATUS, VALID_UNQUALIFIED_STATUS):
+    if evatr_status in VALID_STATUSES:
         letters = [data.get(field) for field in MATCH_FIELDS]
         status = "unverified" if "B" in letters else "verified"
     else:

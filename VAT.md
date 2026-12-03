@@ -186,7 +186,8 @@ Outcome mapping (persisted on the client as `vat_check_status` /
 `vat_check_at` / `vat_check_result`, the full response archived for
 documentation):
 
-- **verified** - id valid, no field answered B;
+- **verified** - id valid (`evatr-0000`, or `evatr-2008`: valid with a
+  special case for the qualified part), no field answered B;
 - **unverified** - id valid, but at least one mismatch;
 - **failed** - the id itself is invalid (or the service refused the
   query). A transport failure is NOT a verdict: the browser shows an
