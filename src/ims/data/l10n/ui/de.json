@@ -127,6 +127,7 @@
   "entity.mr": "Herr",
   "entity.mrs": "Frau",
   "entity.org": "Organisation",
+  "error.invalid_date": "Kein gültiges Datum",
   "error.network": "Netzwerkfehler",
   "error.validation": "Bitte korrigieren Sie die unten markierten Felder.",
   "invoice.add_from_preset": "+ aus Vorlage…",

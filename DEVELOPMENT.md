@@ -161,6 +161,11 @@ re-learns them:
   `display: none` loses and the element stays visible. Bind the class
   instead: `:class="cond ? 'd-flex' : 'd-none'"`. Found twice (invoice
   detail reminder actions, invoice list pagination).
+- **Native date inputs hide impossible dates**: typing "31.09.2026"
+  leaves `value === ""` with `validity.badInput` set - x-model only ever
+  sees the empty string, which the draft payload read as "unset" and
+  dropped silently. Check `badInput` before building any request
+  (`invoiceFormPage._datesValid`); the server never sees the bad value.
 - **LaTeX packages lie about their age**: `draftwatermark` breaks inside
   both g-brief classes' output routines (unbalanced colour group at
   shipout: "Extra }" / keyval errors) - the draft watermark is drawn

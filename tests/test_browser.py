@@ -513,6 +513,38 @@ def test_switching_invoice_template_does_not_warn_about_prose(server, browser, t
     assert severe_console(browser) == []
 
 
+def _new_invoice_form(browser, server, wait_for='textarea[x-model="inv.footer"]'):
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, wait_for).get_attribute("value")
+    )
+    el = browser.find_element(By.CSS_SELECTOR, wait_for)
+    data = lambda js: browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);" + js, el)
+    return el, data
+
+
+def test_impossible_date_is_refused_not_dropped(server, browser, testapp):
+    """A native date input holding "31.09.2026" reports value "" plus
+    validity.badInput; the form dropped the field (draft) instead of
+    saying so. Now every save/preview/issue path refuses with an inline
+    error. badInput is stubbed per element - typing into a date input is
+    locale-dependent in headless Chromium."""
+    el, data = _new_invoice_form(browser, server)
+    browser.execute_script(
+        "const i = document.querySelector('input[x-model=\"inv.date_service_end\"]');"
+        "Object.defineProperty(i, 'validity', {value: {badInput: true}});")
+    url = browser.current_url
+    data("c.saveDraft();")
+    errors = data("return c.errors;")
+    assert errors.get("date_service_end") == [U("error.invalid_date")]
+    assert browser.current_url == url  # nothing saved, no redirect
+    assert U("error.invalid_date") in browser.find_element(
+        By.XPATH, "//input[@x-model='inv.date_service_end']/following-sibling::div").text
+    assert severe_console(browser) == []
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited

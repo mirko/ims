@@ -1725,6 +1725,24 @@ document.addEventListener("alpine:init", () => {
       if (!this.amountDescEnabled) this.inv.amount_desc = "";
     },
 
+    /* A native date input holding an impossible date ("31.09.2026")
+     * reports value "" plus validity.badInput - x-model only ever sees
+     * the empty string, so without this check the payload silently
+     * drops (draft) or omits the field. Marks every such field inline
+     * and returns false; call before any request built from the form. */
+    _datesValid() {
+      const errors = {};
+      document.querySelectorAll('input[type="date"][x-model^="inv."]').forEach((el) => {
+        if (el.validity && el.validity.badInput) {
+          errors[el.getAttribute("x-model").slice(4)] = [t("error.invalid_date")];
+        }
+      });
+      if (!Object.keys(errors).length) return true;
+      this.errors = errors;
+      this.error = t("error.validation");
+      return false;
+    },
+
     draftPayload() {
       const p = this.payload();
       if (!p.client_id) delete p.client_id;
@@ -1754,6 +1772,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async saveDraft() {
+      if (!this._datesValid()) return;
       // the template draft IS the periodic's content: edits apply to
       // every invoice it issues from now on (already-issued ones are
       // frozen) - say so before persisting
@@ -1796,6 +1815,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     preview() {
+      if (!this._datesValid()) return;
       return this._submit("/api/invoices/preview", async (res) => {
         showDocument(t("common.preview"), res.final, res.output_mime);
       });
@@ -1831,6 +1851,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     save() {
+      if (!this._datesValid()) return;
       if (this.editId) {
         // the deletion warning's sibling: replacing an issued document
         if (!confirm(t("confirm.reissue"))) return;
