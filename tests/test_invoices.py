@@ -590,6 +590,43 @@ def test_draft_with_vat_rate_but_no_amount(testapp, client_payload):
     testapp.get("/api/invoices/drafts", status=200)
 
 
+def test_draft_issue_date_is_chosen_at_issue(testapp, client_payload):
+    """A date stored on a draft row only records when the stencil was
+    saved; issuing must not inherit it (that backdated the invoice). The
+    issue request's date wins, else today - the date stays selectable."""
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    year_start = date(date.today().year, 1, 1)
+    stale = max(year_start, date.today() - timedelta(days=2)).isoformat()
+
+    def make_draft():
+        payload = invoice_payload(client_id, date_issued=stale)
+        return testapp.post_json(
+            "/api/invoices/drafts", payload, headers=api_headers(token), status=201
+        ).json["id"]
+
+    # no date in the request: today, not the stale stored one
+    issued = testapp.post_json(
+        f"/api/invoices/{make_draft()}/issue", {}, headers=api_headers(token), status=200
+    ).json
+    assert issued["date_issued"].startswith(date.today().isoformat())
+
+    # an explicit date in the request is honoured (still selectable)
+    issued = testapp.post_json(
+        f"/api/invoices/{make_draft()}/issue", {"date_issued": date.today().isoformat()},
+        headers=api_headers(token), status=200,
+    ).json
+    assert issued["date_issued"].startswith(date.today().isoformat())
+
+    # and validated like everywhere else
+    testapp.post_json(
+        f"/api/invoices/{make_draft()}/issue", {"date_issued": "2026-09-31"},
+        headers=api_headers(token), status=422,
+    )
+
+
 def test_draft_delete_is_free(testapp, client_payload):
     token = login(testapp)
     draft = testapp.post_json(

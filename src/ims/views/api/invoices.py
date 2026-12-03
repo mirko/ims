@@ -583,10 +583,22 @@ def issue_draft(request):
         return json_error(request, 422, errors={"amount": ["an amount is required to issue"]})
     client = _owned_client(request, invoice.client_id)
     body = request.json_body if request.body else {}
-    if invoice.date_issued is None:
-        # draft never got a date: issue as of today (midnight, storage
-        # convention for form-issued invoices)
-        invoice.date_issued = datetime.combine(date.today(), time.min)
+    # the issue date is decided NOW: the request's date_issued (the form's
+    # field, still freely selectable within the pipeline's bounds) or
+    # today - never a date stored on the draft row, which only records
+    # when the stencil was last saved and silently backdated invoices
+    # issued from older drafts
+    try:
+        chosen = InvoiceSchema(only=("date_issued",), partial=True).load(
+            {"date_issued": body["date_issued"]} if body.get("date_issued") else {}
+        ).get("date_issued")
+    except ValidationError as err:
+        return validation_error(request, err)
+    invoice.date_issued = (
+        naive_utc(chosen) if chosen is not None
+        # midnight: storage convention for form-issued invoices
+        else datetime.combine(date.today(), time.min)
+    )
     invoice.draft = False
     try:
         issuing.issue(

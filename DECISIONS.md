@@ -1231,3 +1231,15 @@ visible highlight.
   g-brief2.cls default (`\sprache`) follows. Lesson recorded: legally
   binding output depends on the host toolchain; the real-compile tests
   in test_latex_template.py are what caught it after the distro update.
+
+## 2026-12-03 (drafts: the issue date is chosen at issue time)
+
+- A draft no longer stores an issue date, and issuing a draft never
+  uses one stored on the row: the issue request's `date_issued` applies
+  (the form sends its date field, which stays freely selectable within
+  the pipeline's bounds), else today. Changed from: issue_draft fell back
+  to the row's date_issued, which the form always filled with the day
+  the draft was last saved - so an invoice issued from an older draft
+  was silently backdated. Drafts saved before this change keep their
+  stored value, but it is ignored on issue.
+

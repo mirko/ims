@@ -1173,7 +1173,9 @@ document.addEventListener("alpine:init", () => {
             amount_desc: src.amount_desc || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : (src.amount || ""),
-            date_issued: src.date_issued ? isoDay(src.date_issued) : this.inv.date_issued,
+            // the issue date is chosen when ISSUING (defaults to today);
+            // a draft's stored date only records its last save
+            date_issued: this.inv.date_issued,
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
             date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
@@ -1727,7 +1729,9 @@ document.addEventListener("alpine:init", () => {
       const p = this.payload();
       if (!p.client_id) delete p.client_id;
       if (!p.template_id) delete p.template_id;
-      if (!p.date_issued) delete p.date_issued;
+      // drafts carry no issue date: it is decided at issue time (sent
+      // with the issue request) - a stored one silently backdated
+      delete p.date_issued;
       if (!p.date_service_start) delete p.date_service_start;
       if (!p.date_service_end) delete p.date_service_end;
       if (!this.inv.items.length && !this.inv.amount) delete p.amount;
@@ -1902,7 +1906,8 @@ document.addEventListener("alpine:init", () => {
             // persist current edits, then convert through the pipeline
             await api("/api/invoices/" + this.draftId, { method: "PUT", body: this.draftPayload() });
             const res = await api("/api/invoices/" + this.draftId + "/issue", {
-              method: "POST", body: { with_due_date: this.dueEnabled },
+              method: "POST",
+              body: { with_due_date: this.dueEnabled, date_issued: this.inv.date_issued },
             });
             window.location.href = "/invoices/" + res.id;
           } catch (err) {
