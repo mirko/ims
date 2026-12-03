@@ -586,6 +586,31 @@ def test_unchanged_default_never_asks_to_replace(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
+    """The vat-check refusals are vat_id FIELD errors; the invoice form has
+    no vat_id field, so it showed only "please correct the fields below"
+    pointing at nothing. The message itself must reach the banner. The
+    BZSt call is stubbed - no outbound request from tests."""
+    token = login(testapp)
+    cid = testapp.post_json(
+        "/api/clients",
+        {"entity": 0, "name": "Inland GmbH", "street": "S", "house_nr": "1",
+         "zip_code": "1", "city": "H", "country_id": "DE", "vat_id": "DE999999999"},
+        headers=api_headers(token), status=201).json["id"]
+    el, data = _new_invoice_form(browser, server)
+    browser.execute_script("window.evatrQuery = async () => ({status: 'evatr-0000'});")
+    data(f"c.inv.client_id = {cid};")
+    WebDriverWait(browser, 5).until(lambda d: data("return !!c.client;"))
+    data("c.verifyClientVat();")  # the button is hidden for DE ids; the
+    # server refusal is what is under test
+    WebDriverWait(browser, 5).until(lambda d: data("return c.error;"))
+    error = data("return c.error;")
+    assert error != U("error.validation")
+    assert "BZSt" in error or "German" in error
+    assert severe_console(browser) == [] or all(
+        "422" in e["message"] for e in severe_console(browser))
+
+
 def test_adding_item_does_not_warn_about_unrelated_prose(server, browser, testapp):
     """Adding an item legitimately recomputes only the BODY default (the
     lump-sum vs items variant) - it must not drag other hand-edited

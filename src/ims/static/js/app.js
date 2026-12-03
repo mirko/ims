@@ -1860,7 +1860,18 @@ document.addEventListener("alpine:init", () => {
         const idx = this.clients.findIndex((c) => c.id === res.id);
         if (idx >= 0) this.clients.splice(idx, 1, res);
       } catch (err) {
-        this.error = err.evatr ? err.message : parseError(err).message;
+        if (err.evatr) {
+          this.error = err.message;
+        } else {
+          // the refusals are FIELD errors (vat_id: client has none, a
+          // German id, own id missing) - this form has no vat_id field to
+          // mark, so the generic "correct the fields below" banner pointed
+          // at nothing. Show the messages themselves.
+          const parsed = parseError(err);
+          const messages = Object.values(parsed.fields).flat()
+            .filter((m) => typeof m === "string");
+          this.error = messages.length ? messages.join(" ") : parsed.message;
+        }
       } finally {
         this.busy = false;
       }
