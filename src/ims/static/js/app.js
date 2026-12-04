@@ -927,9 +927,12 @@ document.addEventListener("alpine:init", () => {
     // the composer's body may use ::date_due:: (own presets, hand edits)
     // on an invoice without one - it would print empty
     get noticeGaps() {
-      if (this.inv.date_due) return [];
-      return placeholderGaps({ [t("prose.body_short")]: this.notice.body },
-        { "::date_due::": "placeholder.empty_date_due" });
+      const empty = {};
+      if (!this.inv.date_due) empty["::date_due::"] = "placeholder.empty_date_due";
+      // the chased invoice's frozen e-invoice references
+      if (!this.inv.buyer_reference) empty["::buyer_reference::"] = "placeholder.empty_buyer_reference";
+      if (!this.inv.order_reference) empty["::order_reference::"] = "placeholder.empty_order_reference";
+      return placeholderGaps({ [t("prose.body_short")]: this.notice.body }, empty);
     },
 
     async openEmail() {
@@ -1903,6 +1906,12 @@ document.addEventListener("alpine:init", () => {
       const lineName = (this.user.einvoice || this.amountDescEnabled) && this.inv.amount_desc;
       if (this.inv.items.length || !lineName) {
         empty["::amount_desc::"] = "placeholder.empty_amount_desc";
+      }
+      // e-invoice references exist only on e-invoices; the buyer
+      // reference is mandatory there (refused at issue if empty)
+      if (!this.user.einvoice) empty["::buyer_reference::"] = "placeholder.empty_buyer_reference";
+      if (!this.user.einvoice || !(this.inv.order_reference || "").trim()) {
+        empty["::order_reference::"] = "placeholder.empty_order_reference";
       }
       return placeholderGaps(texts, empty);
     },

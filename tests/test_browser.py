@@ -630,6 +630,12 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
     desc_gap = U("placeholder.empty_amount_desc").replace("{fields}", U("prose.footer"))
     WebDriverWait(browser, 5).until(
         lambda d: data("return c.placeholderGaps;") == [due_gap, desc_gap])
+
+    # e-invoice references: empty without e-invoicing
+    data("c.inv.valediction = 'Ref ::buyer_reference::';")
+    ref_gap = U("placeholder.empty_buyer_reference").replace("{fields}", U("prose.valediction"))
+    WebDriverWait(browser, 5).until(
+        lambda d: data("return c.placeholderGaps;") == [due_gap, desc_gap, ref_gap])
     assert severe_console(browser) == []
 
 

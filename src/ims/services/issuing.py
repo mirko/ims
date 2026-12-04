@@ -31,6 +31,7 @@ PROSE_PLACEHOLDERS = (
     "client_name", "client_name-first", "client_name-full",
     "user_name", "user_name-first", "user_name-full",
     "date_due", "amount_desc", "service_period",
+    "buyer_reference", "order_reference",
 )
 
 
@@ -61,6 +62,10 @@ def placeholder_values(invoice: Invoice, user: User, client: Client) -> dict:
             invoice.date_service_end,
             user.locale_invoices or "en",
         ),
+        # e-invoice references (BT-10 / BT-13): resolved by issue() BEFORE
+        # substitution; empty without e-invoicing (not stored then)
+        "::buyer_reference::": invoice.buyer_reference or "",
+        "::order_reference::": invoice.order_reference or "",
     }
 
 
@@ -569,20 +574,23 @@ def issue(
         invoice.payment_terms = l10n.document_string(
             key, user.locale_invoices or "en"
         )
-    replace_placeholders(invoice, user, client)
     # e-invoice references: the invoice's own buyer reference, else the
     # client's default - frozen on the invoice from here on. Without
     # e-invoicing they are not part of the document, so none is stored.
+    # Resolved BEFORE the substitution: ::buyer_reference:: must see an
+    # inherited client default too.
     if user.einvoice:
         invoice.buyer_reference = (
             (invoice.buyer_reference or "").strip()
             or (client.buyer_reference or "").strip() or None
         )
         invoice.order_reference = (invoice.order_reference or "").strip() or None
-        _check_einvoice_requirements(template, invoice, user, client)
     else:
         invoice.buyer_reference = None
         invoice.order_reference = None
+    replace_placeholders(invoice, user, client)
+    if user.einvoice:
+        _check_einvoice_requirements(template, invoice, user, client)
     if invoice.items:
         # items are authoritative for the net amount (line totals: with a
         # quantity, item.amount is the unit price)

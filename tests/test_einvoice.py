@@ -359,6 +359,26 @@ def test_einvoice_references_per_invoice(testapp, client_payload):
     assert ref_of(cancel["id"])[0] == "992-1-11"
 
 
+def test_reference_placeholders(testapp, client_payload):
+    """::buyer_reference:: / ::order_reference:: substitute the values the
+    invoice is issued with - including an INHERITED client default (the
+    resolution runs before the substitution); empty on plain invoices."""
+    token = login(testapp)
+    client = einvoice_client(testapp, token, client_payload, email="a@example.org")
+    prose = {"footer": "Ref ::buyer_reference:: / Bestellung ::order_reference::"}
+    plain = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="A",
+                                        order_reference="PO-1", **prose),
+        headers=api_headers(token), status=201).json
+    assert plain["footer"] == "Ref  / Bestellung "
+    enable_einvoice(testapp, token)
+    issued = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="A",
+                                        order_reference="PO-1", **prose),
+        headers=api_headers(token), status=201).json
+    assert issued["footer"] == f"Ref {client['buyer_reference']} / Bestellung PO-1"
+
+
 def test_draft_inherits_the_buyer_reference_at_issue(testapp, client_payload):
     """A draft without its own buyer reference takes the client's default
     as it is when the draft is ISSUED, not when it was saved."""

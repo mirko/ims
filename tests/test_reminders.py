@@ -118,6 +118,31 @@ def test_default_body_follows_the_due_date(testapp, client_payload):
     assert "****" not in text and "::" not in text
 
 
+def test_reminder_reference_placeholders():
+    """Reminders get the chased invoice's FROZEN e-invoice references
+    (aligned with invoice prose); empty when it was no e-invoice."""
+    from babel import Locale
+
+    from ims.models import Client, Invoice, User
+    from ims.services.reminders import placeholder_values
+
+    user = User(username="u", password_hash="x", name="U", entity=0, currency="EUR")
+    client = Client(name="C", entity=0, buyer_reference="CLIENT-NOW")
+    loc = Locale.parse("de_DE")
+    from decimal import Decimal
+
+    def invoice(**refs):
+        return Invoice(number="26-1", amount=Decimal("100"), vat_perc=Decimal("19"),
+                       vat_treatment="standard", **refs)
+
+    values = placeholder_values(user, client, invoice(buyer_reference="SENT-1",
+                                                      order_reference="PO-9"), 0, loc)
+    assert values["::buyer_reference::"] == "SENT-1"  # not the client's current
+    assert values["::order_reference::"] == "PO-9"
+    values = placeholder_values(user, client, invoice(), 0, loc)
+    assert values["::buyer_reference::"] == "" and values["::order_reference::"] == ""
+
+
 def test_notice_state_guards(testapp, client_payload):
     token = login(testapp)
     client_id = _client(testapp, token, client_payload)

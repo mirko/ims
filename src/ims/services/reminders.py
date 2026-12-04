@@ -38,6 +38,7 @@ REMINDER_PLACEHOLDERS = (
     "reminder_count", "reminder_ordinal",
     "client_name", "client_name-first", "client_name-full",
     "user_name", "user_name-first", "user_name-full",
+    "buyer_reference", "order_reference",
 )
 
 
@@ -89,6 +90,10 @@ def placeholder_values(
         "::service_period::": _service_period(
             invoice.date_service_start, invoice.date_service_end, loc
         ) if invoice.date_service_start and invoice.date_service_end else "",
+        # the chased invoice's frozen e-invoice references (BT-10 / BT-13);
+        # empty for invoices issued without e-invoicing
+        "::buyer_reference::": invoice.buyer_reference or "",
+        "::order_reference::": invoice.order_reference or "",
     }
 
 

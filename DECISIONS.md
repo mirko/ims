@@ -1385,3 +1385,13 @@ visible highlight.
   not stored on invoices issued without e-invoicing - like the XML.
 - Migration e7a1c3b5d9f2 backfills issued e-invoices from their stored
   XML (the value actually sent), not from the client's current value.
+
+## 2026-12-04 (e-invoice references as placeholders)
+
+- `::buyer_reference::` and `::order_reference::` are placeholders in
+  invoice prose, reminder prose (the chased invoice's frozen values)
+  and, via the invoice set, e-mail texts - the fields themselves stay
+  unprinted, a text may quote them. issue() now resolves the
+  references BEFORE substituting, so an inherited client default
+  substitutes and a plain invoice substitutes nothing (it stores no
+  references). The empty-placeholder notices cover both.
