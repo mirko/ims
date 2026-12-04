@@ -134,10 +134,19 @@ Format: date - decision - why (and revisit trigger where one exists).
   out). No default interest or damages (out of scope by decision; also
   keeps notices strictly outside the VAT/numbering pipelines).
 - **`invoices.remind_after` schedules the offer**: initialized to the
-  printed due date, or issue + 30 days for invoices without one (the
-  latest point default begins, § 286 Abs. 3 - the implicit statutory due
-  point is honoured WITHOUT stamping a date_due the user chose not to
-  print). NULL = muted; snoozing and each created notice bump it.
+  printed due date, or issue + 30 days for invoices without one (an
+  approximation of the latest point default begins, § 286 Abs. 3 -
+  WITHOUT stamping a date_due the user chose not to print). NULL =
+  muted; snoozing and each created notice bump it.
+  (Corrected 2026-12-04: this said "the implicit statutory due point".
+  The 30 days are no payment term: without an agreed time, payment is
+  due immediately (§ 271 Abs. 1 BGB), and § 286 Abs. 3 only caps how
+  long default can be delayed without a Mahnung - "spätestens", counted
+  from due date AND receipt of the invoice, against consumers only if
+  the invoice pointed that out. Issue + 30 is slightly early by the
+  delivery time, as IMS does not record receipt. Waiting 30 days before
+  offering a reminder is an IMS courtesy, not a legal requirement: a
+  Mahnung is possible as soon as payment is due, § 286 Abs. 1.)
 - **The reminder offer is dashboard cards + an inline detail composer,
   never a modal** (user preference): one concise card per overdue
   invoice (`/api/invoices/reminders-due`) summarizing client / amount /
@@ -754,7 +763,7 @@ visible highlight.
 - The reminders card's creation/snooze/mute controls are disabled (shown,
   not hidden; tooltip + text hint) until the invoice is ACTUALLY overdue:
   past the printed due date, or - without one - past the statutory
-  default point (issue + 30 days, mirroring
+  default point (approximated as issue + 30 days, mirroring
   `reminders.recompute_remind_after` and the overdue badge).
 - Gated on that business fact, deliberately NOT on `remind_after`:
   snoozes and issued notices push `remind_after` forward while the

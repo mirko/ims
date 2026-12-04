@@ -207,8 +207,14 @@ reminder preset; the only escalation notion), template, dates, frozen
 PDF. No prose, no amounts, no invoice number: a notice chases exactly
 the original's open gross and never touches the VAT or numbering
 pipelines. The offer derives from `invoices.remind_after` (due date, or
-issue + 30 days without one, per § 286 Abs. 3 / § 271 BGB; NULL =
-muted; bumped by snooze and by each notice). Badges (unpaid / overdue /
+issue + 30 days without one; NULL = muted; bumped by snooze and by each
+notice). The 30 days are not a payment term: without an agreed time,
+payment is due immediately (§ 271 Abs. 1 BGB); § 286 Abs. 3 BGB puts
+the debtor in default at the latest 30 days after due date and receipt
+of the invoice (consumers only if the invoice pointed that out), which
+issue + 30 approximates (receipt is not recorded). Waiting that long
+before offering a reminder is an IMS courtesy - legally a Mahnung is
+possible as soon as payment is due (§ 286 Abs. 1). Badges (unpaid / overdue /
 "due since issue" for no-due invoices / paid / cancelled / refund
 pending / refunded / N reminders / snoozed) are derived client-side
 from dumped fields, never stored; a cancelled invoice shows no

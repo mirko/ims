@@ -544,8 +544,10 @@ def issue(
 
     # when to start offering payment reminders: the printed due date, or
     # - without one - issue + 30 days: payment is due immediately
-    # (§ 271 BGB) and default begins at the latest 30 days after invoice
-    # (§ 286 Abs. 3 BGB), so that is the natural nag point. Cancellations
+    # (§ 271 Abs. 1 BGB) and default begins at the latest 30 days after
+    # due date and receipt of the invoice (§ 286 Abs. 3 BGB; consumers
+    # only if the invoice said so), which issue + 30 approximates - a
+    # courtesy threshold, not a legal requirement. Cancellations
     # chase nothing. NULL from here on means "muted by the user".
     if invoice.cancels_id:
         invoice.remind_after = None

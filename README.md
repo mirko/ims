@@ -91,9 +91,10 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
   - escalation by preset, no rigid enum) render on the same letterhead,
   keep an audit trail, and snooze/mute bookkeeping stays internal.
-  Reminder actions unlock only once an invoice is actually overdue
-  (past its printed due date, or the statutory 30-day point when none
-  is printed).
+  Reminder actions unlock only once an invoice is actually overdue:
+  past its printed due date or, when none is printed, 30 days after the
+  invoice date - approximating the latest statutory default point
+  (§ 286 Abs. 3 BGB); legally, a reminder could be sent earlier.
 - **Recurring invoices (Dauerrechnungen)**: a protected template draft
   plus a schedule; due runs appear on the dashboard, service periods
   derive from the anchor date (no month-end drift).
