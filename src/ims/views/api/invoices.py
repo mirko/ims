@@ -514,6 +514,10 @@ def _reissue_last(request, invoice: Invoice):
     invoice.seq_position = None
     invoice.intermediate = None
     invoice.final = None
+    # the XML belongs to the replaced document: issue() writes a new one
+    # only while e-invoicing is on - re-issued with it off, a stale XML
+    # kept the badge, the download and the mail attachment alive
+    invoice.einvoice = None
     _apply_payload(invoice, data)
     try:
         issuing.issue(

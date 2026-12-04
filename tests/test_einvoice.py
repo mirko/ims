@@ -264,6 +264,33 @@ def test_einvoice_seller_requirements_on_save(testapp):
     assert "iban" in res["errors"]
 
 
+def test_reissue_follows_the_current_setting(testapp, client_payload):
+    """Re-issuing the last invoice applies the CURRENT e-invoice setting
+    both ways. Switched off, the re-issued invoice kept the previous XML:
+    e-invoice badge, XML download and mail attachment for a document
+    that no longer contained it."""
+    token = login(testapp)
+    client = einvoice_client(testapp, token, client_payload, email="a@example.org")
+    payload = gbrief_payload(client["id"], amount_desc="Beratung")
+    inv = testapp.post_json("/api/invoices", payload,
+                            headers=api_headers(token), status=201).json
+    assert inv["has_einvoice"] is False
+
+    enable_einvoice(testapp, token)
+    on = testapp.put_json(f"/api/invoices/{inv['id']}", payload,
+                          headers=api_headers(token), status=200).json
+    assert on["number"] == inv["number"] and on["has_einvoice"] is True
+    xml_of(testapp, inv["id"])
+
+    body = _current_settings(testapp)
+    body["einvoice"] = False
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    off = testapp.put_json(f"/api/invoices/{inv['id']}", payload,
+                           headers=api_headers(token), status=200).json
+    assert off["number"] == inv["number"] and off["has_einvoice"] is False
+    testapp.get(f"/api/invoices/{inv['id']}/einvoice", status=404)
+
+
 def test_reverse_charge_category_and_reason(testapp, client_payload):
     token = login(testapp)
     enable_einvoice(testapp, token)
