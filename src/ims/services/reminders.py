@@ -107,7 +107,12 @@ def build_notice_context(
 
     def default(field):
         if field == "body":
-            return l10n.document_string("prose_default.reminder_body", loc)
+            # without a due date there is none to name: the variant says
+            # "open since the invoice date" instead of printing an empty
+            # "due on" (same split as payment_terms / payment_terms_no_due)
+            key = ("prose_default.reminder_body" if invoice.date_due
+                   else "prose_default.reminder_body_no_due")
+            return l10n.document_string(key, loc)
         return l10n.document_string(f"prose_default.{field}", loc) or ""
 
     resolved = {}

@@ -86,6 +86,38 @@ def test_notice_created_rendered_and_offer_snoozed(testapp, client_payload):
     assert [n["name"] for n in inv2["payment_notices"]] == ["1. Mahnung"]
 
 
+def test_default_body_follows_the_due_date(testapp, client_payload):
+    """The built-in body names the due date; on an invoice without one it
+    printed "zum **** fällig" - the bold markers around the empty
+    ::date_due::. Such invoices now get the variant without a due date
+    (catalog wording, so the test only checks what must and must not
+    appear)."""
+    from babel.dates import format_date
+
+    token = login(testapp)
+    client_id = _client(testapp, token, client_payload)
+
+    def letter(**overrides):
+        inv = testapp.post_json(
+            "/api/invoices", invoice_payload(client_id, **overrides),
+            headers=api_headers(token), status=201,
+        ).json
+        notice = testapp.post_json(
+            f"/api/invoices/{inv['id']}/notices", {"name": "Erinnerung"},
+            headers=api_headers(token), status=201,
+        ).json
+        full = testapp.get(f"/api/payment-notices/{notice['id']}", status=200).json
+        return inv, b64decode(full["final"]).decode()
+
+    dated, text = letter()
+    assert dated["date_due"]
+    assert format_date(date.fromisoformat(dated["date_due"]), format="medium",
+                       locale="de_DE") in text
+    undated, text = letter(with_due_date=False)
+    assert undated["date_due"] is None
+    assert "****" not in text and "::" not in text
+
+
 def test_notice_state_guards(testapp, client_payload):
     token = login(testapp)
     client_id = _client(testapp, token, client_payload)

@@ -276,6 +276,13 @@
           </label>
           <input class="form-control" type="text" x-model="inv.signature" :disabled="!proseEnabled.signature">
         </div>
+        {# advisory: prose using a placeholder this invoice has no value
+           for prints a gap - shown, never blocking #}
+        <div class="col-12" x-show="placeholderGaps.length">
+          <div class="alert alert-warning py-1 px-2 mb-0 placeholder-gaps">
+            <template x-for="line in placeholderGaps"><div><small x-text="line"></small></div></template>
+          </div>
+        </div>
         {# internal note: no prose checkbox and no preset/prefill chain -
            it is not document text and never reaches the render pipeline;
            the rule draws the line between document text and IMS-only #}

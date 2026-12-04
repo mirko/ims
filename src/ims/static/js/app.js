@@ -67,6 +67,21 @@ function placeholdersHint(names, presetFallback = false) {
   return parts.join(" ");
 }
 
+/* Inline notice lines for placeholders that will print EMPTY on this
+ * document: `texts` maps a field label to its text, `empty` maps each
+ * placeholder without a value to its explanation key. Advisory only -
+ * nothing is blocked; whether a gap in a sentence matters is the
+ * author's call. */
+function placeholderGaps(texts, empty) {
+  const out = [];
+  for (const [ph, key] of Object.entries(empty)) {
+    const fields = Object.entries(texts)
+      .filter(([, text]) => text && text.includes(ph)).map(([label]) => label);
+    if (fields.length) out.push(t(key, { fields: fields.join(", ") }));
+  }
+  return out;
+}
+
 function t(key, vars) {
   let str = (window.IMS && IMS.i18n && IMS.i18n[key]) || key;
   if (vars) {
@@ -805,8 +820,11 @@ document.addEventListener("alpine:init", () => {
       // the same baseline the server would apply to an empty body - shown
       // here so it is VISIBLE and editable, like the invoice form's
       // prefilled prose. No deadline anywhere: once overdue, payment is
-      // expected immediately.
-      return this.proseDefaults.reminder_body || "";
+      // expected immediately. Without a due date the variant that names
+      // the invoice date instead (same choice as the server's fallback).
+      const d = this.proseDefaults;
+      return (this.inv.date_due ? d.reminder_body
+        : d.reminder_body_no_due || d.reminder_body) || "";
     },
 
     openReminderForm() {
@@ -904,6 +922,14 @@ document.addEventListener("alpine:init", () => {
 
     phHint() {
       return placeholdersHint(this.placeholders.reminder);
+    },
+
+    // the composer's body may use ::date_due:: (own presets, hand edits)
+    // on an invoice without one - it would print empty
+    get noticeGaps() {
+      if (this.inv.date_due) return [];
+      return placeholderGaps({ [t("prose.body_short")]: this.notice.body },
+        { "::date_due::": "placeholder.empty_date_due" });
     },
 
     async openEmail() {
@@ -1822,6 +1848,29 @@ document.addEventListener("alpine:init", () => {
 
     phHint() {
       return placeholdersHint(this.placeholders.invoice);
+    },
+
+    // prose using a placeholder this invoice has no value for: the due
+    // date switched off, or ::amount_desc:: (one-sum line name) on an
+    // itemised invoice or with the name deselected. Only fields that
+    // print: enabled ones, and payment terms not on cancellations
+    get placeholderGaps() {
+      const labels = { salutation: "prose.salutation", body: "prose.body_short",
+                       payment_terms: "prose.payment_terms", footer: "prose.footer",
+                       valediction: "prose.valediction", signature: "prose.signature" };
+      const texts = {};
+      for (const [field, key] of Object.entries(labels)) {
+        if (!this.proseEnabled[field]) continue;
+        if (field === "payment_terms" && this.cancelsId) continue;
+        texts[t(key)] = this.inv[field];
+      }
+      const empty = {};
+      if (!this.dueEnabled) empty["::date_due::"] = "placeholder.empty_date_due";
+      const lineName = (this.user.einvoice || this.amountDescEnabled) && this.inv.amount_desc;
+      if (this.inv.items.length || !lineName) {
+        empty["::amount_desc::"] = "placeholder.empty_amount_desc";
+      }
+      return placeholderGaps(texts, empty);
     },
 
     toggleProse(field) {

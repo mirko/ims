@@ -603,6 +603,36 @@ def test_unsaved_changes_guard(server, browser, testapp):
     assert browser.execute_script(unload) is False
 
 
+def test_placeholder_gaps_are_flagged(server, browser, testapp):
+    """Prose using a placeholder this invoice has no value for printed a
+    gap ("bis zum ."): ::date_due:: with the due date switched off,
+    ::amount_desc:: on an itemised invoice. The form now names the
+    placeholder and the fields using it - advisory, nothing blocked."""
+    el, data = _new_invoice_form(browser, server)
+    data("c.amountDescEnabled = true; c.inv.amount_desc = 'Beratung';")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.placeholderGaps;") == [])
+    gaps = browser.find_element(By.CSS_SELECTOR, ".placeholder-gaps")
+    assert not gaps.is_displayed()
+
+    # due date off: the DEFAULT terms switch to the no-due wording (no
+    # gap); hand-written terms using ::date_due:: are flagged
+    data("c.dueEnabled = false;")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.inv.payment_terms;")
+                                    and "::date_due::" not in data("return c.inv.payment_terms;"))
+    assert data("return c.placeholderGaps;") == []
+    data("c.inv.payment_terms = 'Zahlbar bis ::date_due::';")
+    due_gap = U("placeholder.empty_date_due").replace("{fields}", U("prose.payment_terms"))
+    WebDriverWait(browser, 5).until(lambda d: data("return c.placeholderGaps;") == [due_gap])
+    assert gaps.is_displayed() and due_gap in gaps.text
+
+    # items: the one-sum line name has no value any more
+    data("c.inv.footer = 'Betrifft: ::amount_desc::'; c.addItem();")
+    desc_gap = U("placeholder.empty_amount_desc").replace("{fields}", U("prose.footer"))
+    WebDriverWait(browser, 5).until(
+        lambda d: data("return c.placeholderGaps;") == [due_gap, desc_gap])
+    assert severe_console(browser) == []
+
+
 def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
     """The vat-check refusals are vat_id FIELD errors; the invoice form has
     no vat_id field, so it showed only "please correct the fields below"
@@ -908,6 +938,48 @@ def test_reminder_preset_prefills_composer(server, browser, testapp, client_payl
     # the overdue hint (alert-danger by design) is EXPECTED on this
     # deliberately overdue invoice - it must also be the only one
     assert visible_errors(browser) == [U("reminder.due_hint")]
+    assert severe_console(browser) == []
+
+
+def test_reminder_without_due_date(server, browser, testapp, client_payload):
+    """On an invoice without a due date the composer starts from the
+    variant that names no due date (the built-in one printed "zum ****
+    fällig"), and flags ::date_due:: in a hand-written or preset body."""
+    from datetime import date, timedelta
+
+    token = login(testapp)
+    client_id = testapp.post_json(
+        "/api/clients", client_payload, headers=api_headers(token), status=201
+    ).json["id"]
+    issued = (date.today() - timedelta(days=40)).isoformat()
+    inv = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client_id, with_due_date=False, date_issued=issued,
+                        date_service_start=issued, date_service_end=issued),
+        headers=api_headers(token), status=201,
+    ).json
+    assert inv["date_due"] is None
+    defaults = testapp.get("/api/refdata", status=200).json["prose_defaults"]
+    assert defaults["reminder_body_no_due"] != defaults["reminder_body"]
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{inv['id']}")
+    sel = 'textarea[x-model="notice.body"]'
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    el = browser.find_element(By.CSS_SELECTOR, sel)
+    data = lambda js: browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);" + js, el)
+    WebDriverWait(browser, 10).until(lambda d: data("return !!c.inv && !!c.inv.id;"))
+    data("c.openReminderForm();")
+    WebDriverWait(browser, 5).until(
+        lambda d: data("return c.notice.body;") == defaults["reminder_body_no_due"])
+    assert data("return c.noticeGaps;") == []
+
+    data("c.notice.body = 'Fällig war ::date_due::.';")
+    gap = U("placeholder.empty_date_due").replace("{fields}", U("prose.body_short"))
+    WebDriverWait(browser, 5).until(lambda d: data("return c.noticeGaps;") == [gap])
+    shown = browser.find_element(By.CSS_SELECTOR, ".placeholder-gaps")
+    assert shown.is_displayed() and gap in shown.text
     assert severe_console(browser) == []
 
 

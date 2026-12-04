@@ -279,6 +279,9 @@
                 <div class="mb-2">
                   <label class="form-label">{{ ui["prose.body_short"] }}</label>
                   <textarea class="form-control form-control-sm" rows="4" x-model="notice.body"></textarea>
+                  <div class="alert alert-warning py-1 px-2 mt-1 mb-0 placeholder-gaps" x-show="noticeGaps.length">
+                    <template x-for="line in noticeGaps"><div><small x-text="line"></small></div></template>
+                  </div>
                   <small class="form-text" x-text="phHint()"></small>
                 </div>
                 <div class="alert alert-warning py-1 px-2" x-show="notice.editingId">

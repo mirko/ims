@@ -23,7 +23,8 @@
   "prose_default.footer": "",
   "prose_default.payment_terms": "Payment due by ::date_due::.",
   "prose_default.payment_terms_no_due": "Please transfer the total amount to the stated bank account.",
-  "prose_default.reminder_body": "it may have escaped your attention that invoice ::invoice_number:: of ::invoice_date:: for ::amount_due:: is still outstanding. Please settle the amount at your earliest convenience.",
+  "prose_default.reminder_body": "it may have escaped your attention that invoice ::invoice_number:: of ::invoice_date:: for ::amount_due:: has not been paid yet. Payment was due on ::date_due::.\n\nPlease settle the amount at your earliest convenience.",
+  "prose_default.reminder_body_no_due": "it may have escaped your attention that invoice ::invoice_number:: of ::invoice_date:: for ::amount_due:: has not been paid yet. It has been outstanding since ::invoice_date::.\n\nPlease settle the amount at your earliest convenience.",
   "prose_default.salutation": [
     "To whom it may concern,",
     "Dear Mr. ::client_name::,",

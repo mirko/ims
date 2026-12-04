@@ -1321,3 +1321,33 @@ visible highlight.
   consumers only if the invoice pointed that out. The reminder states
   the undisputed fact (due date passed) and leaves the legal
   consequence out.
+
+## 2026-12-04 (reminders without a due date; empty placeholders flagged)
+
+- The built-in reminder body names the due date ("Die Zahlung war zum
+  ::date_due:: fällig"); on an invoice without one it printed
+  "zum **** fällig" (bold markers around the empty placeholder). A
+  second default, `reminder_body_no_due`, is used instead - same split
+  as `payment_terms` / `payment_terms_no_due`, chosen by the invoice's
+  due date in the composer prefill and in the server's fallback for an
+  unset body. It states "Die Rechnung vom ::invoice_date:: ist seitdem
+  offen" (en: "It has been outstanding since ::invoice_date::").
+  Rejected: printing the invoice date as the due date (legally due
+  immediately, § 271 Abs. 1 BGB, but reads as a reprimand), issue + 30
+  (a due date nobody agreed to), and a day count (needs a new
+  placeholder; the date says the same).
+- The English reminder default gained the due-date sentence, so both
+  languages carry the same information: "Payment was due on
+  ::date_due::." ("is still outstanding" became "has not been paid
+  yet" to avoid saying "outstanding" twice in the no-due variant).
+- Own texts are not rewritten: the invoice form and the reminder
+  composer show an advisory notice when a printing field uses a
+  placeholder this document has no value for - ::date_due:: without a
+  due date, ::amount_desc:: on itemised invoices or without a line
+  name. Not blocking: whether a gap in a sentence matters is the
+  author's call. Considered and rejected: optional-segment syntax in
+  prose (new syntax for one sentence) and silently dropping sentences
+  with empty placeholders (implicit deletion of authored text). The
+  placeholder hint lists ::date_due:: as "empty without a due date".
+- The text-preset editor shows the due-date variant as the reminder
+  body's baseline; it has no invoice to decide by.
