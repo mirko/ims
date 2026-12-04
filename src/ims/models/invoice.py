@@ -136,6 +136,15 @@ class Invoice(Base):
     # (BT-153) - this is that name (the synthetic line: quantity 1, unit
     # LS "lump sum"). Not rendered on paper/PDF documents.
     amount_desc: Mapped[str | None] = mapped_column(UnicodeText)
+    # e-invoice references, part of the XML only and never printed:
+    # BT-10 buyer reference (routing; the Leitweg-ID for public-sector
+    # buyers) and BT-13 purchase order reference (the buyer's order
+    # number). The client carries a DEFAULT buyer reference; on a draft a
+    # NULL buyer reference means "the client's default at issue time".
+    # issue() freezes the resolved value - and clears both when the
+    # invoice is issued without e-invoicing (not part of that document).
+    buyer_reference: Mapped[str | None] = mapped_column(Unicode(64))
+    order_reference: Mapped[str | None] = mapped_column(Unicode(64))
     # the structured e-invoice document (EN 16931 CII XML), frozen at
     # issue like `final` once generation lands - schema prepared ahead
     einvoice: Mapped[bytes | None] = mapped_column(LargeBinary)

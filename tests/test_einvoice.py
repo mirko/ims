@@ -195,12 +195,24 @@ def test_requiredness_matrix(testapp, client_payload):
     ).json
     assert "amount_desc" in res["errors"]
 
-    # client gaps surface on SAVE while the toggle is on...
+    # the client's e-mail gap surfaces on SAVE while the toggle is on;
+    # its buyer reference is only a default (the invoice carries its own)
     res = testapp.post_json(
         "/api/clients", dict(client_payload, name="Unvollständig", email=None),
         headers=api_headers(token), status=422,
     ).json
-    assert set(res["errors"]) == {"email", "buyer_reference"}
+    assert set(res["errors"]) == {"email"}
+    no_default = testapp.post_json(
+        "/api/clients", dict(client_payload, name="Ohne Vorgabe", email="x@example.org"),
+        headers=api_headers(token), status=201,
+    ).json
+    # ...so the reference is required on the INVOICE: neither the invoice
+    # nor the client has one -> refused, keyed to the invoice field
+    res = testapp.post_json(
+        "/api/invoices", gbrief_payload(no_default["id"], amount_desc="Leistung"),
+        headers=api_headers(token), status=422,
+    ).json
+    assert "buyer_reference" in res["errors"]
 
     # ...and at issue for clients saved before the toggle: simulate by
     # disabling, saving, re-enabling
@@ -219,7 +231,6 @@ def test_requiredness_matrix(testapp, client_payload):
     ).json
     assert "client_id" in res["errors"]
     assert "e-mail address" in res["errors"]["client_id"][0]
-    assert "buyer reference" in res["errors"]["client_id"][0]
 
     # missing seller data is refused at SAVE, not at issue: e-invoicing
     # cannot be kept on without an IBAN, so the issue path no longer
@@ -289,6 +300,82 @@ def test_reissue_follows_the_current_setting(testapp, client_payload):
                            headers=api_headers(token), status=200).json
     assert off["number"] == inv["number"] and off["has_einvoice"] is False
     testapp.get(f"/api/invoices/{inv['id']}/einvoice", status=404)
+
+
+def test_einvoice_references_per_invoice(testapp, client_payload):
+    """The buyer reference (BT-10) is the client's DEFAULT; the invoice
+    may override it and freezes what it was issued with - a later change
+    of the client's default leaves issued invoices alone. The order
+    number (BT-13) is per invoice only. Plain invoices store neither."""
+    token = login(testapp)
+    client = einvoice_client(testapp, token, client_payload, email="a@example.org")
+    default = client["buyer_reference"]
+
+    def ref_of(inv_id):
+        root = xml_of(testapp, inv_id)
+        find = lambda path: root.find(path, NS)
+        order = find(".//ram:BuyerOrderReferencedDocument/ram:IssuerAssignedID")
+        return (find(".//ram:BuyerReference").text,
+                order.text if order is not None else None)
+
+    # plain invoice (toggle off): nothing stored, even when sent
+    plain = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="A",
+                                        buyer_reference="X", order_reference="PO-0"),
+        headers=api_headers(token), status=201).json
+    assert plain["buyer_reference"] is None and plain["order_reference"] is None
+
+    enable_einvoice(testapp, token)
+    inherited = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="A"),
+        headers=api_headers(token), status=201).json
+    assert inherited["buyer_reference"] == default
+    assert ref_of(inherited["id"]) == (default, None)
+
+    override = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="B",
+                                        buyer_reference="991-12345-67",
+                                        order_reference="PO-4711"),
+        headers=api_headers(token), status=201).json
+    assert (override["buyer_reference"], override["order_reference"]) == (
+        "991-12345-67", "PO-4711")
+    assert ref_of(override["id"]) == ("991-12345-67", "PO-4711")
+
+    # a changed client default does not touch issued invoices
+    testapp.put_json(f"/api/clients/{client['id']}",
+                     dict(client_payload, email="a@example.org",
+                          buyer_reference="NEU-1"),
+                     headers=api_headers(token), status=200)
+    assert testapp.get(f"/api/invoices/{inherited['id']}").json["buyer_reference"] == default
+
+    # cancellations: the original's references by default...
+    cancel = testapp.post(f"/api/invoices/{override['id']}/cancel",
+                          headers=api_headers(token), status=200).json
+    assert ref_of(cancel["id"]) == ("991-12345-67", "PO-4711")
+    # ...or a given override (e.g. the correcting office)
+    cancel = testapp.post_json(f"/api/invoices/{inherited['id']}/cancel",
+                               {"buyer_reference": "992-1-11"},
+                               headers=api_headers(token), status=200).json
+    assert ref_of(cancel["id"])[0] == "992-1-11"
+
+
+def test_draft_inherits_the_buyer_reference_at_issue(testapp, client_payload):
+    """A draft without its own buyer reference takes the client's default
+    as it is when the draft is ISSUED, not when it was saved."""
+    token = login(testapp)
+    enable_einvoice(testapp, token)
+    client = einvoice_client(testapp, token, client_payload, email="a@example.org")
+    draft = testapp.post_json(
+        "/api/invoices/drafts", gbrief_payload(client["id"], amount_desc="A"),
+        headers=api_headers(token), status=201).json
+    assert draft["buyer_reference"] is None
+    testapp.put_json(f"/api/clients/{client['id']}",
+                     dict(client_payload, email="a@example.org",
+                          buyer_reference="SPAETER-1"),
+                     headers=api_headers(token), status=200)
+    issued = testapp.post_json(f"/api/invoices/{draft['id']}/issue", {},
+                               headers=api_headers(token), status=200).json
+    assert issued["buyer_reference"] == "SPAETER-1"
 
 
 def test_reverse_charge_category_and_reason(testapp, client_payload):

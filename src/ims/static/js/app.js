@@ -1122,6 +1122,9 @@ document.addEventListener("alpine:init", () => {
       signature: "",
       comment: "",
       amount_desc: "",
+      // e-invoice references (BT-10 / BT-13), see the form's fields
+      buyer_reference: "",
+      order_reference: "",
       vat_perc: "",
       items: [],
       amount: "",
@@ -1201,6 +1204,9 @@ document.addEventListener("alpine:init", () => {
             client_id: src.client_id,
             template_id: src.template_id,
             date_issued: this.inv.date_issued, // cancellation is issued today
+            // routed like the original by default, editable
+            buyer_reference: src.buyer_reference || "",
+            order_reference: src.order_reference || "",
             date_service_start: isoDay(src.date_service_start),
             date_service_end: isoDay(src.date_service_end),
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
@@ -1239,6 +1245,8 @@ document.addEventListener("alpine:init", () => {
             signature: src.signature || "",
             comment: src.comment || "",
             amount_desc: src.amount_desc || "",
+            buyer_reference: src.buyer_reference || "",
+            order_reference: src.order_reference || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_issued: isoDay(src.date_issued),
@@ -1275,6 +1283,8 @@ document.addEventListener("alpine:init", () => {
             signature: src.signature || "",
             comment: src.comment || "",
             amount_desc: src.amount_desc || "",
+            buyer_reference: src.buyer_reference || "",
+            order_reference: src.order_reference || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : (src.amount || ""),
             // the issue date is chosen when ISSUING (defaults to today);
@@ -1312,6 +1322,9 @@ document.addEventListener("alpine:init", () => {
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             amount_desc: src.amount_desc || "",
+            // a buyer-reference override carries over (same buyer);
+            // the order number does not - a copy is a new order
+            buyer_reference: src.buyer_reference || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),
@@ -1357,6 +1370,17 @@ document.addEventListener("alpine:init", () => {
           this.inv.date_due = isoAddDays(this.inv.date_issued, this.paymentDays);
           this.dueTouched = false;
         }
+      });
+      // buyer reference: the client's default where the invoice has none
+      // of its own (new invoices, drafts that inherit, cancellations of
+      // plain originals) - and REPLACED on a client switch without asking:
+      // a reference typed for one client is practically never right for
+      // another, and a wrong Leitweg-ID is rejected by the portals
+      if (!this.inv.buyer_reference && this.client) {
+        this.inv.buyer_reference = this.client.buyer_reference || "";
+      }
+      this.$watch("inv.client_id", () => {
+        this.inv.buyer_reference = (this.client && this.client.buyer_reference) || "";
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
       // NO template_id watcher: the invoice template does not feed the
@@ -1830,6 +1854,16 @@ document.addEventListener("alpine:init", () => {
         // unused with items); deselected checkbox = deliberately none
         amount_desc: (this.user.einvoice || this.amountDescEnabled)
           ? (this.inv.amount_desc || null) : null,
+        // e-invoice references: sent regardless of the toggle (a hidden
+        // field keeps its value); the server stores them only on
+        // e-invoices. The client's default goes as null = inherit, so
+        // drafts and periodic templates follow later default changes
+        buyer_reference: (() => {
+          const value = (this.inv.buyer_reference || "").trim();
+          const fallback = ((this.client && this.client.buyer_reference) || "").trim();
+          return value && value !== fallback ? value : null;
+        })(),
+        order_reference: (this.inv.order_reference || "").trim() || null,
         amount: this.totalNet.toFixed(2),
         vat_perc: !this.inv.items.length && this.withVat && this.inv.vat_perc !== "" ? this.inv.vat_perc : null,
         item_headers: (() => {
@@ -2082,6 +2116,9 @@ document.addEventListener("alpine:init", () => {
             for (const f of ["salutation", "body", "footer", "valediction", "signature"]) {
               prose[f] = this.proseEnabled[f] ? this.inv[f] || null : null;
             }
+            // literal values: the server keeps the original's for empty ones
+            prose.buyer_reference = (this.inv.buyer_reference || "").trim() || null;
+            prose.order_reference = (this.inv.order_reference || "").trim() || null;
             const res = await api("/api/invoices/" + this.cancelsId + "/cancel", {
               method: "POST", body: prose,
             });

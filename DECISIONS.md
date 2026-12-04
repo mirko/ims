@@ -1351,3 +1351,37 @@ visible highlight.
   placeholder hint lists ::date_due:: as "empty without a due date".
 - The text-preset editor shows the due-date variant as the reminder
   body's baseline; it has no invoice to decide by.
+
+## 2026-12-04 (e-invoice references per invoice: BT-10 and BT-13)
+
+- The buyer reference / Leitweg-ID (BT-10) becomes an invoice property
+  (`invoices.buyer_reference`). It was read from the client at issue
+  time and afterwards existed only inside the stored XML: not visible,
+  not searchable, and a re-issue picked up the client's CURRENT value.
+  By EN 16931 it is a field of the individual invoice; a public
+  authority may run several Leitweg-IDs (one per receiving office) and
+  businesses may assign one per order.
+- REVERSAL (partial) of 2026-07-13 "client saves refuse missing fields
+  while the toggle is on": the client's buyer reference is now only a
+  DEFAULT and optional; the requirement moves to the invoice (checked
+  at issue, keyed to the invoice field). The client e-mail (BT-49)
+  stays required on client save.
+- Form: the field is prefilled with the client's default and editable;
+  a client switch REPLACES it without asking (unlike prose - a
+  reference typed for one client is practically never right for
+  another, and portals reject a wrong Leitweg-ID). A value equal to the
+  client's default is stored as NULL on drafts = inherit: drafts and
+  periodic templates follow a later change of the default.
+- Cancellations default to the ORIGINAL's references (the office that
+  booked the original must book the cancellation) and may override
+  them in the cancellation form - e.g. a cancellation requested at the
+  correcting office after a wrong Leitweg-ID. The XML's preceding
+  invoice reference (BG-3) links the two either way.
+- New: the buyer's order number (BT-13, purchase order reference,
+  `invoices.order_reference`), per invoice only, no client default;
+  copies of an invoice do not inherit it (a copy is a new order).
+- Both fields are shown only while e-invoicing is on, are XML-only (no
+  template prints them; printing would need localized labels) and are
+  not stored on invoices issued without e-invoicing - like the XML.
+- Migration e7a1c3b5d9f2 backfills issued e-invoices from their stored
+  XML (the value actually sent), not from the client's current value.

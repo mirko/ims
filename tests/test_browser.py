@@ -633,6 +633,46 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
     assert severe_console(browser) == []
 
 
+def test_einvoice_reference_fields(server, browser, testapp, client_payload):
+    """Buyer reference and order number appear only while e-invoicing is
+    on. The buyer reference starts as the client's default (sent as null
+    = inherit), can be overridden, and is replaced WITHOUT asking on a
+    client switch."""
+    from .test_einvoice import enable_einvoice
+
+    token = login(testapp)
+    ids = [testapp.post_json(
+        "/api/clients", dict(client_payload, name=name, email="x@example.org",
+                             buyer_reference=ref),
+        headers=api_headers(token), status=201).json["id"]
+        for name, ref in (("A GmbH", "REF-A"), ("B GmbH", "REF-B"))]
+    sel = 'input[x-model="inv.buyer_reference"]'
+
+    el, data = _new_invoice_form(browser, server)
+    assert not browser.find_elements(By.CSS_SELECTOR, sel)
+
+    enable_einvoice(testapp, token)
+    browser.get(server + "/invoices/new")  # already logged in
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    el = browser.find_element(By.CSS_SELECTOR, sel)
+    data = lambda js: browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);" + js, el)
+    WebDriverWait(browser, 10).until(lambda d: data("return c.loading === false;"))
+    data(f"c.inv.client_id = {ids[0]};")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.inv.buyer_reference;") == "REF-A")
+    assert browser.find_element(By.CSS_SELECTOR, sel).get_attribute("value") == "REF-A"
+    assert data("return c.payload().buyer_reference;") is None  # inherit
+
+    data("c.inv.buyer_reference = 'OVERRIDE'; c.inv.order_reference = 'PO-1';")
+    assert data("return [c.payload().buyer_reference, c.payload().order_reference];") == [
+        "OVERRIDE", "PO-1"]
+    data(f"c.inv.client_id = {ids[1]};")
+    WebDriverWait(browser, 5).until(lambda d: data("return c.inv.buyer_reference;") == "REF-B")
+    assert not data("return c.pendingPrefill && 'buyer_reference' in c.pendingPrefill;")
+    assert U("invoice.einvoice_refs_hint") in browser.find_element(By.TAG_NAME, "body").text
+    assert severe_console(browser) == []
+
+
 def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
     """The vat-check refusals are vat_id FIELD errors; the invoice form has
     no vat_id field, so it showed only "please correct the fields below"

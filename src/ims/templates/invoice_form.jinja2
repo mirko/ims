@@ -125,6 +125,30 @@
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
         </div>
 
+        {# e-invoice references (BT-10 / BT-13): XML only, never printed,
+           shown only while e-invoicing is on. The buyer reference starts
+           as the client's default and follows a client switch; editable
+           on cancellations too (prefilled with the original's). #}
+        <template x-if="user.einvoice">
+          <div class="col-12">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">{{ ui["invoice.buyer_reference"] }} *</label>
+                <input class="form-control" type="text" x-model="inv.buyer_reference" maxlength="64">
+                <div class="field-error" x-text="(errors.buyer_reference || []).join(', ')"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">{{ ui["invoice.order_reference"] }}</label>
+                <input class="form-control" type="text" x-model="inv.order_reference" maxlength="64">
+                <div class="field-error" x-text="(errors.order_reference || []).join(', ')"></div>
+              </div>
+              <div class="col-12 mt-1">
+                <small class="form-text">{{ ui["invoice.einvoice_refs_hint"] }}</small>
+              </div>
+            </div>
+          </div>
+        </template>
+
         <div class="col-12">
           <small class="form-text" x-text="phHint()"></small>
         </div>

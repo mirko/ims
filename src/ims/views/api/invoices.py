@@ -811,12 +811,17 @@ def cancel_invoice(request):
             payload = {}
         try:
             prose = InvoiceSchema(
-                only=("salutation", "body", "footer", "valediction", "signature"),
+                only=("salutation", "body", "footer", "valediction", "signature",
+                      "buyer_reference", "order_reference"),
                 partial=True,
             ).load(payload)
         except ValidationError as err:
             return validation_error(request, err)
         for field, value in prose.items():
+            # e-invoice references default to the ORIGINAL's (copied by
+            # make_cancellation); only a given value overrides them
+            if field in ("buyer_reference", "order_reference") and not value:
+                continue
             setattr(cancellation, field, value or None)
     request.dbsession.add(cancellation)
     try:

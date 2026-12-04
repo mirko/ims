@@ -90,6 +90,9 @@ class InvoiceSchema(Schema):
     # e-invoice line name for one-sum invoices (EN 16931 BT-153): the
     # synthetic lump-sum line's description; not on paper documents
     amount_desc = fields.String(allow_none=True)
+    # e-invoice references (BT-10 / BT-13), see models.invoice
+    buyer_reference = fields.String(allow_none=True, validate=validate.Length(max=64))
+    order_reference = fields.String(allow_none=True, validate=validate.Length(max=64))
     items = fields.Nested(InvoiceItemSchema, many=True, load_default=list)
     # column captions for the item table; validated/normalized like the
     # preset's headers (same-type identity is content comparison)
@@ -186,4 +189,6 @@ INVOICE_WRITABLE = (
     "signature",
     "comment",
     "amount_desc",
+    "buyer_reference",
+    "order_reference",
 )

@@ -399,16 +399,19 @@ def _check_einvoice_requirements(template, invoice: Invoice, user: User, client:
             "(no PDF/A-3 output) - pick one that can, or disable "
             "e-invoicing in the settings",
         )
-    missing = []
     if not client.email:
-        missing.append("e-mail address")
-    if not client.buyer_reference:
-        missing.append("buyer reference")
-    if missing:
         raise InvoiceValidationError(
             "client_id",
             "client does not fulfil the e-invoice requirements: "
-            + ", ".join(missing) + " missing",
+            "e-mail address missing",
+        )
+    # BT-10 is mandatory in XRechnung (BR-DE-15); resolved by issue()
+    # from the invoice's value or the client's default
+    if not invoice.buyer_reference:
+        raise InvoiceValidationError(
+            "buyer_reference",
+            "e-invoices need a buyer reference - enter it on the invoice "
+            "or as the client's default",
         )
     # Seller data (phone/mobile, IBAN) is guaranteed present by UserSchema:
     # user.einvoice cannot be saved on without it (see
@@ -567,8 +570,19 @@ def issue(
             key, user.locale_invoices or "en"
         )
     replace_placeholders(invoice, user, client)
+    # e-invoice references: the invoice's own buyer reference, else the
+    # client's default - frozen on the invoice from here on. Without
+    # e-invoicing they are not part of the document, so none is stored.
     if user.einvoice:
+        invoice.buyer_reference = (
+            (invoice.buyer_reference or "").strip()
+            or (client.buyer_reference or "").strip() or None
+        )
+        invoice.order_reference = (invoice.order_reference or "").strip() or None
         _check_einvoice_requirements(template, invoice, user, client)
+    else:
+        invoice.buyer_reference = None
+        invoice.order_reference = None
     if invoice.items:
         # items are authoritative for the net amount (line totals: with a
         # quantity, item.amount is the unit price)
@@ -613,6 +627,11 @@ def make_cancellation(invoice: Invoice) -> Invoice:
         # the e-invoice's synthetic line (one-sum invoices) names the
         # same supply on the cancellation
         amount_desc=invoice.amount_desc,
+        # routed like the original (the office that booked it); the
+        # cancellation form may override - e.g. the recipient asks for
+        # the correcting office
+        buyer_reference=invoice.buyer_reference,
+        order_reference=invoice.order_reference,
         vat_perc=invoice.vat_perc,
         vat_treatment=invoice.vat_treatment,
         # prose deliberately NOT copied (decisions 2026-07-08): the
@@ -662,6 +681,10 @@ def make_from_periodic(periodic) -> Invoice:
         valediction=template_invoice.valediction,
         payment_terms=template_invoice.payment_terms,
         signature=template_invoice.signature,
+        # NULL buyer reference on the template = the client's default at
+        # each run (a changed Leitweg-ID reaches every later invoice)
+        buyer_reference=template_invoice.buyer_reference,
+        order_reference=template_invoice.order_reference,
         date_issued=utcnow(),
         date_service_start=periodic.date_service_start,
         date_service_end=periodic.date_service_end,

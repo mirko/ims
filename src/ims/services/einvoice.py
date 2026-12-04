@@ -179,7 +179,7 @@ def build_xml(user: User, client: Client, invoice: Invoice) -> bytes:
 
     # ---- agreement (parties) -------------------------------------------
     x.append("<ram:ApplicableHeaderTradeAgreement>")
-    x.append(el("ram:BuyerReference", client.buyer_reference or ""))
+    x.append(el("ram:BuyerReference", invoice.buyer_reference or ""))
     x.append("<ram:SellerTradeParty>")
     x.append(el("ram:Name", user.name_full))
     x.append("<ram:DefinedTradeContact>")
@@ -227,6 +227,10 @@ def build_xml(user: User, client: Client, invoice: Invoice) -> bytes:
         x.append(el("ram:ID", client.vat_id, ("schemeID", "VA")))
         x.append("</ram:SpecifiedTaxRegistration>")
     x.append("</ram:BuyerTradeParty>")
+    if invoice.order_reference:  # BT-13, after the parties (CII order)
+        x.append("<ram:BuyerOrderReferencedDocument>")
+        x.append(el("ram:IssuerAssignedID", invoice.order_reference))
+        x.append("</ram:BuyerOrderReferencedDocument>")
     x.append("</ram:ApplicableHeaderTradeAgreement>")
 
     x.append("<ram:ApplicableHeaderTradeDelivery/>")

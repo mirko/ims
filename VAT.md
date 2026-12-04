@@ -506,6 +506,12 @@ them, and the issue path never re-checks the seller. The per-client and
 per-invoice parts (client e-mail = BT-49, buyer reference = BT-10, a named
 line, a due date or payment terms, a PDF/A-3-capable template) are
 enforced before the number claim (`issuing._check_einvoice_requirements`).
+The buyer reference is an invoice property: the client carries only a
+default, which the invoice form prefills and the invoice may override
+(issue() freezes the resolved value; a draft's NULL takes the client's
+default at issue time). The optional purchase order reference (BT-13)
+is per invoice. Both are XML-only - no template prints them - and are
+not stored on invoices issued without e-invoicing.
 
 ---
 

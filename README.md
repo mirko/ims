@@ -70,9 +70,11 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   original). E-invoices are marked as such in the list and detail
   views (badge + explicit yes/no), and the Download button grows a
   dropdown offering the hybrid PDF or the bare XRechnung XML for
-  public-sector portals. Missing data (client e-mail/buyer reference,
-  own phone/IBAN, a named line, due date or payment terms) refuses the
-  invoice before a number is consumed; previews skip the PDF/A-3
+  public-sector portals. Buyer reference / Leitweg-ID (with a per-client
+  default) and the buyer's order number are set per invoice. Missing
+  data (client e-mail, buyer reference, own phone/IBAN, a named line,
+  due date or payment terms) refuses the invoice before a number is
+  consumed; previews skip the PDF/A-3
   wrapping for speed, issued documents always carry it.
 - **Documents and numbering via plugins**: invoice templates and
   invoice-number generators are plain registered classes with a

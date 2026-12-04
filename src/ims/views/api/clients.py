@@ -10,17 +10,16 @@ from . import json_error, validation_error
 
 
 def _einvoice_gaps(request, data) -> dict | None:
-    """While the user issues e-invoices, clients must carry the data the
-    XRechnung CIUS mandates (e-mail = BT-49, buyer reference = BT-10) -
-    enforced on SAVE so gaps surface early, and again at issue time."""
+    """While the user issues e-invoices, clients must carry the e-mail
+    address the XRechnung CIUS mandates (BT-49) - enforced on SAVE so the
+    gap surfaces early, and again at issue time. The buyer reference
+    (BT-10) is only a DEFAULT here: the invoice carries its own and
+    issue() requires it there."""
     if not request.identity.einvoice:
         return None
-    errors = {}
     if not data.get("email"):
-        errors["email"] = ["required while e-invoices are enabled"]
-    if not data.get("buyer_reference"):
-        errors["buyer_reference"] = ["required while e-invoices are enabled"]
-    return errors or None
+        return {"email": ["required while e-invoices are enabled"]}
+    return None
 
 
 def _owned_client(request) -> Client | None:

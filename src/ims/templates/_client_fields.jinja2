@@ -86,15 +86,11 @@
     <div class="field-error" x-text="(errors.vat_id || []).join(', ')"></div>
   </div>
 
-  {# e-invoice buyer reference (BT-10); required while the user's
-     e-invoice setting is on - the server refuses saves and issues #}
+  {# e-invoice buyer reference (BT-10): only the DEFAULT for this
+     client's invoices - each invoice carries (and may override) its own #}
   <div class="col-md-6">
-    <label class="form-label">
-      {{ ui["client.buyer_reference"] }}
-      <span x-show="user.einvoice"> *</span>
-    </label>
-    <input class="form-control" type="text" x-model="client.buyer_reference"
-           :required="user.einvoice">
+    <label class="form-label">{{ ui["client.buyer_reference"] }}</label>
+    <input class="form-control" type="text" x-model="client.buyer_reference" maxlength="64">
     <small class="form-text">{{ ui["client.buyer_reference_hint"] }}</small>
     <div class="field-error" x-text="(errors.buyer_reference || []).join(', ')"></div>
   </div>
