@@ -163,23 +163,22 @@
 \BLOCK{if invoice.with_quantities}& \BLOCK{endif}\textbf{\VAR{invoice.labels.total}} & \textbf{\VAR{invoice.amount_gross}} & \textbf{\VAR{invoice.user.currency}} \\
 \hline
 \end{xltabular}
-
+\VAR{invoice.labels.service_period}:
+\VAR{invoice.date_service}
 \BLOCK{if invoice.payment_terms}
 ~\\
 ~\\
 \VAR{invoice.payment_terms}
 \BLOCK{endif}
-~\\
-~\\
-\VAR{invoice.labels.service_period}:
-\VAR{invoice.date_service}
 \BLOCK{if invoice.vat_notice}
 ~\\
 ~\\
 \VAR{invoice.vat_notice}
 \BLOCK{endif}
+\BLOCK{if invoice.footer}
 ~\\
 ~\\
 \VAR{invoice.footer}
+\BLOCK{endif}
 \end{g-brief}
 \end{document}
