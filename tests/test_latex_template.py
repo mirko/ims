@@ -111,6 +111,22 @@ def test_gbrief2_draft_watermark(render_context, monkeypatch):
     assert document_string("doc_label.draft", "de") not in source
 
 
+def test_gbrief2_empty_body_and_footer_leave_no_gap(render_context, monkeypatch):
+    """An empty body or footer (switched off; always on cancellations)
+    must not leave its line breaks behind: they printed as an extra
+    empty line above the table / before the closing."""
+    import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
+
+    monkeypatch.setattr(gbrief, "latex_to_pdf", lambda source, resource_dir=None: b"")
+    render_context["invoice"]["body"] = ""
+    render_context["invoice"]["footer"] = ""
+    source, _ = INVOICE_TEMPLATES["gbrief2"].render(render_context)
+    before_table = source.split(r"\begin{xltabular}")[0]
+    assert not before_table.rstrip().endswith("~\\\\")
+    before_end = source.split(r"\end{g-brief}")[0]
+    assert not before_end.rstrip().endswith("~\\\\")
+
+
 def test_gbrief2_cancellation_subject(render_context, monkeypatch):
     import ims.plugins.invoice_templates.latex_gbrief2 as gbrief
 

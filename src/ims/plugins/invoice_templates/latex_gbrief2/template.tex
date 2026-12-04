@@ -115,8 +115,10 @@
 \begin{document}
 \begin{g-brief}
 
+\BLOCK{if invoice.body}
 \VAR{invoice.body}
 ~\\
+\BLOCK{endif}
 \begin{xltabular}[r]{\textwidth}{\BLOCK{if invoice.with_quantities}r\BLOCK{endif}Xrr}
 \BLOCK{if invoice.item_headers and invoice.line_items}
 \hline
