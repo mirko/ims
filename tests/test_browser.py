@@ -679,6 +679,105 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
     assert severe_console(browser) == []
 
 
+def _open_draft(browser, server, draft_id):
+    browser.get(f"{server}/invoices/new?draft={draft_id}")
+    sel = 'textarea[x-model="inv.footer"]'
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    el = browser.find_element(By.CSS_SELECTOR, sel)
+    data = lambda js: browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);" + js, el)
+    WebDriverWait(browser, 10).until(
+        lambda d: data("return c.loading === false && !!c.inv.client_id;"))
+    return data
+
+
+def _menu_action(browser, action):
+    """Open the split button's menu and click its alternative."""
+    item = browser.find_element(By.CSS_SELECTOR, f'[data-action="{action}"]')
+    toggle = item.find_element(By.XPATH, "ancestor::div[contains(@class,'btn-group')][1]"
+                                         "/button[contains(@class,'dropdown-toggle')]")
+    # below the fold of the headless viewport; scroll INSTANTLY - Bootstrap
+    # enables smooth scrolling, and a click mid-animation hits the wrong spot
+    browser.execute_script(
+        "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'})", toggle)
+    toggle.click()
+    WebDriverWait(browser, 5).until(lambda d: item.is_displayed())
+    item.click()
+
+
+def test_draft_split_buttons(server, browser, testapp, client_payload):
+    """From an open draft, the split arrows offer the alternatives:
+    "save as new draft" leaves the open draft as stored, and "issue,
+    keep draft" issues the form's content as a NEW invoice while the
+    draft row survives unchanged. The plain buttons keep their meaning
+    (and the arrows only exist when a draft is open)."""
+    token = login(testapp)
+    client_id = testapp.post_json("/api/clients", client_payload,
+                                  headers=api_headers(token), status=201).json["id"]
+    draft = testapp.post_json(
+        "/api/invoices/drafts", invoice_payload(client_id, footer="Stencil"),
+        headers=api_headers(token), status=201).json
+    drafts = lambda: testapp.get("/api/invoices/drafts").json
+
+    browser_login(browser, server)
+    browser.get(server + "/invoices/new")
+    WebDriverWait(browser, 10).until(
+        lambda d: d.find_elements(By.CSS_SELECTOR, 'textarea[x-model="inv.footer"]'))
+    assert not browser.find_elements(By.CSS_SELECTOR, '[data-action="issue-keep-draft"]')
+
+    # save as NEW draft: the open draft keeps its content
+    data = _open_draft(browser, server, draft["id"])
+    data("c.inv.footer = 'Variant';")
+    _menu_action(browser, "save-as-new-draft")
+    WebDriverWait(browser, 10).until(lambda d: len(drafts()) == 2)
+    footers = sorted(d["footer"] for d in drafts())
+    assert footers == ["Stencil", "Variant"]
+
+    # issue, KEEP the draft: a new invoice, the draft as stored (the
+    # form's unsaved edit goes into the invoice only)
+    data = _open_draft(browser, server, draft["id"])
+    data("c.inv.footer = 'Issued text';")
+    browser.execute_script("window.confirm = () => true;")
+    _menu_action(browser, "issue-keep-draft")
+    WebDriverWait(browser, 10).until(lambda d: "/invoices/new" not in d.current_url)
+    issued_id = int(browser.current_url.rstrip("/").rsplit("/", 1)[1])
+    issued = testapp.get(f"/api/invoices/{issued_id}").json
+    assert issued["draft"] is False and issued["footer"] == "Issued text"
+    kept = testapp.get(f"/api/invoices/{draft['id']}").json
+    assert kept["draft"] is True and kept["footer"] == "Stencil"
+    assert severe_console(browser) == []
+
+
+def test_keep_draft_issue_from_periodic_template_warns(server, browser, testapp, db,
+                                                      client_payload):
+    """A periodic's template keeps its main issue button disabled; the
+    keep-draft alternative is allowed after ONE warning about the
+    billing cycle (it replaces the plain confirm), and the template stays
+    the periodic's draft."""
+    from .test_periodics import _seed_periodic
+
+    _seed_periodic(db, testapp, client_payload)
+    template = [d for d in testapp.get("/api/invoices/drafts").json if d.get("periodic_name")][0]
+    browser_login(browser, server)
+    data = _open_draft(browser, server, template["id"])
+    assert data("return c.periodicName;") == "Retainer"
+
+    # cancelled: exactly the periodic warning, nothing issued
+    browser.execute_script(
+        "window.__asked = []; window.confirm = (m) => { window.__asked.push(m); return false; };")
+    _menu_action(browser, "issue-keep-draft")
+    assert browser.execute_script("return window.__asked;") == [
+        U("confirm.issue_keep_periodic").replace("{name}", "Retainer")]
+    assert "/invoices/new" in browser.current_url
+
+    browser.execute_script("window.confirm = () => true;")
+    _menu_action(browser, "issue-keep-draft")
+    WebDriverWait(browser, 10).until(lambda d: "/invoices/new" not in d.current_url)
+    still = [d for d in testapp.get("/api/invoices/drafts").json if d["id"] == template["id"]]
+    assert still and still[0]["periodic_name"] == "Retainer"
+    assert severe_console(browser) == []
+
+
 def test_vat_check_refusal_is_shown_not_generic(server, browser, testapp):
     """The vat-check refusals are vat_id FIELD errors; the invoice form has
     no vat_id field, so it showed only "please correct the fields below"

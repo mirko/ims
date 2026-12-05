@@ -30,7 +30,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   status the Finanzamt granted, never affecting numbering or document
   content.
 - **Invoices**: drafts (raw stencils, freely editable) are consumed
-  into immutable issued documents; items with quantities, units and
+  into immutable issued documents - or kept as reusable stencils
+  ("issue, keep draft"; "save as new draft"); items with quantities, units and
   multiple VAT rates per invoice, or a plain one-sum amount;
   placeholder substitution (client/user names, due date, one-sum
   item description, e-invoice buyer reference and order number) frozen

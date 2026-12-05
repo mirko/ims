@@ -1395,3 +1395,21 @@ visible highlight.
   references BEFORE substituting, so an inherited client default
   substitutes and a plain invoice substitutes nothing (it stores no
   references). The empty-placeholder notices cover both.
+
+## 2026-12-05 (drafts: keep when issuing, save as new)
+
+- From an open draft, both action buttons become split buttons: the
+  button keeps its default (save the draft's changes / convert the
+  draft into the invoice), the arrow offers the alternative (save as a
+  NEW draft / issue and KEEP the draft). No question dialog (user
+  preference: no modals for the routine choice).
+- "Issue, keep draft" issues the form's content as a new invoice
+  through the regular direct-issue path; the draft stays AS STORED -
+  unsaved form edits go into the invoice only (user decision).
+- Changed from "a periodic's template cannot be issued manually": the
+  keep-draft issue is allowed for it after a warning that an extra
+  invoice can overlap the periodic's billing cycle; that warning
+  replaces the plain issue confirmation. The main (converting) button
+  stays disabled - converting would consume the template. "Save as new
+  draft" from a template creates an ordinary draft and skips the
+  "changes all future invoices" warning (the template is untouched).

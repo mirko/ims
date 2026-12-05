@@ -400,21 +400,54 @@
             {# no Preview in edit mode: the preview peeks the NEXT free
                number, not the number being reclaimed - it would lie #}
             <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="preview()" x-show="!cancelsId && !editId">{{ ui["common.preview"] }}</button>
-            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="saveDraft()"
-                    x-show="!cancelsId && !editId" x-text="draftId ? t('invoice.save_draft') : t('invoice.save_as_draft')"></button>
+            {# split buttons when a draft is open: the button keeps its
+               default (update / convert the draft), the arrow offers the
+               alternative (save as a NEW draft / issue and KEEP the draft
+               as stored). Display via a bound class, never x-show next to
+               d-flex (the utility is !important and wins) #}
+            <div class="btn-group" :class="(!cancelsId && !editId) ? 'd-flex' : 'd-none'">
+              <button type="button" class="btn btn-outline-secondary flex-grow-1" :disabled="busy"
+                      @click="saveDraft(false)"
+                      x-text="draftId ? t('invoice.save_draft') : t('invoice.save_as_draft')"></button>
+              <template x-if="draftId">
+                <div class="btn-group">
+                  <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
+                          data-bs-toggle="dropdown" aria-expanded="false" :disabled="busy">
+                    <span class="visually-hidden">{{ ui["invoice.more_options"] }}</span>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-action="save-as-new-draft"
+                                @click="saveDraft(true)">{{ ui["invoice.save_as_new_draft"] }}</button></li>
+                  </ul>
+                </div>
+              </template>
+            </div>
             {# disabled buttons swallow pointer events (Bootstrap sets
                pointer-events: none), so the explanatory tooltip lives on
-               a wrapper span #}
-            {# d-grid on the wrapper so the button stretches exactly
-               like its siblings in the surrounding d-grid #}
-            <span class="d-grid" :title="periodicName
-                    ? t('invoice.periodic_locked', {name: periodicName})
-                    : ''">
-              <button type="button" class="btn btn-primary"
-                      :disabled="busy || periodicName" @click="save()"
-                      x-text="cancelsId ? t('invoice.issue_cancellation')
-                        : (editId ? t('invoice.reissue') : t('invoice.issue'))"></button>
-            </span>
+               a wrapper span. A periodic's template keeps the main button
+               disabled; its arrow still offers the keep-draft issue #}
+            <div class="btn-group d-flex">
+              <span class="d-grid flex-grow-1" :title="periodicName
+                      ? t('invoice.periodic_locked', {name: periodicName})
+                      : ''">
+                <button type="button" class="btn btn-primary" :class="draftId ? 'rounded-end-0' : ''"
+                        :disabled="busy || periodicName" @click="issue(false)"
+                        x-text="cancelsId ? t('invoice.issue_cancellation')
+                          : (editId ? t('invoice.reissue') : t('invoice.issue'))"></button>
+              </span>
+              <template x-if="draftId">
+                <div class="btn-group">
+                  <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split"
+                          data-bs-toggle="dropdown" aria-expanded="false" :disabled="busy">
+                    <span class="visually-hidden">{{ ui["invoice.more_options"] }}</span>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-action="issue-keep-draft"
+                                @click="issue(true)">{{ ui["invoice.issue_keep_draft"] }}</button></li>
+                  </ul>
+                </div>
+              </template>
+            </div>
             {# deleting the draft under edit; a periodic's template is
                protected - disabled with the explaining tooltip, same
                wrapper pattern as above. NO x-show next to d-grid (the

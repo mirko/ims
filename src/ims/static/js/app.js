@@ -1159,6 +1159,7 @@ document.addEventListener("alpine:init", () => {
     // needs a named line; see issuing._check_einvoice_requirements)
     amountDescEnabled: true,
     pendingPrefill: null, // {field: newValue} conflicts awaiting the user's call
+    keepDraft: false, // set by issue(): issue a copy, leave the draft as stored
     loading: true, // suppress the conflict dialog while init populates fields
     errors: {},
     error: null,
@@ -1979,19 +1980,20 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
-    async saveDraft() {
+    async saveDraft(asNew = false) {
       if (!this._datesValid()) return;
       // the template draft IS the periodic's content: edits apply to
       // every invoice it issues from now on (already-issued ones are
-      // frozen) - say so before persisting
-      if (this.periodicName && !confirm(
+      // frozen) - say so before persisting. Saving as a NEW draft
+      // leaves the template untouched.
+      if (this.periodicName && !asNew && !confirm(
         t("confirm.save_periodic_template", {name: this.periodicName})
       )) return;
       this.busy = true;
       this.error = null;
       this.errors = {};
       try {
-        if (this.draftId) {
+        if (this.draftId && !asNew) {
           await api("/api/invoices/" + this.draftId, { method: "PUT", body: this.draftPayload() });
         } else {
           await api("/api/invoices/drafts", { method: "POST", body: this.draftPayload() });
@@ -2070,6 +2072,14 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
+    // the issue button and its split-arrow alternative: keepDraft issues
+    // the form's content as a NEW invoice and leaves the open draft as
+    // stored (also possible for a periodic's template, after a warning)
+    issue(keepDraft) {
+      this.keepDraft = !!(keepDraft && this.draftId);
+      return this.save();
+    },
+
     save() {
       if (!this._datesValid()) return;
       if (this.editId) {
@@ -2086,13 +2096,17 @@ document.addEventListener("alpine:init", () => {
         if (!confirm(t("confirm.issue_cancellation"))) return;
         return this.issueConfirmed();
       }
+      // an extra invoice from a periodic's template may overlap its
+      // billing cycle - this warning replaces the plain confirm
+      const periodicExtra = this.keepDraft && this.periodicName;
+      if (periodicExtra && !confirm(t("confirm.issue_keep_periodic", {name: this.periodicName}))) return;
       if (this.isCrossBorder) {
         bootstrap.Modal.getOrCreateInstance(
           document.getElementById("modal_crossborder")
         ).show();
         return;
       }
-      if (!confirm(t("confirm.issue_invoice"))) return;
+      if (!periodicExtra && !confirm(t("confirm.issue_invoice"))) return;
       return this.issueConfirmed();
     },
 
@@ -2141,7 +2155,7 @@ document.addEventListener("alpine:init", () => {
           }
         })();
       }
-      if (this.draftId) {
+      if (this.draftId && !this.keepDraft) {
         return (async () => {
           this.busy = true;
           this.error = null;
@@ -2163,6 +2177,8 @@ document.addEventListener("alpine:init", () => {
           }
         })();
       }
+      // direct issue - also "issue, keep draft": the form's content
+      // becomes a new invoice, the draft row stays as stored
       return this._submit("/api/invoices", async (res) => {
         this._leave("/invoices/" + res.id);
       });
