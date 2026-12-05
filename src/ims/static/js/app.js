@@ -1326,9 +1326,10 @@ document.addEventListener("alpine:init", () => {
             payment_terms: src.payment_terms || "",
             signature: src.signature || "",
             amount_desc: src.amount_desc || "",
-            // a buyer-reference override carries over (same buyer);
-            // the order number does not - a copy is a new order
+            // copied like every other field (a framework order spans
+            // many invoices; the fields are visible and editable)
             buyer_reference: src.buyer_reference || "",
+            order_reference: src.order_reference || "",
             vat_perc: src.vat_perc ? String(parseFloat(src.vat_perc)) : "",
             amount: src.items.length ? "" : src.amount,
             date_service_start: isoDay(src.date_service_start),

@@ -1432,3 +1432,11 @@ visible highlight.
 - In the item table the codes sit in a second header row: next to the
   editable column captions they would squeeze the inputs.
 
+## 2026-12-05 ("edit as new" copies the order number)
+
+- Changed from 2026-12-04 ("copies of an invoice do not inherit it - a
+  copy is a new order"): "edit as new" takes the order number (BT-13)
+  over like every other field. No field gets special treatment on a
+  copy (user decision); framework orders span many invoices, and the
+  field is visible and editable while e-invoicing is on. Cancellations
+  and periodic invoices carried it over already.

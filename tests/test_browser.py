@@ -969,6 +969,30 @@ def test_edit_as_new_preserves_disabled_prose(server, browser, testapp, client_p
     assert severe_console(browser) == []
 
 
+def test_edit_as_new_copies_the_einvoice_references(server, browser, testapp, client_payload):
+    """'Edit as new' takes the e-invoice references over like every other
+    field - the order number was once cleared on copies (changed
+    2026-12-05: no special treatment)."""
+    from .test_einvoice import einvoice_client, enable_einvoice, gbrief_payload
+
+    token = login(testapp)
+    client = einvoice_client(testapp, token, client_payload, email="a@example.org")
+    enable_einvoice(testapp, token)
+    src = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="A",
+                                        buyer_reference="OWN-REF", order_reference="PO-7"),
+        headers=api_headers(token), status=201).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/new?from={src['id']}")
+    sel = 'input[x-model="inv.order_reference"]'
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    read = lambda: [browser.find_element(By.CSS_SELECTOR, f'input[x-model="inv.{f}"]')
+                    .get_attribute("value") for f in ("buyer_reference", "order_reference")]
+    WebDriverWait(browser, 10).until(lambda d: read() == ["OWN-REF", "PO-7"])
+    assert severe_console(browser) == []
+
+
 def test_internal_comment_ui(server, browser, testapp, client_payload):
     """The internal note's UI half (the API half lives in test_invoices):
     form textarea present, detail page shows the note card, list row
