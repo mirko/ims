@@ -62,6 +62,7 @@ selenium = pytest.importorskip("selenium")
 from selenium import webdriver  # noqa: E402
 from selenium.common.exceptions import (  # noqa: E402
     SessionNotCreatedException,
+    TimeoutException,
     WebDriverException,
 )
 from selenium.webdriver import Chrome, ChromeOptions  # noqa: E402
@@ -191,9 +192,17 @@ def test_new_invoice_defaults_are_issuable(server, browser):
     WebDriverWait(browser, 10).until(
         lambda d: d.find_element(By.CSS_SELECTOR, "[x-data]")
     )
-    value = browser.execute_script(
+    # [x-data] is in the server HTML already; the select gets its value
+    # only after Alpine loaded the settings - wait for that, not a read
+    # racing it (intermittent "" failures in full-suite runs)
+    read = lambda: browser.execute_script(
         "return document.querySelector('select[x-model=\"inv.vat_perc\"]').value"
     )
+    try:
+        WebDriverWait(browser, 10).until(lambda d: read() == "19")
+    except TimeoutException:
+        pass
+    value = read()
     assert value == "19", f"VAT rate defaults to {value!r} instead of the standard rate"
 
 
