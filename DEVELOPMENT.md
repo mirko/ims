@@ -70,7 +70,11 @@ cold and continue with the same priorities.
   suite pins structure only: run the KoSIT validator
   (github.com/itplr-kosit/validator, Java) against the XML and veraPDF
   against the hybrid whenever the XML builder, the embed step or the
-  LaTeX PDF/A setup change.
+  LaTeX PDF/A setup change; (3) the e-mail dialog's attachment
+  tooltips name the ZUGFeRD/XRechnung versions and the federal
+  portal's (OZG-RE) acceptance rules - re-check them against VAT.md
+  section 7b on a version bump or when the BMF/OZG-RE rules change
+  (a test pins only the XRechnung version).
 - **Vendored reference data** (src/ims/data/): verbatim copies of
   public datasets (countries/currencies, VAT rates, UN/ECE Rec 20
   units). Provenance, licenses and the refresh procedure per file:

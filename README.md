@@ -52,7 +52,10 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
   an issued invoice is sent to the client with the PDF attached; for
   e-invoices you tick the parts like in the download menu - hybrid
-  PDF and/or the bare XRechnung XML (both by default). Subject and body come from a
+  PDF and/or the bare XRechnung XML (both by default); their tooltips
+  name the standard each part follows and where it is accepted (B2B
+  per § 14 UStG, the federal portal OZG-RE wants the XML alone).
+  Subject and body come from a
   localized default (or a per-client override), pre-filled with
   placeholders and editable per send; the recipient defaults to the
   client but can be redirected to yourself for reference, and every

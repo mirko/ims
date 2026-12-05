@@ -378,3 +378,20 @@ def test_send_refuses_xml_for_a_plain_invoice(testapp, fake_smtp):
                       headers=api_headers(token), status=200)
     msg = fake_smtp.instances[-1].sent[0]
     assert [p.get_filename() for p in msg.iter_attachments()] == [f"{inv['number']}.txt"]
+
+
+def test_attachment_hints_name_the_pinned_xrechnung_version():
+    """The dialog's tooltips state which standard each part follows; the
+    XRechnung version they name must be the one the XML builder pins
+    (BT-24), so a version bump cannot leave stale claims in the UI."""
+    import json
+    from pathlib import Path
+
+    from ims.services.einvoice import GUIDELINE_URN
+
+    version = GUIDELINE_URN.rsplit("xrechnung_", 1)[1]
+    catalogs = Path(em.__file__).parents[1] / "data" / "l10n" / "ui"
+    for lang in ("de", "en"):
+        ui = json.loads((catalogs / f"{lang}.json").read_text(encoding="utf-8"))
+        for key in ("email.attach_document_hint", "email.attach_xml_hint"):
+            assert f"XRechnung {version}" in ui[key], (lang, key)

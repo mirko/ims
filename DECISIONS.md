@@ -1569,3 +1569,20 @@ visible highlight.
   PDF) and "xml". Absent means everything the invoice has, so existing
   callers keep their behaviour; asking a plain invoice for "xml" is a
   422, not silently dropped.
+
+## 2026-12-05 (e-mail attachments: tooltips with the requirements each part meets)
+
+- The attachment checkboxes carry tooltips naming the standard each
+  part follows and where it is accepted; the group label notes that
+  both together are copies of one invoice. User request. Content and
+  sources: VAT.md section 7b (verified the same day against § 14 UStG,
+  the BMF letters of 15.10.2025 and 15.10.2026, §§ 4-5 ERechV and the
+  OZG-RE pages).
+- Notable result: the default (both parts) suits B2B, but the federal
+  platform OZG-RE rejects such an e-mail - it takes ZUGFeRD XRECHNUNG
+  only as bare XML and refuses any further attachment. The tooltip
+  states this; the default stays "both" (B2B is the main use) and the
+  dialog does not guess whether a recipient is an authority.
+- Native `title` tooltips, as in the invoice form. The versions named
+  are those the code produces; a test ties the XRechnung version to
+  `einvoice.GUIDELINE_URN`.

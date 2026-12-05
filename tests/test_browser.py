@@ -1421,6 +1421,13 @@ def test_send_email_attachment_choice(server, browser, testapp, client_payload, 
     pdf = browser.find_element(By.ID, "email_attach_document")
     xml = browser.find_element(By.ID, "email_attach_xml")
     assert pdf.is_displayed() and pdf.is_selected() and xml.is_selected()
+    # each choice explains the standard it follows and where it is accepted
+    parent = lambda e: e.find_element(By.XPATH, "..")
+    assert parent(pdf).get_attribute("title") == U("email.attach_document_hint")
+    assert parent(xml).get_attribute("title") == U("email.attach_xml_hint")
+    group_label = browser.find_element(
+        By.XPATH, f"//div[@id='modal_email']//label[normalize-space()={U('email.attachments')!r}]")
+    assert group_label.get_attribute("title") == U("email.attachments_hint")
     submit = browser.find_element(
         By.XPATH, f"//div[@id='modal_email']//button[contains(., {U('email.send')!r})]")
     none_hint = browser.find_element(

@@ -517,6 +517,54 @@ typed value; the API keeps refusing an empty buyer reference. The optional purch
 is per invoice. Both are XML-only - no template prints them - and are
 not stored on invoices issued without e-invoicing.
 
+## 7b. E-invoice delivery: which part satisfies what
+
+Verified 2026-12-05 against the primary sources below. The e-mail
+dialog lets the sender pick the hybrid PDF and/or the bare XML; its
+tooltips (`email.attach_document_hint`, `email.attach_xml_hint`,
+`email.attachments_hint`) state the following, and only this:
+
+- **Both parts are e-invoices for domestic B2B.** § 14 Abs. 1 Satz 6
+  Nr. 1 UStG requires a structured format conforming to EN 16931
+  (https://www.gesetze-im-internet.de/ustg_1980/__14.html). Per BMF
+  15.10.2025 (III C 2 - S 7287-a/00019/007/243, BStBl I S. 1806;
+  UStAE 14.1 Abs. 12-14) XRechnung conforms, and the hybrid ZUGFeRD
+  from version 2.0.1 - except the profiles MINIMUM and BASIC-WL -
+  falls under the admissible formats. In a hybrid the structured part
+  is authoritative; on deviations it prevails over the image part.
+  E-mail is an admissible transmission route (UStAE 14.1 Abs. 4).
+- **Sending both is not a second invoice.** Transmitting the file of
+  an e-invoice several times is harmless as long as it is the same
+  invoice as a content-identical copy (UStAE 14c.1 Abs. 4 Satz 7, same
+  BMF letter); our hybrid's image part is rendered from the same
+  stored invoice as the XML (section 7a), so it is such a copy
+  (UStAE 14c.1 Abs. 4a).
+- **Public authorities (B2G)** follow their own rules alongside the
+  UStG; the stricter one applies (BMF 15.10.2026, III C 5 -
+  S 7287-a/00019/021/017, Rn. 24-25). Federal: XRechnung in its
+  current version is the default standard, other EN 16931 standards
+  are allowed (§ 4 Abs. 1 ERechV,
+  https://www.gesetze-im-internet.de/erechv/__4.html); transmission
+  only through the federal administration portal after registering
+  (§ 4 Abs. 3 ERechV); a Leitweg-ID is mandatory (§ 5 Abs. 1 Nr. 1
+  ERechV) - our "-" placeholder (section 7a) is not one.
+- **Federal portal OZG-RE:**
+  ZUGFeRD XRECHNUNG is accepted only as a bare XML file, not as a
+  hybrid PDF
+  (https://e-rechnung-bund.de/en/new-zugferd-profile-can-be-used-for-sending-xrechnung-invoices).
+  By e-mail: one e-invoice per message, sent to the account's own
+  OZG-RE address; any attachment that is not a structured e-invoice
+  data set gets the whole e-mail rejected; subject and text are
+  discarded (https://e-rechnung-bund.de/en/transmission-methods/email).
+  Hence for federal recipients: XML only.
+- State (Länder) authorities run their own platforms and rules; the
+  tooltip says so and claims nothing further.
+
+The format versions named in the tooltips (ZUGFeRD 2.3, XRechnung 3.0)
+are the ones `services/einvoice.py` produces; a test ties the
+XRechnung version to `GUIDELINE_URN`. Conformance itself rests on the
+manual KoSIT/veraPDF acceptance step (DEVELOPMENT.md).
+
 ---
 
 ## 8. Extending

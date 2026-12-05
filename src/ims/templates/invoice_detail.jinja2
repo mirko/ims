@@ -336,15 +336,17 @@
                 <textarea class="form-control" rows="8" x-model="email.body"></textarea>
               </div>
               {# e-invoices: pick the parts like the download menu offers
-                 them - hybrid PDF and/or bare XML, both by default #}
+                 them - hybrid PDF and/or bare XML, both by default. The
+                 tooltips name the standard each part follows and where it
+                 is accepted (sources: VAT.md section 7b) #}
               <div class="mb-3" x-show="inv.has_einvoice">
-                <label class="form-label d-block">{{ ui["email.attachments"] }}</label>
-                <div class="form-check form-check-inline">
+                <label class="form-label d-block" title="{{ ui["email.attachments_hint"] }}">{{ ui["email.attachments"] }}</label>
+                <div class="form-check form-check-inline" title="{{ ui["email.attach_document_hint"] }}">
                   <input class="form-check-input" type="checkbox" id="email_attach_document"
                          x-model="emailAttach.document">
                   <label class="form-check-label" for="email_attach_document">{{ ui["detail.download_einvoice_pdf"] }}</label>
                 </div>
-                <div class="form-check form-check-inline">
+                <div class="form-check form-check-inline" title="{{ ui["email.attach_xml_hint"] }}">
                   <input class="form-check-input" type="checkbox" id="email_attach_xml"
                          x-model="emailAttach.xml">
                   <label class="form-check-label" for="email_attach_xml">{{ ui["email.attach_xml"] }}</label>
