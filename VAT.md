@@ -509,7 +509,11 @@ enforced before the number claim (`issuing._check_einvoice_requirements`).
 The buyer reference is an invoice property: the client carries only a
 default, which the invoice form prefills and the invoice may override
 (issue() freezes the resolved value; a draft's NULL takes the client's
-default at issue time). The optional purchase order reference (BT-13)
+default at issue time). Without a client default the form prefills
+"-": BR-DE-15 only demands a non-empty BT-10, B2B buyers often have no
+reference, and a missing BT-10 is a business-rule error without VAT
+consequence (BMF 15.10.2025, Rn. 6b, 35a). The "-" is sent like a
+typed value; the API keeps refusing an empty buyer reference. The optional purchase order reference (BT-13)
 is per invoice. Both are XML-only - no template prints them - and are
 not stored on invoices issued without e-invoicing.
 

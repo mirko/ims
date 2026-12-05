@@ -74,7 +74,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   views (badge + explicit yes/no), and the Download button grows a
   dropdown offering the hybrid PDF or the bare XRechnung XML for
   public-sector portals. Buyer reference / Leitweg-ID (with a per-client
-  default) and the buyer's order number are set per invoice. With
+  default; "-" when the client has none) and the buyer's order number
+  are set per invoice. With
   e-invoicing on, the tooltips of the invoice form's fields name the
   EN 16931 code each one feeds into the XML (BT-2, BT-10, ...). Missing
   data (client e-mail, buyer reference, own phone/IBAN, a named line,

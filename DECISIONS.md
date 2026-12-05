@@ -1492,3 +1492,17 @@ visible highlight.
   left the smaller caption visibly higher.
 - Pinned by a layout test on WeasyPrint's real box geometry (no
   overlap, shared baseline, the expected line split).
+
+## 2026-12-05 (buyer reference: "-" when the client has no default)
+
+- With e-invoicing on, the invoice form prefills the buyer reference
+  with "-" when the client has no default (initial load and client
+  switch; a client default still wins). User decision. Basis: XRechnung
+  BR-DE-15 only demands a non-empty BT-10; the KoSIT FAQ says B2B needs
+  no Leitweg-ID; the BMF letter of 15.10.2025 (Rn. 6b, 35a) calls a
+  missing BT-10 a business-rule error without VAT consequence. No
+  official placeholder value exists - "-" is a convention.
+- The "-" is a visible, editable value and is sent like a typed one
+  (a draft saved with it keeps it). The server is unchanged: the API
+  still refuses an e-invoice with an empty buyer reference. Public
+  bodies need a real Leitweg-ID - their portals reject "-".

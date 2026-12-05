@@ -1385,12 +1385,16 @@ document.addEventListener("alpine:init", () => {
       // of its own (new invoices, drafts that inherit, cancellations of
       // plain originals) - and REPLACED on a client switch without asking:
       // a reference typed for one client is practically never right for
-      // another, and a wrong Leitweg-ID is rejected by the portals
+      // another, and a wrong Leitweg-ID is rejected by the portals.
+      // Clients without a default get "-" (e-invoicing only): XRechnung
+      // demands a non-empty BT-10 (BR-DE-15), B2B buyers often have no
+      // reference, and a missing BT-10 is irrelevant for VAT (BMF
+      // 15.10.2025, Rn. 35a) - the user may still type a real one
       if (!this.inv.buyer_reference && this.client) {
-        this.inv.buyer_reference = this.client.buyer_reference || "";
+        this.inv.buyer_reference = this.defaultBuyerReference;
       }
       this.$watch("inv.client_id", () => {
-        this.inv.buyer_reference = (this.client && this.client.buyer_reference) || "";
+        this.inv.buyer_reference = this.defaultBuyerReference;
       });
       this.$watch("inv.client_id", () => this.fillDefaults());
       // NO template_id watcher: the invoice template does not feed the
@@ -1482,6 +1486,13 @@ document.addEventListener("alpine:init", () => {
     /* cancellation mode: all invoice DATA is fixed by the original */
     get locked() {
       return !!this.cancelsId;
+    },
+
+    // the buyer-reference prefill: the client's default, else "-" while
+    // e-invoicing is on (see the prefill in init)
+    get defaultBuyerReference() {
+      if (this.client && this.client.buyer_reference) return this.client.buyer_reference;
+      return this.user.einvoice && this.client ? "-" : "";
     },
 
     get client() {

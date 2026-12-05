@@ -703,6 +703,43 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
     assert severe_console(browser) == []
 
 
+def test_buyer_reference_defaults_to_dash(server, browser, testapp, client_payload):
+    """A client without a default buyer reference prefills "-" (XRechnung
+    needs a non-empty BT-10; B2B buyers often have none) - only while
+    e-invoicing is on. A client WITH a default gets its own value; the
+    "-" is sent like a typed value."""
+    from .test_einvoice import enable_einvoice
+
+    token = login(testapp)
+    plain, with_ref = [testapp.post_json(
+        "/api/clients", dict(client_payload, name=name, email="x@example.org",
+                             buyer_reference=ref),
+        headers=api_headers(token), status=201).json["id"]
+        for name, ref in (("A GmbH", None), ("B GmbH", "REF-B"))]
+
+    el, data = _new_invoice_form(browser, server)
+    WebDriverWait(browser, 10).until(lambda d: data("return c.loading === false;"))
+    data(f"c.inv.client_id = {plain};")
+    WebDriverWait(browser, 5).until(lambda d: data("return !!c.client;"))
+    assert data("return c.inv.buyer_reference;") == ""  # e-invoicing off
+    data("c._leaving = true;")  # leave the modified form without the guard
+
+    enable_einvoice(testapp, token)
+    browser.get(server + "/invoices/new")
+    sel = 'input[x-model="inv.buyer_reference"]'
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    el = browser.find_element(By.CSS_SELECTOR, sel)
+    data = lambda js: browser.execute_script(
+        "const c = Alpine.$data(arguments[0]);" + js, el)
+    WebDriverWait(browser, 10).until(lambda d: data("return c.loading === false;"))
+    for client_id, expected in ((plain, "-"), (with_ref, "REF-B"), (plain, "-")):
+        data(f"c.inv.client_id = {client_id};")
+        WebDriverWait(browser, 5).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, sel).get_attribute("value") == expected)
+    assert data("return c.payload().buyer_reference;") == "-"
+    assert severe_console(browser) == []
+
+
 def _open_draft(browser, server, draft_id):
     browser.get(f"{server}/invoices/new?draft={draft_id}")
     sel = 'textarea[x-model="inv.footer"]'
