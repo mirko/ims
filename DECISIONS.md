@@ -1479,3 +1479,16 @@ visible highlight.
   BT-2" - and only while e-invoicing is on. An existing tooltip (due
   date) keeps its text and gets the code as a second line. The mapping
   is unchanged; the extra header row in the item table is gone.
+
+## 2026-12-05 (Nova: service period wraps, captions on the baseline)
+
+- Nova's facts panel kept every value on one line; month-name periods
+  ("September 2026 - Dezember 2026") and exact ranges were wider than
+  the space beside the caption and ran over it. The service period now
+  wraps - ONLY between "from" and "to" (user decision; every other
+  space is a no-break space, so month names, years and dates never
+  split). Number and date stay single-line.
+- Caption and value are aligned on their text baseline; top alignment
+  left the smaller caption visibly higher.
+- Pinned by a layout test on WeasyPrint's real box geometry (no
+  overlap, shared baseline, the expected line split).

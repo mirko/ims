@@ -87,13 +87,22 @@
   .address { min-height: 30mm; }
 
   .facts { width: 64mm; font-size: 8.5pt; }
-  .facts .row { display: flex; justify-content: space-between; margin-bottom: 1.2mm; }
+  /* baseline: the small caption and the larger value share one text
+     line (top alignment left the caption visibly higher) */
+  .facts .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 1.2mm;
+  }
   .facts .cap {
     flex: 0 0 auto;
     text-transform: uppercase; letter-spacing: 0.12em;
     font-size: 6.2pt; color: #5f6b6d; padding-right: 3mm;
   }
   .facts .val { text-align: right; white-space: nowrap; }
+  /* a value that may be wider than the space beside its caption (the
+     service period: month names, ranges) shrinks and wraps instead of
+     running over the caption; the markup leaves it ONE break point */
+  .facts .val.wrap { white-space: normal; flex: 0 1 auto; min-width: 0; }
 
   /* --- document title --- */
   .doc-title {
@@ -219,11 +228,11 @@
     </div>
     <div class="row">
       <span class="cap">{{ invoice.labels.service_period }}</span>
-      <span class="val num">
-        {# range: the dash LEADS the second line, so both lines end in
-           their year and the years right-align with each other #}
-        {{ invoice.date_service }}
-      </span>
+      {# a range too wide for one line breaks ONLY between "from" and
+         "to" (beside the dash) - every other space becomes a no-break
+         space, so month names, years and dates never split. The value
+         arrives escaped (autoescape off), so the entities are safe. #}
+      <span class="val num wrap">{{ invoice.date_service|replace(" ", "&nbsp;")|replace("&nbsp;-&nbsp;", " - ") }}</span>
     </div>
   </div>
 </div>

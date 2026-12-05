@@ -9,6 +9,7 @@ tolerance (the e-invoice XML embed rewrites the file). Skipped when
 WeasyPrint (or its pango stack) is unavailable."""
 
 import io
+from datetime import date
 
 import pytest
 
@@ -95,3 +96,53 @@ def test_reminder_renders_pdf(template):
     assert pdf.startswith(b"%PDF")
     # a dunning letter carries no tax identifiers (it is not an invoice)
     assert "USt-IdNr" not in source and "Steuernummer" not in source
+
+
+def _walk(box):
+    yield box
+    for child in getattr(box, "children", None) or []:
+        yield from _walk(child)
+
+
+def _facts_rows(source):
+    """{caption: (caption box, value box)} of Nova's facts panel, from
+    WeasyPrint's real layout (first page)."""
+    doc = weasyprint.HTML(string=source).render()
+    rows = {}
+    for box in _walk(doc.pages[0]._page_box):
+        el = getattr(box, "element", None)
+        if el is not None and el.get("class") == "row" and type(box).__name__ == "FlexBox":
+            cap, val = box.children
+            rows["".join(cap.element.itertext()).strip()] = (cap, val)
+    return rows
+
+
+def _lines(box):
+    return sorted((b for b in _walk(box) if type(b).__name__ == "LineBox"),
+                  key=lambda line: line.position_y)
+
+
+@pytest.mark.parametrize("start, end, expected_lines", [
+    (date(2026, 6, 1), date(2026, 6, 30), ["Juni 2026"]),
+    (date(2026, 9, 1), date(2026, 12, 31), ["September 2026 -", "Dezember 2026"]),
+    (date(2026, 9, 3), date(2026, 12, 17), ["03.09.2026 -", "17.12.2026"]),
+])
+def test_nova_facts_stay_beside_their_captions(start, end, expected_lines):
+    """Nova's facts panel: a long service period (month names, exact
+    ranges) wraps instead of running over its caption, breaking ONLY
+    between "from" and "to"; caption and value share one baseline (top
+    alignment left the small caption visibly higher)."""
+    ctx = _context()
+    ctx["invoice"]["date_service_start"], ctx["invoice"]["date_service_end"] = start, end
+    source, _ = HtmlNova().render(ctx)
+    rows = _facts_rows(source)
+    assert len(rows) == 3
+    for caption, (cap, val) in rows.items():
+        assert val.position_x >= cap.position_x + cap.margin_width() - 0.01, caption
+        first_cap, first_val = _lines(cap)[0], _lines(val)[0]
+        assert abs((first_cap.position_y + first_cap.baseline)
+                   - (first_val.position_y + first_val.baseline)) < 0.01, caption
+    _, period = rows[document_string("doc_label.service_period", "de")]
+    texts = ["".join(t.text for t in _walk(line) if type(t).__name__ == "TextBox").replace("\xa0", " ").strip()
+             for line in _lines(period)]
+    assert texts == expected_lines
