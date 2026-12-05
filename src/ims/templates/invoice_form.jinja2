@@ -420,12 +420,15 @@
             {# split buttons when a draft is open: the button keeps its
                default (update / convert the draft), the arrow offers the
                alternative (save as a NEW draft / issue and KEEP the draft
-               as stored). Display via a bound class, never x-show next to
-               d-flex (the utility is !important and wins) #}
-            <div class="btn-group" :class="(!cancelsId && !editId) ? 'd-flex' : 'd-none'">
+               as stored). Editing an issued invoice offers saving the form
+               as a NEW draft - the issued invoice stays untouched.
+               Display via a bound class, never x-show next to d-flex (the
+               utility is !important and wins) #}
+            <div class="btn-group" :class="!cancelsId ? 'd-flex' : 'd-none'">
               <button type="button" class="btn btn-outline-secondary flex-grow-1" :disabled="busy"
-                      @click="saveDraft(false)"
-                      x-text="draftId ? t('invoice.save_draft') : t('invoice.save_as_draft')"></button>
+                      data-action="save-draft" @click="saveDraft(false)"
+                      x-text="draftId ? t('invoice.save_draft')
+                        : (editId ? t('invoice.save_as_new_draft') : t('invoice.save_as_draft'))"></button>
               <template x-if="draftId">
                 <div class="btn-group">
                   <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"

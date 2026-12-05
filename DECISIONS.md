@@ -1440,3 +1440,17 @@ visible highlight.
   copy (user decision); framework orders span many invoices, and the
   field is visible and editable while e-invoicing is on. Cancellations
   and periodic invoices carried it over already.
+
+## 2026-12-05 (save an issued invoice under edit as a new draft)
+
+- Editing an issued invoice (edit-last) now offers "save as new draft":
+  the form's content becomes a separate draft; the issued invoice is
+  not changed (number, content, issued state) - only re-issuing
+  replaces it. Previously the draft button was hidden in edit mode.
+  Cancellations keep no draft option (a cancellation exists only as
+  the issued document referencing its original).
+- The draft carries the form's content as loaded: the issued prose
+  with its placeholders already substituted, like "edit as new" -
+  re-inserting placeholders is up to the user. The issued due date
+  does not go stale in it: opening a draft re-derives the due date
+  from the profile and the issue date.

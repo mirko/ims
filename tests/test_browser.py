@@ -763,6 +763,42 @@ def test_draft_split_buttons(server, browser, testapp, client_payload):
     assert severe_console(browser) == []
 
 
+def test_edit_issued_saves_as_new_draft(server, browser, testapp, client_payload):
+    """Editing an issued invoice offers "save as new draft": the form's
+    content becomes a separate draft, the issued invoice stays exactly as
+    it was (number, content, still issued). Cancellations get no draft
+    button."""
+    token = login(testapp)
+    client_id = testapp.post_json("/api/clients", client_payload,
+                                  headers=api_headers(token), status=201).json["id"]
+    issued = testapp.post_json("/api/invoices", invoice_payload(client_id, footer="Issued"),
+                               headers=api_headers(token), status=201).json
+    drafts = lambda: testapp.get("/api/invoices/drafts").json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/new?edit={issued['id']}")
+    sel = 'textarea[x-model="inv.footer"]'
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    el = browser.find_element(By.CSS_SELECTOR, sel)
+    data = lambda js: browser.execute_script("const c = Alpine.$data(arguments[0]);" + js, el)
+    WebDriverWait(browser, 10).until(lambda d: data("return c.inv.footer;") == "Issued")
+    button = browser.find_element(By.CSS_SELECTOR, '[data-action="save-draft"]')
+    assert button.is_displayed() and button.text == U("invoice.save_as_new_draft")
+
+    data("c.inv.footer = 'Reworked';")
+    browser.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'})", button)
+    button.click()
+    WebDriverWait(browser, 10).until(lambda d: len(drafts()) == 1)
+    assert drafts()[0]["footer"] == "Reworked"
+    after = testapp.get(f"/api/invoices/{issued['id']}").json
+    assert (after["draft"], after["number"], after["footer"]) == (False, issued["number"], "Issued")
+
+    browser.get(f"{server}/invoices/new?cancels={issued['id']}")
+    WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, sel))
+    assert not browser.find_element(By.CSS_SELECTOR, '[data-action="save-draft"]').is_displayed()
+    assert severe_console(browser) == []
+
+
 def test_keep_draft_issue_from_periodic_template_warns(server, browser, testapp, db,
                                                       client_payload):
     """A periodic's template keeps its main issue button disabled; the

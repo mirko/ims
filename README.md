@@ -31,7 +31,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   content.
 - **Invoices**: drafts (raw stencils, freely editable) are consumed
   into immutable issued documents - or kept as reusable stencils
-  ("issue, keep draft"; "save as new draft"); items with quantities, units and
+  ("issue, keep draft"; "save as new draft", also from an issued
+  invoice under edit, which stays untouched); items with quantities, units and
   multiple VAT rates per invoice, or a plain one-sum amount;
   placeholder substitution (client/user names, due date, one-sum
   item description, e-invoice buyer reference and order number) frozen
