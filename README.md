@@ -40,7 +40,7 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   uses a placeholder the document has no value for; basic inline formatting in
   every prose field (`**bold**`, `*italic*`, `++underlined++`,
   `` `monospace` `` - CommonMark subset), rendered natively by LaTeX, HTML and plain-text
-  templates alike; corrections via
+  templates alike and stripped from the e-invoice XML; corrections via
   cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST
   invoice with loud GoBD warnings. The list view shows everything

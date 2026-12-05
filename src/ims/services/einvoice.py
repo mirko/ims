@@ -21,6 +21,7 @@ from xml.sax.saxutils import escape
 
 from .. import l10n
 from ..models import Client, Invoice, User
+from ..plugins.invoice_templates._prose import TAGS_PLAIN, prose_markup
 
 # BT-24: pinned XRechnung CIUS release (KoSIT; bump per DEVELOPMENT.md
 # maintenance item when KoSIT retires the version)
@@ -41,6 +42,15 @@ class EInvoiceError(Exception):
 
 def _money(value) -> str:
     return str(Decimal(value).quantize(TWO))
+
+
+def _plain(text: str) -> str:
+    """Prose as plain text for the XML: the inline formatting markers
+    (**bold**, *italic*, ++underline++, `mono`) are dropped exactly as
+    the plain-text template drops them, backslash-escapes resolve. The
+    XML is built from the STORED values, never from template output, so
+    no LaTeX/HTML markup can reach it; el() XML-escapes the result."""
+    return prose_markup(text, lambda s: s, TAGS_PLAIN)
 
 
 def _date102(value) -> str:
@@ -270,7 +280,10 @@ def build_xml(user: User, client: Client, invoice: Invoice) -> bytes:
     if invoice.payment_terms or invoice.date_due:
         x.append("<ram:SpecifiedTradePaymentTerms>")
         if invoice.payment_terms:
-            x.append(el("ram:Description", invoice.payment_terms))
+            # BT-20 is the only prose field in the XML; item names
+            # (BT-153) are not formatted by any template, so they stay
+            # verbatim - identical to what the PDF prints
+            x.append(el("ram:Description", _plain(invoice.payment_terms)))
         if invoice.date_due:
             x.append("<ram:DueDateDateTime>")
             x.append(el("udt:DateTimeString", _date102(invoice.date_due), ("format", "102")))

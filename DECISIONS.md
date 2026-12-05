@@ -1506,3 +1506,20 @@ visible highlight.
   (a draft saved with it keeps it). The server is unchanged: the API
   still refuses an e-invoice with an empty buyer reference. Public
   bodies need a real Leitweg-ID - their portals reject "-".
+
+## 2026-12-05 (e-invoice XML: prose without formatting)
+
+- BT-20 (payment terms) - the only prose field in the XML - carries the
+  text WITHOUT its inline formatting markers (**bold**, *italic*,
+  ++underline++, `mono`), converted exactly like the plain-text
+  template does (backslash-escapes resolve). The PDF shows the
+  formatting, the XML the same words. Before, the markers went into the
+  XML literally. User decision.
+- Item names / the one-sum line name (BT-153) stay verbatim: no
+  template formats them, so the PDF prints them literally too -
+  stripping them would make XML and PDF diverge (BMF 15.10.2025: the
+  structured part is authoritative, the image part should match).
+- No template markup can reach the XML by construction: it is built
+  from the stored values and the plain catalog notices, never from
+  template output, and XML-escaped. Pinned by a test issuing through
+  both LaTeX and both HTML templates.

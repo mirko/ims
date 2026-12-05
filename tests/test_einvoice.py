@@ -398,6 +398,40 @@ def test_draft_inherits_the_buyer_reference_at_issue(testapp, client_payload):
     assert issued["buyer_reference"] == "SPAETER-1"
 
 
+@pytest.mark.parametrize("template_id", ["gbrief2", "scrlttr2", "html5008", "htmlnova"])
+def test_xml_text_is_plain_whatever_the_template(testapp, client_payload, template_id):
+    """BT-20 (payment terms, the only PROSE field in the XML) carries the
+    text without its inline formatting - the PDF shows the formatting,
+    the XML the same words. No template's own markup (LaTeX commands,
+    HTML tags or entities) can reach the XML: it is built from the stored
+    values, never from template output. Item names are not formatted by
+    any template, so BT-153 keeps them verbatim - identical to the PDF."""
+    if template_id.startswith("html"):
+        pytest.importorskip("weasyprint")
+    token = login(testapp)
+    enable_einvoice(testapp, token)
+    client = einvoice_client(testapp, token, client_payload)
+    terms = "Bitte **sofort** zahlen: *50 %* & ++<b>{x}</b>++ \\* `\\textbf{y}` $_#~^"
+    desc = "Item **as typed** & <i>"
+    created = testapp.post_json(
+        "/api/invoices",
+        invoice_payload(client["id"], template_id=template_id, payment_terms=terms,
+                        amount="0", vat_perc=None,
+                        items=[{"desc": desc, "amount": "10.00", "vat_perc": "19.00"}]),
+        headers=api_headers(token), status=201,
+    ).json
+    raw = testapp.get(f"/api/invoices/{created['id']}/einvoice", status=200).body
+    root = ElementTree.fromstring(raw)
+    assert root.findtext(".//ram:SpecifiedTradePaymentTerms/ram:Description", namespaces=NS) == (
+        "Bitte sofort zahlen: 50 % & <b>{x}</b> * \\textbf{y} $_#~^")
+    assert root.findtext(".//ram:SpecifiedTradeProduct/ram:Name", namespaces=NS) == desc
+    # nothing a template engine generates: no LaTeX wrappers or escapes,
+    # no HTML tags of our own, no double-escaped entities
+    for marker in (b"\\textbf{s", b"\\emph", b"\\underline", b"\\texttt", b"\\&", b"\\%",
+                   b"<strong>", b"<em>", b"<u>", b"<code>", b"&amp;amp;", b"&amp;lt;", b"&nbsp;"):
+        assert marker not in raw, marker
+
+
 def test_reverse_charge_category_and_reason(testapp, client_payload):
     token = login(testapp)
     enable_einvoice(testapp, token)
