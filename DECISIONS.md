@@ -1469,3 +1469,13 @@ visible highlight.
   Removed the draft loader's dead `dueEnabled = !!src.date_due`, which
   the prefill always overwrote and which suggested the opposite intent.
   Edit-last is unaffected: it keeps the ISSUED due-date decision.
+
+## 2026-12-05 (EN 16931 codes: tooltips instead of badges)
+
+- Changed from the badges of the same day ("EN 16931 codes in the
+  invoice form"): the visible code badges cluttered the form (user
+  feedback). The codes now live only in the tooltips of the field
+  labels, column headings and total lines - "E-Rechnung (EN 16931):
+  BT-2" - and only while e-invoicing is on. An existing tooltip (due
+  date) keeps its text and gets the code as a second line. The mapping
+  is unchanged; the extra header row in the item table is gone.

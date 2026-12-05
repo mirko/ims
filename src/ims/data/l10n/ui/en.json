@@ -154,7 +154,7 @@
   "invoice.edit_banner_2": "If this invoice ever left the building (sent, handed over, booked), changing it violates retention duties (GoBD/&sect; 14b UStG) and the recipient keeps the old version. In most cases a <strong>cancellation plus a new invoice</strong> is the correct way - edit only slips that verifiably never reached anyone. Payment state and any reminder history stay as they are.",
   "invoice.edit_mode": "Edit invoice",
   "invoice.einvoice_refs_hint": "E-invoice data only - not printed.",
-  "invoice.einvoice_bt_hint": "E-invoice data field (EN 16931)",
+  "invoice.einvoice_bt_hint": "E-invoice (EN 16931): {code}",
   "invoice.issue": "Issue invoice",
   "invoice.issue_cancellation": "Issue cancellation",
   "invoice.issue_keep_draft": "Issue invoice, keep draft",

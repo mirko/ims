@@ -154,7 +154,7 @@
   "invoice.edit_banner_2": "Hat diese Rechnung das Haus je verlassen (versandt, übergeben, verbucht), verletzt eine Änderung die Aufbewahrungspflichten (GoBD/&sect; 14b UStG) und der Empfänger behält die alte Fassung. In den meisten Fällen ist eine <strong>Stornorechnung plus neue Rechnung</strong> der richtige Weg - bearbeiten Sie nur Versehen, die nachweislich niemanden erreicht haben. Zahlungsstatus und Mahnhistorie bleiben erhalten.",
   "invoice.edit_mode": "Rechnung bearbeiten",
   "invoice.einvoice_refs_hint": "Nur in den E-Rechnungsdaten - nicht gedruckt.",
-  "invoice.einvoice_bt_hint": "Feld der E-Rechnungsdaten (EN 16931)",
+  "invoice.einvoice_bt_hint": "E-Rechnung (EN 16931): {code}",
   "invoice.issue": "Rechnung stellen",
   "invoice.issue_cancellation": "Stornorechnung stellen",
   "invoice.issue_keep_draft": "Rechnung stellen, Entwurf behalten",

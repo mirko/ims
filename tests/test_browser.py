@@ -649,9 +649,9 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
 
 
 def test_einvoice_reference_fields(server, browser, testapp, client_payload):
-    """Buyer reference and order number - and the EN 16931 codes next to
-    the e-invoice-relevant fields - appear only while e-invoicing is
-    on. The buyer reference starts as the client's default (sent as null
+    """Buyer reference and order number - and the EN 16931 codes in the
+    tooltips of the e-invoice-relevant fields - appear only while
+    e-invoicing is on. The buyer reference starts as the client's default (sent as null
     = inherit), can be overridden, and is replaced WITHOUT asking on a
     client switch."""
     from .test_einvoice import enable_einvoice
@@ -666,8 +666,13 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
 
     el, data = _new_invoice_form(browser, server)
     assert not browser.find_elements(By.CSS_SELECTOR, sel)
-    badges = lambda: browser.find_elements(By.CSS_SELECTOR, ".einvoice-bt")
-    assert badges() and not any(b.is_displayed() for b in badges())
+    codes = lambda: browser.execute_script(
+        "return [...document.querySelectorAll('[title]')].map(e => e.title)"
+        ".filter(t => t.includes('EN 16931')).map(t => t.split(': ').pop());")
+    assert codes() == []
+    due_title = lambda: browser.find_element(
+        By.CSS_SELECTOR, 'label[for="due_enabled"]').get_attribute("title")
+    assert "EN 16931" not in due_title()
 
     enable_einvoice(testapp, token)
     browser.get(server + "/invoices/new")  # already logged in
@@ -688,9 +693,13 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
     WebDriverWait(browser, 5).until(lambda d: data("return c.inv.buyer_reference;") == "REF-B")
     assert not data("return c.pendingPrefill && 'buyer_reference' in c.pendingPrefill;")
     assert U("invoice.einvoice_refs_hint") in browser.find_element(By.TAG_NAME, "body").text
-    # EN 16931 codes next to the fields the XML is built from
-    shown = {b.text for b in badges() if b.is_displayed()}
-    assert {"BG-7", "BT-2", "BT-9", "BT-10", "BT-13", "BT-146", "BT-153", "BT-109"} <= shown
+    # EN 16931 codes in the tooltips of the fields the XML is built from;
+    # an existing tooltip keeps its text and gets the code as a 2nd line
+    assert {"BG-7", "BT-2", "BT-9", "BT-10", "BT-13", "BT-146", "BT-153", "BT-109",
+            "BT-118, BT-151, BT-120"} <= set(codes())
+    first, second = due_title().split("\n")
+    assert first and "EN 16931" not in first and second.endswith(": BT-9")
+    assert not browser.find_elements(By.CSS_SELECTOR, ".badge.einvoice-bt")
     assert severe_console(browser) == []
 
 

@@ -1,11 +1,12 @@
 {% extends "layout.jinja2" %}
 {% block title %}{{ ui["invoice.new"] }} - IMS{% endblock %}
 {% block content %}
-{# EN 16931 business-term code of a field the e-invoice XML is built
-   from (services/einvoice.py) - shown only while e-invoicing is on #}
-{% macro bt(code) -%}
-<span class="badge text-bg-light border fw-normal ms-1 einvoice-bt" x-show="user.einvoice"
-      title="{{ ui['invoice.einvoice_bt_hint'] }}">{{ code }}</span>
+{# tooltip naming the EN 16931 business term(s) a field feeds into the
+   e-invoice XML (services/einvoice.py) - only while e-invoicing is on;
+   `base` keeps an existing tooltip expression and appends the code as
+   a second line #}
+{% macro bt(code, base=None) -%}
+:title="{% if base %}{{ base }} + (user.einvoice ? '\n' : '') + {% endif %}(user.einvoice ? t('invoice.einvoice_bt_hint', {code: '{{ code }}'}) : '')"
 {%- endmacro %}
 <div x-data="invoiceFormPage({{ from_invoice_id or 'null' }}, {{ draft_id or 'null' }}, {{ cancels_id or 'null' }}, {{ edit_id or 'null' }})" x-cloak
      @client-created="onClientCreated($event.detail)">
@@ -31,7 +32,7 @@
     <div class="col-lg-8">
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">{{ ui["invoice.client"] }}{{ bt("BG-7") }}</label>
+          <label class="form-label" {{ bt("BG-7") }}>{{ ui["invoice.client"] }}</label>
           <div class="input-group">
             <select class="form-select" x-model.number="inv.client_id" :disabled="locked" x-effect="clients; inv.client_id; $nextTick(() => $el.value = inv.client_id || '')">
               <option value="">{{ ui["common.choose"] }}</option>
@@ -104,7 +105,7 @@
         </div>
 
         <div class="col-md-3">
-          <label class="form-label">{{ ui["invoice.date"] }}{{ bt("BT-2") }}</label>
+          <label class="form-label" {{ bt("BT-2") }}>{{ ui["invoice.date"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_issued"
                  :min="minIssueDate" :max="maxIssueDate">
           <div class="field-error" x-text="(errors.date_issued || []).join(', ')"></div>
@@ -112,21 +113,21 @@
         <div class="col-md-3" x-show="!cancelsId">
           {# checkbox lives in the label: unchecked = no due date at all #}
           <label class="form-label" for="due_enabled"
-                 :title="t('invoice.due_hint', {days: paymentDays})">
+                 {{ bt("BT-9", "t('invoice.due_hint', {days: paymentDays})") }}>
             <input class="form-check-input me-1" type="checkbox" id="due_enabled" x-model="dueEnabled">
-            {{ ui["invoice.due"] }}{{ bt("BT-9") }}
+            {{ ui["invoice.due"] }}
           </label>
           <input class="form-control" type="date" x-model="inv.date_due"
                  :min="inv.date_issued" :disabled="!dueEnabled" @change="dueTouched = true">
           <div class="field-error" x-text="(errors.date_due || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">{{ ui["invoice.service_from"] }}{{ bt("BT-73") }}</label>
+          <label class="form-label" {{ bt("BT-73") }}>{{ ui["invoice.service_from"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_start || []).join(', ')"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">{{ ui["invoice.service_until"] }}{{ bt("BT-74") }}</label>
+          <label class="form-label" {{ bt("BT-74") }}>{{ ui["invoice.service_until"] }}</label>
           <input class="form-control" type="date" :disabled="locked" x-model="inv.date_service_end" :min="inv.date_service_start">
           <div class="field-error" x-text="(errors.date_service_end || []).join(', ')"></div>
         </div>
@@ -139,12 +140,12 @@
           <div class="col-12">
             <div class="row g-3">
               <div class="col-md-6">
-                <label class="form-label">{{ ui["invoice.buyer_reference"] }} *{{ bt("BT-10") }}</label>
+                <label class="form-label" {{ bt("BT-10") }}>{{ ui["invoice.buyer_reference"] }} *</label>
                 <input class="form-control" type="text" x-model="inv.buyer_reference" maxlength="64">
                 <div class="field-error" x-text="(errors.buyer_reference || []).join(', ')"></div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">{{ ui["invoice.order_reference"] }}{{ bt("BT-13") }}</label>
+                <label class="form-label" {{ bt("BT-13") }}>{{ ui["invoice.order_reference"] }}</label>
                 <input class="form-control" type="text" x-model="inv.order_reference" maxlength="64">
                 <div class="field-error" x-text="(errors.order_reference || []).join(', ')"></div>
               </div>
@@ -209,11 +210,11 @@
                    set (placeholders show the plain UI labels) #}
                 <tr>
                   <th>#</th>
-                  <th x-show="quantitiesEnabled">
+                  <th x-show="quantitiesEnabled" {{ bt("BT-129") }}>
                     <input class="form-control form-control-sm" type="text" :placeholder="t('ipreset.caption_qty_short')"
                            x-model="itemHeaders.quantity" :disabled="locked">
                   </th>
-                  <th>
+                  <th {{ bt("BT-153") }}>
                     <input class="form-control form-control-sm" type="text" :placeholder="t('item.desc')"
                            x-model="itemHeaders.desc" :disabled="locked">
                   </th>
@@ -221,21 +222,10 @@
                      price (or the plain amount without quantities) - the
                      printed column's caption (Summe/Preis) is supplied by
                      the render context, not edited here #}
-                  <th class="text-end"
+                  <th class="text-end" {{ bt("BT-146") }}
                       x-text="(quantitiesEnabled ? t('item.each') : t('item.amount')) + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"></th>
-                  <th class="text-end" x-show="quantitiesEnabled">{{ ui["item.total"] }}</th>
-                  <th x-show="withVat">{{ ui["item.vat_perc"] }}</th>
-                  <th></th>
-                </tr>
-                {# e-invoice codes in their own row: next to the editable
-                   captions they would squeeze the inputs #}
-                <tr x-show="user.einvoice" class="einvoice-bt-row">
-                  <th></th>
-                  <th x-show="quantitiesEnabled">{{ bt("BT-129") }}</th>
-                  <th>{{ bt("BT-153") }}</th>
-                  <th class="text-end">{{ bt("BT-146") }}</th>
-                  <th class="text-end" x-show="quantitiesEnabled">{{ bt("BT-131") }}</th>
-                  <th x-show="withVat">{{ bt("BT-152") }}</th>
+                  <th class="text-end" x-show="quantitiesEnabled" {{ bt("BT-131") }}>{{ ui["item.total"] }}</th>
+                  <th x-show="withVat" {{ bt("BT-152") }}>{{ ui["item.vat_perc"] }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -283,10 +273,10 @@
         </div>
 
         <div class="col-12" x-show="!cancelsId">
-          <label class="form-label" for="prose_payment_terms">
+          <label class="form-label" for="prose_payment_terms" {{ bt("BT-20") }}>
             <input class="form-check-input me-1" type="checkbox" id="prose_payment_terms"
                    :checked="proseEnabled.payment_terms" @change="toggleProse('payment_terms')">
-            {{ ui["prose.payment_terms"] }}{{ bt("BT-20") }}
+            {{ ui["prose.payment_terms"] }}
           </label>
           <input class="form-control" type="text" x-model="inv.payment_terms" :disabled="!proseEnabled.payment_terms">
           <small class="form-text">{{ ui["invoice.terms_hint"] }}</small>
@@ -342,7 +332,7 @@
         <div class="card-body">
 
           <div class="mb-3">
-            <label class="form-label">{{ ui["invoice.vat_treatment"] }}{{ bt("BT-118") }}{{ bt("BT-151") }}{{ bt("BT-120") }}</label>
+            <label class="form-label" {{ bt("BT-118, BT-151, BT-120") }}>{{ ui["invoice.vat_treatment"] }}</label>
             <select class="form-select" x-model="treatment" :disabled="locked" x-effect="availableTreatments; treatment; $nextTick(() => $el.value = treatment)">
               {# loop var must not shadow the global t() helper #}
               <template x-for="tr in availableTreatments" :key="tr.id">
@@ -370,7 +360,7 @@
 
           <template x-if="!inv.items.length">
             <div>
-              <label class="form-label"><span x-text="t('item.amount') + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"></span>{{ bt("BT-146") }}</label>
+              <label class="form-label" {{ bt("BT-146") }} x-text="t('item.amount') + ' (' + (vatIncl ? t('amount.gross_lc') : t('amount.net_lc')) + ')'"></label>
               <div class="input-group mb-2">
                 <input class="form-control text-end" type="text" inputmode="decimal" :disabled="locked" x-model="inv.amount">
                 <span class="input-group-text" x-text="user.currency"></span>
@@ -380,12 +370,12 @@
                  e-invoicing is enabled; otherwise optional like the prose
                  checkboxes. Also feeds ::amount_desc:: in the prose. #}
               <div class="mb-2">
-                <label class="form-label" for="amount_desc_enabled">
+                <label class="form-label" for="amount_desc_enabled" {{ bt("BT-153") }}>
                   <input class="form-check-input me-1" type="checkbox" id="amount_desc_enabled"
                          :checked="user.einvoice || amountDescEnabled"
                          :disabled="locked || user.einvoice"
                          @change="toggleAmountDesc()">
-                  {{ ui["invoice.amount_desc"] }}{{ bt("BT-153") }}
+                  {{ ui["invoice.amount_desc"] }}
                 </label>
                 <input class="form-control" type="text" x-model="inv.amount_desc"
                        :disabled="locked || !(user.einvoice || amountDescEnabled)"
@@ -394,7 +384,7 @@
                 <small class="form-text">{{ ui["invoice.amount_desc_hint"] }}</small>
               </div>
               <div class="mb-3" x-show="withVat">
-                <label class="form-label">{{ ui["item.vat_perc"] }}{{ bt("BT-152") }}</label>
+                <label class="form-label" {{ bt("BT-152") }}>{{ ui["item.vat_perc"] }}</label>
                 <select class="form-select" :disabled="locked" x-model="inv.vat_perc">
                   <option value="">{{ ui["common.none"] }}</option>
                   <template x-for="v in vats" :key="v">
@@ -407,9 +397,9 @@
           </template>
 
           <dl class="row mb-3">
-            <dt class="col-6">{{ ui["amount.net"] }}{{ bt("BT-109") }}</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
-            <dt class="col-6" x-show="withVat">{{ ui["amount.vat"] }}{{ bt("BT-110") }}</dt><dd class="col-6 text-end" x-show="withVat" x-text="money(totalVat)"></dd>
-            <dt class="col-6">{{ ui["item.total"] }}{{ bt("BT-112") }}</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
+            <dt class="col-6" {{ bt("BT-109") }}>{{ ui["amount.net"] }}</dt><dd class="col-6 text-end" x-text="money(totalNet)"></dd>
+            <dt class="col-6" x-show="withVat" {{ bt("BT-110") }}>{{ ui["amount.vat"] }}</dt><dd class="col-6 text-end" x-show="withVat" x-text="money(totalVat)"></dd>
+            <dt class="col-6" {{ bt("BT-112") }}>{{ ui["item.total"] }}</dt><dd class="col-6 text-end fw-bold" x-text="money(totalGross)"></dd>
           </dl>
           <div class="field-error mb-2" x-text="(errors.amount || []).join(', ')"></div>
 
