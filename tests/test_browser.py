@@ -640,7 +640,8 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
 
 
 def test_einvoice_reference_fields(server, browser, testapp, client_payload):
-    """Buyer reference and order number appear only while e-invoicing is
+    """Buyer reference and order number - and the EN 16931 codes next to
+    the e-invoice-relevant fields - appear only while e-invoicing is
     on. The buyer reference starts as the client's default (sent as null
     = inherit), can be overridden, and is replaced WITHOUT asking on a
     client switch."""
@@ -656,6 +657,8 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
 
     el, data = _new_invoice_form(browser, server)
     assert not browser.find_elements(By.CSS_SELECTOR, sel)
+    badges = lambda: browser.find_elements(By.CSS_SELECTOR, ".einvoice-bt")
+    assert badges() and not any(b.is_displayed() for b in badges())
 
     enable_einvoice(testapp, token)
     browser.get(server + "/invoices/new")  # already logged in
@@ -676,6 +679,9 @@ def test_einvoice_reference_fields(server, browser, testapp, client_payload):
     WebDriverWait(browser, 5).until(lambda d: data("return c.inv.buyer_reference;") == "REF-B")
     assert not data("return c.pendingPrefill && 'buyer_reference' in c.pendingPrefill;")
     assert U("invoice.einvoice_refs_hint") in browser.find_element(By.TAG_NAME, "body").text
+    # EN 16931 codes next to the fields the XML is built from
+    shown = {b.text for b in badges() if b.is_displayed()}
+    assert {"BG-7", "BT-2", "BT-9", "BT-10", "BT-13", "BT-146", "BT-153", "BT-109"} <= shown
     assert severe_console(browser) == []
 
 

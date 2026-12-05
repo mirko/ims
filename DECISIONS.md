@@ -1413,3 +1413,22 @@ visible highlight.
   stays disabled - converting would consume the template. "Save as new
   draft" from a template creates an ordinary draft and skips the
   "changes all future invoices" warning (the template is untouched).
+
+## 2026-12-05 (EN 16931 codes in the invoice form)
+
+- With e-invoicing on, the invoice form shows the EN 16931 business-term
+  code next to every field the XML is built from (services/einvoice.py
+  is the reference for the mapping): buyer BG-7, issue date BT-2, due
+  date BT-9, service period BT-73/BT-74, buyer reference BT-10, order
+  number BT-13, payment terms BT-20, VAT treatment BT-118/BT-151/BT-120,
+  item quantity BT-129, name BT-153, net price BT-146, line total
+  BT-131, VAT rate BT-152 (the one-sum fields alike), totals
+  BT-109/BT-110/BT-112. The codes are what portals, validators and
+  public-sector buyers name in their error reports and requirements.
+- Prose fields (salutation, body, footer, valediction, signature) carry
+  no code: IMS does not put them into the XML. The amount fields keep
+  their code in gross-entry mode too - the XML receives the net value
+  computed from them.
+- In the item table the codes sit in a second header row: next to the
+  editable column captions they would squeeze the inputs.
+
