@@ -1296,7 +1296,9 @@ document.addEventListener("alpine:init", () => {
             date_issued: this.inv.date_issued,
             date_service_start: isoDay(src.date_service_start) || this.inv.date_service_start,
             date_service_end: isoDay(src.date_service_end) || this.inv.date_service_end,
-            date_due: src.date_due ? isoDay(src.date_due) : this.inv.date_due,
+            // NOT the stored due date (nor its on/off): like the issue
+            // date it is decided afresh - see the Zahlungsziel prefill
+            // below (intended behaviour, DECISIONS 2026-12-05)
             items: src.items.map((i) => ({ _uid: ++this._itemUid, desc: i.desc, amount: i.amount, quantity: i.quantity ? String(parseFloat(i.quantity)) : "", unit: i.unit || "", vat_perc: i.vat_perc ? String(parseFloat(i.vat_perc)) : "" })),
           });
           this.treatment = src.vat_treatment || "standard";
@@ -1304,7 +1306,6 @@ document.addEventListener("alpine:init", () => {
           this.itemHeaders = Object.assign(
             { quantity: "", desc: "" }, src.item_headers || {}
           );
-          this.dueEnabled = !!src.date_due;
           this.periodicName = src.periodic_name || null;
           for (const f of Object.keys(this.proseEnabled)) {
             this.proseEnabled[f] = !!this.inv[f];
@@ -1356,7 +1357,11 @@ document.addEventListener("alpine:init", () => {
       }
       // Zahlungsziel: prefill from the profile defaults, follow the issue
       // date until the user edits the due date manually. Edit-last keeps
-      // the ISSUED due-date decision as loaded instead.
+      // the ISSUED due-date decision as loaded instead. Drafts (and "edit
+      // as new") get the fresh prefill too - on/off from the profile, the
+      // date from today's issue date - whatever the draft stored: a draft
+      // is issued later, and a due date saved with it would be stale.
+      // Intended (user decision 2026-12-05), not a lost setting.
       if (!this.editId) {
         this.dueEnabled = this.user.default_due_notice !== false;
         if (this.dueEnabled) {

@@ -1454,3 +1454,18 @@ visible highlight.
   re-inserting placeholders is up to the user. The issued due date
   does not go stale in it: opening a draft re-derives the due date
   from the profile and the issue date.
+
+## 2026-12-05 (drafts: the due date is decided afresh)
+
+- Opening a draft does NOT restore its stored due date or its due-date
+  on/off: the checkbox follows the profile default and the date is the
+  issue date (today) plus the payment days - exactly like a fresh
+  invoice. A draft is issued later than it was saved, so a stored due
+  date would be stale. User decision; documented so the lost "no due
+  date" choice is not mistaken for a bug.
+- Fixed alongside: with the profile default off, re-ticking the
+  checkbox brought back the draft's stored date (the loader still
+  copied it into the field); it now computes the fresh date as well.
+  Removed the draft loader's dead `dueEnabled = !!src.date_due`, which
+  the prefill always overwrote and which suggested the opposite intent.
+  Edit-last is unaffected: it keeps the ISSUED due-date decision.

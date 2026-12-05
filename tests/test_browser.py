@@ -763,6 +763,40 @@ def test_draft_split_buttons(server, browser, testapp, client_payload):
     assert severe_console(browser) == []
 
 
+def test_draft_due_date_is_decided_afresh(server, browser, testapp, client_payload):
+    """Intended, not a lost setting (user decision 2026-12-05): opening a
+    draft ignores its stored due date AND its on/off - the checkbox
+    follows the profile default, the date is the issue date plus the
+    payment days, like a fresh invoice. With the profile default off,
+    re-ticking the box must not resurrect the stored (stale) date."""
+    from .test_settings import _current_settings
+
+    token = login(testapp)
+    cid = testapp.post_json("/api/clients", client_payload,
+                            headers=api_headers(token), status=201).json["id"]
+
+    def draft(due):
+        p = invoice_payload(cid, footer="x")
+        p["date_due"] = due
+        return testapp.post_json("/api/invoices/drafts", p,
+                                 headers=api_headers(token), status=201).json["id"]
+
+    fresh = "return [c.dueEnabled, c.inv.date_due === isoAddDays(c.inv.date_issued, c.paymentDays)];"
+    browser_login(browser, server)
+    for due in (None, "2026-01-15"):
+        data = _open_draft(browser, server, draft(due))
+        assert data(fresh) == [True, True], due
+
+    body = _current_settings(testapp)
+    body["default_due_notice"] = False
+    testapp.put_json("/api/user", body, headers=api_headers(token), status=200)
+    data = _open_draft(browser, server, draft("2026-01-15"))
+    assert data("return [c.dueEnabled, c.payload().date_due];") == [False, None]
+    data("c.dueEnabled = true;")
+    WebDriverWait(browser, 5).until(lambda d: data(fresh) == [True, True])
+    assert severe_console(browser) == []
+
+
 def test_edit_issued_saves_as_new_draft(server, browser, testapp, client_payload):
     """Editing an issued invoice offers "save as new draft": the form's
     content becomes a separate draft, the issued invoice stays exactly as
