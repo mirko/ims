@@ -46,7 +46,8 @@ def _money(value) -> str:
 
 def _plain(text: str) -> str:
     """Prose as plain text for the XML: the inline formatting markers
-    (**bold**, *italic*, ++underline++, `mono`) are dropped exactly as
+    (**bold**, *italic*, ++underline++, `mono`, [x]{.large},
+    [x]{.small}, ->centered<-) are dropped exactly as
     the plain-text template drops them, backslash-escapes resolve. The
     XML is built from the STORED values, never from template output, so
     no LaTeX/HTML markup can reach it; el() XML-escapes the result."""

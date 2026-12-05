@@ -80,3 +80,58 @@ def test_nesting_and_newlines():
     assert latex("**b *i***") == "\\textbf{b \\emph{i}}"
     # break tokens route through the engine escape (LaTeX: forced break)
     assert latex("a\n**b**") == escape_latex("a\n") + "\\textbf{b}"
+
+
+HTML_CENTER = ('<span style="display: inline-block; width: 100%; '
+               'text-align: center">')
+LATEX_CENTER = ("\\noindent\\parbox[t]{\\linewidth}{\\centering ",
+                "}\\hskip 0pt minus \\linewidth\\hbox{}")
+
+
+def test_sizes_per_engine():
+    src = "[groß]{.large} normal [klein]{.small}"
+    assert html(src) == ('<span style="font-size: 1.1em">groß</span> normal '
+                         '<span style="font-size: 0.9em">klein</span>')
+    assert latex(src) == "{\\large groß} normal {\\small klein}"
+    assert plain(src) == "groß normal klein"
+    # blanks inside the attribute block are Pandoc syntax too
+    assert plain("[x]{ .small }") == "x"
+
+
+def test_centered_line_per_engine():
+    src = "davor\n->Mitte<-\ndanach"
+    assert html(src) == f"davor\n{HTML_CENTER}Mitte</span>\ndanach"
+    assert latex(src) == (escape_latex("davor\n") + LATEX_CENTER[0] + "Mitte"
+                          + LATEX_CENTER[1] + escape_latex("\ndanach"))
+    assert plain(src) == "davor\nMitte\ndanach"
+    # blanks around the arrows belong to the line, not to its content
+    assert plain("a\n  ->Mitte<-  \nb") == "a\nMitte\nb"
+    assert html("->Mitte<-  ") == f"{HTML_CENTER}Mitte</span>"
+
+
+def test_layout_marks_nest_with_everything_else():
+    assert html("->[**Danke** & tschüss]{.large}<-") == (
+        f'{HTML_CENTER}<span style="font-size: 1.1em"><strong>Danke</strong>'
+        " &amp; tschüss</span></span>")
+    assert latex("[[a]{.small} *b*]{.large}") == "{\\large {\\small a} \\emph{b}}"
+    # emphasis never pairs across a span boundary
+    assert plain("**a [b** c]{.small}") == "**a b** c"
+
+
+def test_arrows_and_brackets_elsewhere_stay_text():
+    for s in (
+        "A -> B <-",          # not a whole line
+        "x ->y<-",            # line does not start with the arrow
+        "->y<- x",            # line does not end with the arrow
+        "-><-", "->  <-",     # nothing to center
+        "->a\nb<-",           # one line only
+        "[b]{.huge}",         # only the two size classes
+        "[c] and [d](x)",     # no attribute block / a link stays dead
+        "[e]{.large",         # unterminated attribute block
+        "\\[f]{.small}",      # escaped bracket
+    ):
+        assert html(s) == escape_html(s.replace("\\[", "[")), s
+        assert latex(s) == escape_latex(s.replace("\\[", "[")), s
+    # centering is a top-level line property, never inside a size span
+    assert plain("[->x<-]{.large}") == "->x<-"
+    assert plain("\\->x<-") == "->x<-"

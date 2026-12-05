@@ -243,13 +243,15 @@ def test_declared_treatments_render_their_notices(template, monkeypatch):
 
 @pytest.mark.parametrize("template", _templates(), ids=lambda t: t.id)
 def test_prose_inline_formatting_renders(template, monkeypatch):
-    """**bold**, *italic*, ++underline++ in prose arrive as ENGINE markup
-    (LaTeX \\textbf/\\emph/\\underline, HTML strong/em/u, plain text
-    bare words) - raw markers must never print on a document."""
+    """**bold**, *italic*, ++underline++, `mono`, the two sizes and a
+    centered line arrive as ENGINE markup (LaTeX \\textbf/\\emph/
+    \\underline/\\large/\\centering, HTML strong/em/u/styled spans,
+    plain text bare words) - raw markers must never print on a document."""
     if not template.features.get("body"):
         pytest.skip("template prints no body prose")
     ctx = _context()
-    ctx["invoice"]["body"] = "**FETTM** *KURSIVM* ++UNTERM++ `MONOM`"
+    ctx["invoice"]["body"] = ("**FETTM** *KURSIVM* ++UNTERM++ `MONOM` "
+                              "[GROSSM]{.large} [KLEINM]{.small}\n->MITTEM<-")
     source = _render_source(template, ctx, monkeypatch)
     module = importlib.import_module(type(template).__module__)
     if hasattr(module, "latex_to_pdf"):
@@ -257,16 +259,25 @@ def test_prose_inline_formatting_renders(template, monkeypatch):
         assert "\\emph{KURSIVM}" in source
         assert "\\underline{UNTERM}" in source
         assert "\\texttt{MONOM}" in source
+        assert "{\\large GROSSM}" in source
+        assert "{\\small KLEINM}" in source
+        assert "{\\centering MITTEM}" in source
     elif hasattr(module, "html_to_pdf"):
         assert "<strong>FETTM</strong>" in source
         assert "<em>KURSIVM</em>" in source
         assert "<u>UNTERM</u>" in source
         assert "<code>MONOM</code>" in source
+        assert '<span style="font-size: 1.1em">GROSSM</span>' in source
+        assert '<span style="font-size: 0.9em">KLEINM</span>' in source
+        assert "text-align: center\">MITTEM</span>" in source
     else:
-        assert ("FETTM" in source and "KURSIVM" in source
-                and "UNTERM" in source and "MONOM" in source)
-    assert "**" not in source and "++" not in source, (
-        f"{template.id} leaks raw formatting markers")
+        assert all(w in source for w in (
+            "FETTM", "KURSIVM", "UNTERM", "MONOM", "GROSSM", "KLEINM", "MITTEM"))
+    # arrows also in their escaped forms (HTML entities, LaTeX commands)
+    for marker in ("**", "++", "{.large}", "{.small}", "->", "<-",
+                   "-&gt;", "&lt;-", "-\\textgreater", "\\textless{}-"):
+        assert marker not in source, (
+            f"{template.id} leaks the raw formatting marker {marker}")
 
 
 def test_service_period_is_one_string():
@@ -303,7 +314,8 @@ def test_reminder_prose_formatting_all_engines(monkeypatch):
         "name": "1. Mahnung", "re_line": "zu 26-00042",
         "date_created": "15.07.2026",
         "salutation": "Sehr geehrte Damen und Herren,",
-        "body": "bitte zahlen Sie **sofort**, *spätestens* ++jetzt++: `26-00042`.",
+        "body": ("bitte zahlen Sie **sofort**, *spätestens* ++jetzt++: `26-00042`.\n"
+                 "->[Letzte Frist]{.large}<-\n[Kleingedrucktes]{.small}"),
         "valediction": "MfG", "signature": "Max",
         "labels": {"date": "Datum", "bank": "Bank", "iban": "IBAN", "bic": "BIC"},
         "user": {
@@ -332,11 +344,21 @@ def test_reminder_prose_formatting_all_engines(monkeypatch):
             assert "\\textbf{sofort}" in source, template.id
             assert "\\underline{jetzt}" in source, template.id
             assert "\\texttt{26-00042}" in source, template.id
+            assert "{\\centering {\\large Letzte Frist}}" in source, template.id
+            assert "{\\small Kleingedrucktes}" in source, template.id
         elif hasattr(module, "html_to_pdf"):
             assert "<strong>sofort</strong>" in source, template.id
             assert "<u>jetzt</u>" in source, template.id
             assert "<code>26-00042</code>" in source, template.id
+            assert ('text-align: center"><span style="font-size: 1.1em">'
+                    "Letzte Frist</span></span>") in source, template.id
+            assert ('<span style="font-size: 0.9em">Kleingedrucktes</span>'
+                    in source), template.id
         else:
             assert "sofort" in source and "jetzt" in source, template.id
+            assert "Letzte Frist" in source and "Kleingedrucktes" in source
+        for marker in ("{.large}", "{.small}", "->", "<-",
+                       "-&gt;", "&lt;-", "-\\textgreater", "\\textless{}-"):
+            assert marker not in source, (template.id, marker)
         assert "**" not in source and "++" not in source, (
             f"{template.id} reminder leaks raw formatting markers")

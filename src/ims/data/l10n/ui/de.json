@@ -264,7 +264,7 @@
   "placeholder.reminder_count": "bereits versandte Erinnerungen zu dieser Rechnung",
   "placeholder.reminder_ordinal": "Nummer dieser Erinnerung",
   "placeholder.service_period": "Leistungszeitraum wie auf dem Dokument",
-  "placeholders.formatting": "Einfache Formatierung funktioniert ebenfalls: **fett**, *kursiv*, ++unterstrichen++, `monospace`.",
+  "placeholders.formatting": "Einfache Formatierung funktioniert ebenfalls: **fett**, *kursiv*, ++unterstrichen++, `monospace`, [größer]{.large}, [kleiner]{.small}; eine Zeile der Form ->Text<- wird zentriert.",
   "placeholders.frame": "Platzhalter funktionieren in jedem Textfeld: {list}.",
   "placeholders.presets_fallback": "Leere Felder fallen auf die eingebauten Standardtexte zurück.",
   "prefill.keep": "Meine Fassung behalten",

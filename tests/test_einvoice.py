@@ -411,7 +411,8 @@ def test_xml_text_is_plain_whatever_the_template(testapp, client_payload, templa
     token = login(testapp)
     enable_einvoice(testapp, token)
     client = einvoice_client(testapp, token, client_payload)
-    terms = "Bitte **sofort** zahlen: *50 %* & ++<b>{x}</b>++ \\* `\\textbf{y}` $_#~^"
+    terms = ("Bitte **sofort** zahlen: *50 %* & ++<b>{x}</b>++ \\* `\\textbf{y}` $_#~^\n"
+             "->[Danke]{.large}<-\n[Kleingedrucktes]{.small}")
     desc = "Item **as typed** & <i>"
     created = testapp.post_json(
         "/api/invoices",
@@ -423,12 +424,14 @@ def test_xml_text_is_plain_whatever_the_template(testapp, client_payload, templa
     raw = testapp.get(f"/api/invoices/{created['id']}/einvoice", status=200).body
     root = ElementTree.fromstring(raw)
     assert root.findtext(".//ram:SpecifiedTradePaymentTerms/ram:Description", namespaces=NS) == (
-        "Bitte sofort zahlen: 50 % & <b>{x}</b> * \\textbf{y} $_#~^")
+        "Bitte sofort zahlen: 50 % & <b>{x}</b> * \\textbf{y} $_#~^\nDanke\nKleingedrucktes")
     assert root.findtext(".//ram:SpecifiedTradeProduct/ram:Name", namespaces=NS) == desc
     # nothing a template engine generates: no LaTeX wrappers or escapes,
     # no HTML tags of our own, no double-escaped entities
     for marker in (b"\\textbf{s", b"\\emph", b"\\underline", b"\\texttt", b"\\&", b"\\%",
-                   b"<strong>", b"<em>", b"<u>", b"<code>", b"&amp;amp;", b"&amp;lt;", b"&nbsp;"):
+                   b"\\large", b"\\small", b"\\centering", b"\\parbox",
+                   b"<strong>", b"<em>", b"<u>", b"<code>", b"<span", b"&amp;amp;", b"&amp;lt;",
+                   b"&nbsp;"):
         assert marker not in raw, marker
 
 

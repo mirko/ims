@@ -149,11 +149,18 @@ receive under `invoice.`:
   `payment_terms`, `signature` - resolved, substituted, escaped; empty
   string when deselected. Print what is there; no fallbacks in the
   template. Inline formatting (`**bold**`, `*italic*`,
-  `++underline++`, `` `monospace` `` - a CommonMark inline subset,
-  see `_prose.py`)
+  `++underline++`, `` `monospace` `` - a CommonMark inline subset -
+  plus `[text]{.large}`, `[text]{.small}` and the whole-line
+  `->centered<-`, see `_prose.py`)
   arrives ALREADY CONVERTED to the engine's markup
   (`\textbf`/`<strong>`/...; plain-text templates receive the bare
   words) - templates print prose verbatim and never parse markers.
+  Sizes are `{\large ...}`/`{\small ...}` resp. spans at 1.1em/0.9em.
+  A centered line is a full-width box inside the running text (HTML
+  inline-block, LaTeX `\parbox[t]{\linewidth}` without any `\par`),
+  so the prose's own line breaks still separate it: it centers within
+  the width the template gives the field - a template that sets a
+  field in a narrow box (g-brief2's 3.5in closing) centers it there.
 - **Labels**: `labels` dict (`invoice`, `cancellation`, `date`, `total`,
   `service_period`, `bank`, `iban`, `bic`, `invoice_number`,
   `invoice_number_short`) from the `doc_label.*` catalog entries. On

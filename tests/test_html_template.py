@@ -146,3 +146,44 @@ def test_nova_facts_stay_beside_their_captions(start, end, expected_lines):
     texts = ["".join(t.text for t in _walk(line) if type(t).__name__ == "TextBox").replace("\xa0", " ").strip()
              for line in _lines(period)]
     assert texts == expected_lines
+
+
+def _text_boxes(box, ancestors=()):
+    """(TextBox, its ancestors) pairs, depth-first."""
+    if type(box).__name__ == "TextBox":
+        yield box, ancestors
+    for child in getattr(box, "children", None) or []:
+        yield from _text_boxes(child, ancestors + (box,))
+
+
+@pytest.mark.parametrize("template", HTML_TEMPLATES, ids=lambda t: t.id)
+def test_layout_markup_sizes_and_centers(template):
+    """Real WeasyPrint layout: [x]{.large}/[x]{.small} scale the font by
+    the LaTeX \\large/\\small ratios at 11pt, and ->x<- puts the text in
+    the middle of the full prose width, on a line of its own."""
+    ctx = _context()
+    ctx["invoice"]["body"] = ("DAVORM\n->MITTEM<-\n"
+                              "NORMALM [GROSSM]{.large} [KLEINM]{.small}")
+    source, _ = template().render(ctx)
+    page = weasyprint.HTML(string=source).render().pages[0]._page_box
+    found = {t.text.strip(): (t, anc) for t, anc in _text_boxes(page)
+             if t.text.strip() in ("DAVORM", "MITTEM", "NORMALM", "GROSSM", "KLEINM")}
+    assert len(found) == 5
+
+    def size(word):
+        return found[word][0].style["font_size"]
+
+    assert size("GROSSM") / size("NORMALM") == pytest.approx(1.1)
+    assert size("KLEINM") / size("NORMALM") == pytest.approx(0.9)
+
+    mitte, ancestors = found["MITTEM"]
+    # the prose container: the nearest block box around the line
+    container = next(b for b in reversed(ancestors)
+                     if type(b).__name__ == "BlockBox")
+    left = container.content_box_x()
+    middle = mitte.position_x + mitte.margin_width() / 2
+    assert middle == pytest.approx(left + container.width / 2, abs=0.5)
+    # a line of its own, between its neighbours
+    davor, normal = found["DAVORM"][0], found["NORMALM"][0]
+    assert davor.position_y < mitte.position_y < normal.position_y
+    assert davor.position_x == pytest.approx(left)

@@ -1523,3 +1523,34 @@ visible highlight.
   from the stored values and the plain catalog notices, never from
   template output, and XML-escaped. Pinned by a test issuing through
   both LaTeX and both HTML templates.
+
+## 2026-12-05 (prose: two font sizes and centered lines)
+
+- Prose fields (invoice and reminder alike) gain three marks: slightly
+  larger and slightly smaller text, and centered lines. User request;
+  syntax chosen by the user from three proposals.
+- No CommonMark syntax exists for either, so the marks follow
+  established extensions: Pandoc's bracketed spans restricted to two
+  classes, `[text]{.large}` / `[text]{.small}`, and the
+  markdown-it-center-text arrows `->text<-`. Anything else stays text:
+  other classes, a bare `[x]`, an arrow that does not open AND close a
+  line ("A -> B"), arrows around several lines, arrows inside a size
+  span. The marks nest with the existing ones.
+- Sizes: LaTeX `\large`/`\small` (12pt/10pt at the templates' 11pt,
+  +9.6 %/-8.7 %); HTML uses the matching 1.1em/0.9em so both engines
+  look alike.
+- Centering is a whole-line property. It renders as a full-width box
+  inside the running text, not as a paragraph: the line sits between
+  its neighbours with normal line spacing, and the LaTeX markup holds
+  no `\par`, which would be an error in g-brief2's non-`\long` letter
+  macros (`\Anrede`, `\Gruss`, `\Unterschrift`). Glue after the LaTeX
+  box absorbs scrlttr2's 1em `\parfillskip` (parskip=half) when the
+  line ends a field. The box centers within the width the template
+  gives the field - g-brief2's closing sits in a 3.5in box and centers
+  there; scrlttr2's `\closing` measures the closing, so a centered
+  closing (and the signature under it) spans the text width. Accepted:
+  KOMA itself then logs a 1em overfull box (its own paragraph ends
+  after its group restored the 1em `\parfillskip`); the overflow is
+  that empty glue, nothing prints past the margin.
+- Plain-text output (the text template, the e-invoice XML BT-20)
+  drops the marks like all others.

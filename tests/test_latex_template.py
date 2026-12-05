@@ -386,3 +386,70 @@ def test_compiler_output_with_non_utf8_bytes(monkeypatch, tmp_path):
         renderers.latex_to_pdf("\\documentclass{article}")
     assert "Undefined control sequence" in str(err.value)
     assert "\\xfc" in str(err.value)
+
+
+LAYOUT_PROSE = {
+    # salutation, valediction and signature reach g-brief2's \Anrede,
+    # \Gruss and \Unterschrift, whose arguments are not \long: a \par
+    # token in the centering markup would abort the compile there
+    "salutation": "->[Sehr geehrte Damen und Herren,]{.large}<-",
+    "body": ("Davor.\n->**Mitte**<-\n[groß]{.large} und [klein]{.small}.\n"
+             "->Eine lange zentrierte Zeile, die über die verfügbare Breite "
+             "des Briefkörpers hinaus umbrechen muss & dabei zentriert bleibt<-\n"
+             "Danach."),
+    "payment_terms": "->[Zahlbar sofort]{.large}<-\nohne Abzug",
+    "footer": "[Kleingedrucktes]{.small}\n->Zentrierter Fuß<-",
+    "valediction": "->Mit freundlichen Grüßen<-",
+    "signature": "->[Mustermann & Söhne]{.small}<-",
+}
+
+
+@pytest.mark.parametrize("template_id", ["gbrief2", "scrlttr2"])
+def test_layout_markup_compiles_in_every_prose_field(render_context, template_id):
+    """Sizes and centered lines in every prose field, REALLY compiled -
+    centering must work inside the letter classes' macro arguments and
+    as the first, a middle and the last line of a field."""
+    from ims.plugins import PluginError
+
+    render_context["invoice"].update(LAYOUT_PROSE)
+    try:
+        source, pdf = INVOICE_TEMPLATES[template_id].render(render_context)
+    except PluginError as exc:
+        if "LaTeX" in str(exc) and "compilation" not in str(exc):
+            pytest.skip("no LaTeX toolchain")
+        raise
+    assert pdf.startswith(b"%PDF")
+    assert "{\\centering \\textbf{Mitte}}" in source
+    assert "{\\large groß}" in source and "{\\small klein}" in source
+
+
+def test_layout_markup_compiles_in_gbrief2_reminder():
+    from ims.plugins import PluginError
+    from ims.services.reminders import build_notice_context
+
+    user = User(
+        username="a", password_hash="x", name="Max", entity=0,
+        street="Weg", house_nr="1", zip_code="1", city="B", country_id="DE",
+        currency="EUR", locale_invoices="de_DE", tax_number="12/345/67890",
+    )
+    client = Client(name="ACME", entity=0, street="S", house_nr="2",
+                    zip_code="2", city="H", country_id="DE")
+    invoice = Invoice(
+        template_id="gbrief2", vat_treatment="standard", number="26-00042",
+        amount=Decimal("100.00"), vat_perc=Decimal("19.00"),
+        date_issued=datetime(2026, 7, 1),
+    )
+    ctx = build_notice_context(
+        user, client, invoice, name="1. Mahnung",
+        prose={key: LAYOUT_PROSE[key]
+               for key in ("salutation", "body", "valediction", "signature")},
+    )
+    load_builtin_plugins()
+    try:
+        source, pdf = INVOICE_TEMPLATES["gbrief2"].render_reminder(ctx)
+    except PluginError as exc:
+        if "LaTeX" in str(exc) and "compilation" not in str(exc):
+            pytest.skip("no LaTeX toolchain")
+        raise
+    assert pdf.startswith(b"%PDF")
+    assert "\\Anrede{\\noindent\\parbox" in source

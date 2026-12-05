@@ -264,7 +264,7 @@
   "placeholder.reminder_count": "notices already sent for this invoice",
   "placeholder.reminder_ordinal": "this one's number",
   "placeholder.service_period": "the service period as printed on the document",
-  "placeholders.formatting": "Basic formatting works as well: **bold**, *italic*, ++underlined++, `monospace`.",
+  "placeholders.formatting": "Basic formatting works as well: **bold**, *italic*, ++underlined++, `monospace`, [larger]{.large}, [smaller]{.small}; a line written as ->text<- is centered.",
   "placeholders.frame": "Placeholders work in every text field: {list}.",
   "placeholders.presets_fallback": "Empty fields fall back to the built-in defaults.",
   "prefill.keep": "Keep my edits",

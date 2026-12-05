@@ -1,4 +1,5 @@
-"""Inline formatting for prose: **bold**, *italic*, ++underline++, `mono`.
+"""Inline formatting for prose: **bold**, *italic*, ++underline++, `mono`,
+[bigger]{.large}, [smaller]{.small} and ->a centered line<-.
 
 A CommonMark inline SUBSET via markdown-it-py (the reference CommonMark
 implementation for Python), parsed on the "zero" preset with only
@@ -6,6 +7,12 @@ emphasis, backslash-escapes, newlines and inline code enabled. Links,
 images, headings and raw HTML never parse - prose stays prose, a stray
 '#' or '[' means nothing. Inline code (`monospace`) keeps its content
 LITERAL per CommonMark - no nested formatting, no backslash escapes.
+
+Size and centering have no CommonMark syntax; they use the established
+extensions: Pandoc's bracketed spans restricted to the classes .large
+and .small, and the markdown-it-center-text arrows for whole lines
+(_layout_plugin below). Both nest with every other mark, e.g.
+->[**Thank you**]{.large}<-.
 
 ++underline++ is the markdown-it ecosystem's established ins syntax
 (underline does not exist in core Markdown). The Python plugin
@@ -29,6 +36,8 @@ like any other prose - a client literally named "*stars*" would
 italicize. CommonMark backslash-escapes (\\*) render the character
 literally if that ever needs working around.
 """
+
+import re
 
 from markdown_it import MarkdownIt
 from markdown_it.rules_inline.state_inline import Delimiter, StateInline
@@ -117,18 +126,111 @@ def _ins_plugin(md: MarkdownIt) -> None:
     md.inline.ruler2.before("emphasis", "ins", _ins_post_process)
 
 
+def _wrap(state: StateInline, kind: str, start: int, end: int, after: int) -> None:
+    """Emit kind_open, the inline-parsed src[start:end], kind_close and
+    continue at `after` - the nesting mechanism of markdown-it's own
+    link rule. Tokens with nesting +1/-1 open/close their own delimiter
+    scope, so emphasis cannot pair across the wrapper's boundary."""
+    old_max = state.posMax
+    state.pos, state.posMax = start, end
+    state.push(kind + "_open", "", 1)
+    state.md.inline.tokenize(state)
+    state.push(kind + "_close", "", -1)
+    state.pos, state.posMax = after, old_max
+
+
+# [text]{.large} / [text]{.small}: Pandoc's bracketed-span syntax,
+# restricted to the two size classes. Anything else after the closing
+# bracket (no attribute block, another class, a link target) leaves the
+# brackets literal - a stray '[' still means nothing.
+_SPAN_ATTRS = re.compile(r"\{ *\.(large|small) *\}")
+
+
+def _span_tokenize(state: StateInline, silent: bool) -> bool:
+    if state.src[state.pos] != "[":
+        return False
+    label_end = state.md.helpers.parseLinkLabel(state, state.pos)
+    if label_end < 0:
+        return False
+    attrs = _SPAN_ATTRS.match(state.src, label_end + 1, state.posMax)
+    if attrs is None:
+        return False
+    if silent:
+        state.pos = attrs.end()
+    else:
+        _wrap(state, attrs.group(1), state.pos + 1, label_end, attrs.end())
+    return True
+
+
+# ->a centered line<-: the markdown-it-center-text convention. Centering
+# is a property of a whole line, so the markers must open the line
+# (leading blanks allowed) and close it (trailing blanks allowed), at
+# top level only (not inside a size span). An arrow anywhere else is
+# text ("A -> B" stays as typed).
+def _center_tokenize(state: StateInline, silent: bool) -> bool:
+    src, pos = state.src, state.pos
+    if state.level or not src.startswith("->", pos):
+        return False
+    line_start = src.rfind("\n", 0, pos) + 1
+    if src[line_start:pos].strip():
+        return False
+    line_end = src.find("\n", pos, state.posMax)
+    if line_end < 0:
+        line_end = state.posMax
+    content_end = len(src[:line_end].rstrip()) - 2
+    if content_end <= pos + 2 or not src.startswith("<-", content_end):
+        return False
+    if not src[pos + 2:content_end].strip():
+        return False
+    # trailing blanks belong to the centered line (consumed with it)
+    if silent:
+        state.pos = line_end
+    else:
+        _wrap(state, "center", pos + 2, content_end, line_end)
+    return True
+
+
+def _layout_plugin(md: MarkdownIt) -> None:
+    md.inline.ruler.before("emphasis", "prose_center", _center_tokenize)
+    md.inline.ruler.before("emphasis", "prose_span", _span_tokenize)
+
+
 _md = (
     MarkdownIt("zero")
     .enable(["emphasis", "escape", "newline", "backticks"])
     .enable(["balance_pairs", "fragments_join"], ignoreInvalid=True)
     .use(_ins_plugin)
+    .use(_layout_plugin)
 )
 
+# Sizes: LaTeX's \large/\small at the templates' 11pt base are 12pt and
+# 10pt (+9.6 %, -8.7 %); the HTML ratios match them. A centered line
+# keeps its line breaks from the surrounding prose: it is a full-width
+# box INSIDE the running text (HTML inline-block, LaTeX top-aligned
+# \parbox), so it sits between the neighbouring lines exactly like any
+# other line - no paragraph break, no extra spacing, and no \par token
+# (letter-class macros such as g-brief2's \Anrede take non-\long
+# arguments, where \par is an error). A paragraph's last line may
+# reserve free space (scrlttr2's parskip=half: 1em of \parfillskip),
+# which would push a full \linewidth box past the margin; the shrinkable
+# glue after the box absorbs it (finite - infinite shrink is a TeX
+# error in paragraphs), and the empty \hbox keeps TeX from discarding
+# that glue at the paragraph end. The box keeps its natural width
+# (\rlap would not): scrlttr2's \closing sizes itself by measuring
+# the closing text. "Centered"
+# means within the area the template gives the field - g-brief2 sets
+# its closing in a 3.5in box, so a centered closing centers there.
 TAGS_HTML = {
     "strong": ("<strong>", "</strong>"),
     "em": ("<em>", "</em>"),
     "ins": ("<u>", "</u>"),
     "code": ("<code>", "</code>"),
+    "large": ('<span style="font-size: 1.1em">', "</span>"),
+    "small": ('<span style="font-size: 0.9em">', "</span>"),
+    "center": (
+        '<span style="display: inline-block; width: 100%; text-align: center">',
+        "</span>",
+    ),
 }
 # \underline is core LaTeX (no extra package); note it does not wrap
 # across lines - fine for the short phrases prose emphasis is for
@@ -137,14 +239,23 @@ TAGS_LATEX = {
     "em": ("\\emph{", "}"),
     "ins": ("\\underline{", "}"),
     "code": ("\\texttt{", "}"),
+    "large": ("{\\large ", "}"),
+    "small": ("{\\small ", "}"),
+    "center": (
+        "\\noindent\\parbox[t]{\\linewidth}{\\centering ",
+        "}\\hskip 0pt minus \\linewidth\\hbox{}",
+    ),
 }
 # plain text drops the markers ("**word**" prints as "word")
-TAGS_PLAIN = {"strong": ("", ""), "em": ("", ""), "ins": ("", ""), "code": ("", "")}
+TAGS_PLAIN = {
+    kind: ("", "")
+    for kind in ("strong", "em", "ins", "code", "large", "small", "center")
+}
 
 _OPEN_CLOSE = {
-    "strong_open": ("strong", 0), "strong_close": ("strong", 1),
-    "em_open": ("em", 0), "em_close": ("em", 1),
-    "ins_open": ("ins", 0), "ins_close": ("ins", 1),
+    f"{kind}_{edge}": (kind, i)
+    for kind in ("strong", "em", "ins", "large", "small", "center")
+    for i, edge in enumerate(("open", "close"))
 }
 
 

@@ -39,7 +39,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   at issue time, with a notice when a text
   uses a placeholder the document has no value for; basic inline formatting in
   every prose field (`**bold**`, `*italic*`, `++underlined++`,
-  `` `monospace` `` - CommonMark subset), rendered natively by LaTeX, HTML and plain-text
+  `` `monospace` `` - CommonMark subset - plus `[larger]{.large}`,
+  `[smaller]{.small}` and centered lines `->text<-`), rendered natively by LaTeX, HTML and plain-text
   templates alike and stripped from the e-invoice XML; corrections via
   cancellation (Stornorechnung) - or, for
   slips that never left the building, deletion/re-issue of the LAST
