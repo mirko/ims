@@ -621,7 +621,9 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
     data("c.amountDescEnabled = true; c.inv.amount_desc = 'Beratung';")
     WebDriverWait(browser, 5).until(lambda d: data("return c.placeholderGaps;") == [])
     gaps = browser.find_element(By.CSS_SELECTOR, ".placeholder-gaps")
-    assert not gaps.is_displayed()
+    # the DOM follows the computed list in a later Alpine effect: wait
+    # for it instead of asserting it in the same instant
+    WebDriverWait(browser, 5).until(lambda d: not gaps.is_displayed())
 
     # due date off: the DEFAULT terms switch to the no-due wording (no
     # gap); hand-written terms using ::date_due:: are flagged
@@ -632,7 +634,8 @@ def test_placeholder_gaps_are_flagged(server, browser, testapp):
     data("c.inv.payment_terms = 'Zahlbar bis ::date_due::';")
     due_gap = U("placeholder.empty_date_due").replace("{fields}", U("prose.payment_terms"))
     WebDriverWait(browser, 5).until(lambda d: data("return c.placeholderGaps;") == [due_gap])
-    assert gaps.is_displayed() and due_gap in gaps.text
+    WebDriverWait(browser, 5).until(
+        lambda d: gaps.is_displayed() and due_gap in gaps.text)
 
     # items: the one-sum line name has no value any more
     data("c.inv.footer = 'Betrifft: ::amount_desc::'; c.addItem();")
