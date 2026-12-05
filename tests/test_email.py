@@ -123,6 +123,21 @@ def test_build_email_attaches_pdf_then_xml_for_einvoices():
         "26-00042.pdf", "26-00042-xrechnung.xml"]
 
 
+def test_build_email_attaches_the_chosen_parts():
+    """The sender picks the parts like the download menu offers them:
+    hybrid PDF, bare XML, or both."""
+    user, inv = _user(), _invoice()
+    inv.einvoice = b"<xml/>"
+
+    def names(attachments):
+        msg = em.build_invoice_email(user, inv, "to@x.de", "S", "B", attachments)
+        return [p.get_filename() for p in msg.iter_attachments()]
+
+    assert names(("document",)) == ["26-00042.pdf"]
+    assert names(("xml",)) == ["26-00042-xrechnung.xml"]
+    assert names(("document", "xml")) == ["26-00042.pdf", "26-00042-xrechnung.xml"]
+
+
 def test_encryption_paths(fake_smtp):
     user, inv = _user(), _invoice()
 
@@ -301,3 +316,65 @@ def test_client_email_override_roundtrip(testapp):
         headers=api_headers(token), status=200).json
     assert updated["email_subject"] == "Ihre Rechnung ::invoice_number::"
     assert updated["email_body"] == "Hallo ::client_name::"
+
+
+def _issue_einvoice(testapp, token, client_payload):
+    from .test_einvoice import einvoice_client, enable_einvoice, gbrief_payload
+
+    enable_einvoice(testapp, token)
+    client = einvoice_client(testapp, token, client_payload, email="ap@acme.de")
+    return testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="Beratung"),
+        headers=api_headers(token), status=201).json
+
+
+@pytest.mark.parametrize("attachments, expected", [
+    (None, ["{n}.pdf", "{n}-xrechnung.xml"]),          # default: everything
+    (["document", "xml"], ["{n}.pdf", "{n}-xrechnung.xml"]),
+    (["document"], ["{n}.pdf"]),
+    (["xml"], ["{n}-xrechnung.xml"]),
+])
+def test_send_einvoice_with_chosen_attachments(testapp, fake_smtp, client_payload,
+                                               attachments, expected):
+    token = login(testapp)
+    _configure_smtp(testapp, token)
+    inv = _issue_einvoice(testapp, token, client_payload)
+    body = {"to": "ap@acme.de", "subject": "R", "body": "b"}
+    if attachments is not None:
+        body["attachments"] = attachments
+    testapp.post_json(f"/api/invoices/{inv['id']}/email", body,
+                      headers=api_headers(token), status=200)
+    msg = fake_smtp.instances[-1].sent[0]
+    assert [p.get_filename() for p in msg.iter_attachments()] == [
+        e.format(n=inv["number"]) for e in expected]
+
+
+@pytest.mark.parametrize("attachments", [[], ["pdf"], ["document", "zip"], "xml", None,
+                                         [{"x": 1}], [["xml"]]])
+def test_send_refuses_an_invalid_attachment_choice(testapp, fake_smtp, client_payload,
+                                                   attachments):
+    """Nothing to send, unknown parts or a non-list are refused - an
+    e-mail without the invoice must never go out."""
+    token = login(testapp)
+    _configure_smtp(testapp, token)
+    inv = _issue_einvoice(testapp, token, client_payload)
+    res = testapp.post_json(f"/api/invoices/{inv['id']}/email",
+                            {"to": "ap@acme.de", "attachments": attachments},
+                            headers=api_headers(token), status=422).json
+    assert "attachments" in res["errors"]
+    assert not any(i.sent for i in fake_smtp.instances)
+
+
+def test_send_refuses_xml_for_a_plain_invoice(testapp, fake_smtp):
+    token = login(testapp)
+    _configure_smtp(testapp, token)
+    _, inv = _issue(testapp, token)
+    for attachments in (["xml"], ["document", "xml"]):
+        testapp.post_json(f"/api/invoices/{inv['id']}/email",
+                          {"to": "x@y.de", "attachments": attachments},
+                          headers=api_headers(token), status=422)
+    testapp.post_json(f"/api/invoices/{inv['id']}/email",
+                      {"to": "x@y.de", "attachments": ["document"]},
+                      headers=api_headers(token), status=200)
+    msg = fake_smtp.instances[-1].sent[0]
+    assert [p.get_filename() for p in msg.iter_attachments()] == [f"{inv['number']}.txt"]

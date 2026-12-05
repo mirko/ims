@@ -730,6 +730,8 @@ document.addEventListener("alpine:init", () => {
     notice: { name: "", presetId: "", body: "" },
     // send-by-e-mail dialog
     email: { to: "", subject: "", body: "" },
+    // attachment choice (e-invoices only; plain invoices have one part)
+    emailAttach: { document: true, xml: true },
     emailBusy: false,
     emailResult: null,
     money,
@@ -937,6 +939,7 @@ document.addEventListener("alpine:init", () => {
 
     async openEmail() {
       this.emailResult = null;
+      this.emailAttach = { document: true, xml: true };
       try {
         // the pre-filled draft: recipient + localized/overridden subject
         // and body with placeholders resolved
@@ -950,13 +953,21 @@ document.addEventListener("alpine:init", () => {
       ).show();
     },
 
+    // the parts to send, in the API's terms ("document" = for
+    // e-invoices the hybrid PDF); plain invoices: the document
+    get emailAttachments() {
+      if (!this.inv.has_einvoice) return ["document"];
+      return ["document", "xml"].filter((k) => this.emailAttach[k]);
+    },
+
     async sendEmail() {
       this.emailBusy = true;
       this.emailResult = null;
       try {
         await api("/api/invoices/" + this.inv.id + "/email", {
           method: "POST",
-          body: { to: this.email.to, subject: this.email.subject, body: this.email.body },
+          body: { to: this.email.to, subject: this.email.subject, body: this.email.body,
+                  attachments: this.emailAttachments },
         });
         bootstrap.Modal.getOrCreateInstance(
           document.getElementById("modal_email")

@@ -111,9 +111,17 @@ def _send(cfg: SmtpConfig, user, msg: EmailMessage) -> None:
             pass
 
 
-def build_invoice_email(user, invoice, to: str, subject: str, body: str) -> EmailMessage:
-    """The MIME message: plain-text body, the document PDF attached, and -
-    for e-invoices - the bare XRechnung XML alongside it."""
+# what an invoice e-mail can carry: the issued document (for e-invoices
+# the hybrid PDF) and - e-invoices only - the bare XRechnung XML
+ATTACHMENTS = ("document", "xml")
+
+
+def build_invoice_email(user, invoice, to: str, subject: str, body: str,
+                        attachments=ATTACHMENTS) -> EmailMessage:
+    """The MIME message: plain-text body plus the chosen `attachments` -
+    "document" (the issued document; for e-invoices the hybrid PDF) and
+    "xml" (the bare XRechnung XML, attached only for e-invoices). Same
+    parts the download menu offers; both by default."""
     msg = EmailMessage()
     msg["From"] = _sender(user)
     msg["To"] = to
@@ -126,21 +134,22 @@ def build_invoice_email(user, invoice, to: str, subject: str, body: str) -> Emai
         msg["Bcc"] = user.email
     msg.set_content(body or "")
 
-    template = INVOICE_TEMPLATES.get(invoice.template_id)
-    mime = getattr(template, "output_mime", "application/pdf") or "application/pdf"
-    maintype, _, subtype = mime.partition("/")
-    is_pdf = invoice.final and invoice.final.startswith(b"%PDF")
-    ext = ".pdf" if is_pdf else (".txt" if maintype == "text" else ".bin")
-    if is_pdf:
-        maintype, subtype = "application", "pdf"
-    msg.add_attachment(
-        invoice.final or b"",
-        maintype=maintype, subtype=subtype or "octet-stream",
-        filename=f"{invoice.number}{ext}",
-    )
-    # e-invoices: attach the naked XRechnung too (some B2G recipients want
-    # it separately; the hybrid PDF already embeds the same XML)
-    if invoice.einvoice:
+    if "document" in attachments:
+        template = INVOICE_TEMPLATES.get(invoice.template_id)
+        mime = getattr(template, "output_mime", "application/pdf") or "application/pdf"
+        maintype, _, subtype = mime.partition("/")
+        is_pdf = invoice.final and invoice.final.startswith(b"%PDF")
+        ext = ".pdf" if is_pdf else (".txt" if maintype == "text" else ".bin")
+        if is_pdf:
+            maintype, subtype = "application", "pdf"
+        msg.add_attachment(
+            invoice.final or b"",
+            maintype=maintype, subtype=subtype or "octet-stream",
+            filename=f"{invoice.number}{ext}",
+        )
+    # e-invoices: the naked XRechnung (some B2G recipients want it
+    # separately; the hybrid PDF already embeds the same XML)
+    if "xml" in attachments and invoice.einvoice:
         msg.add_attachment(
             invoice.einvoice,
             maintype="application", subtype="xml",
@@ -149,8 +158,10 @@ def build_invoice_email(user, invoice, to: str, subject: str, body: str) -> Emai
     return msg
 
 
-def send_invoice_email(cfg: SmtpConfig, user, invoice, to, subject, body) -> None:
-    _send(cfg, user, build_invoice_email(user, invoice, to, subject, body))
+def send_invoice_email(cfg: SmtpConfig, user, invoice, to, subject, body,
+                       attachments=ATTACHMENTS) -> None:
+    _send(cfg, user, build_invoice_email(user, invoice, to, subject, body,
+                                         attachments))
 
 
 def _email_replacements(user, client, invoice) -> dict:

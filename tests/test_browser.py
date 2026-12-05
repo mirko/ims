@@ -1382,3 +1382,82 @@ def test_vat_check_button_and_badge(server, browser, testapp):
     WebDriverWait(browser, 10).until(lambda d: badge_prefix in d.find_element(
         By.CSS_SELECTOR, ".badge.text-bg-warning").text)
     assert not severe_console(browser)
+
+
+def test_send_email_attachment_choice(server, browser, testapp, client_payload, monkeypatch):
+    """E-invoices: the e-mail dialog offers the parts the download menu
+    offers - hybrid PDF and XRechnung XML, both ticked by default; with
+    none ticked Send is disabled. The ticked choice is what goes out.
+    Plain invoices show no choice (one document)."""
+    from ims.services import email as em
+
+    from .test_einvoice import einvoice_client, enable_einvoice, gbrief_payload
+    from .test_email import FakeSMTP, _configure_smtp
+
+    FakeSMTP.instances = []
+    monkeypatch.setattr(em.smtplib, "SMTP", FakeSMTP)
+    token = login(testapp)
+    _configure_smtp(testapp, token)
+    enable_einvoice(testapp, token)
+    client = einvoice_client(testapp, token, client_payload, email="ap@example.org")
+    inv = testapp.post_json(
+        "/api/invoices", gbrief_payload(client["id"], amount_desc="Beratung"),
+        headers=api_headers(token), status=201).json
+
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{inv['id']}")
+    send = WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(
+            By.XPATH, f"//button[contains(., {U('detail.send_email')!r})]"))
+    browser.execute_script("arguments[0].click()", send)
+    WebDriverWait(browser, 5).until(
+        lambda d: "show" in d.find_element(By.ID, "modal_email").get_attribute("class"))
+    to = browser.find_element(By.CSS_SELECTOR, '#modal_email input[x-model="email.to"]')
+    WebDriverWait(browser, 5).until(lambda d: to.get_attribute("value") == "ap@example.org")
+
+    pdf = browser.find_element(By.ID, "email_attach_document")
+    xml = browser.find_element(By.ID, "email_attach_xml")
+    assert pdf.is_displayed() and pdf.is_selected() and xml.is_selected()
+    submit = browser.find_element(
+        By.XPATH, f"//div[@id='modal_email']//button[contains(., {U('email.send')!r})]")
+    none_hint = browser.find_element(
+        By.XPATH, f"//div[@id='modal_email']//div[contains(@class, 'form-text') and contains(., {U('email.attachments_none')!r})]")
+    assert submit.is_enabled() and not none_hint.is_displayed()
+
+    browser.execute_script("arguments[0].click()", pdf)
+    browser.execute_script("arguments[0].click()", xml)
+    # both follow the same value but update in separate Alpine effects
+    WebDriverWait(browser, 5).until(
+        lambda d: not submit.is_enabled() and none_hint.is_displayed())
+
+    browser.execute_script("arguments[0].click()", xml)  # XML only
+    WebDriverWait(browser, 5).until(lambda d: submit.is_enabled())
+    browser.execute_script("arguments[0].click()", submit)
+    WebDriverWait(browser, 10).until(lambda d: any(i.sent for i in FakeSMTP.instances))
+    msg = next(i for i in FakeSMTP.instances if i.sent).sent[0]
+    assert [p.get_filename() for p in msg.iter_attachments()] == [
+        f"{inv['number']}-xrechnung.xml"]
+    assert severe_console(browser) == []
+
+
+def test_send_email_offers_no_choice_for_plain_invoices(server, browser, testapp):
+    from .test_email import _configure_smtp, _issue
+
+    token = login(testapp)
+    _configure_smtp(testapp, token)
+    _, inv = _issue(testapp, token)
+    browser_login(browser, server)
+    browser.get(f"{server}/invoices/{inv['id']}")
+    send = WebDriverWait(browser, 10).until(
+        lambda d: d.find_element(
+            By.XPATH, f"//button[contains(., {U('detail.send_email')!r})]"))
+    browser.execute_script("arguments[0].click()", send)
+    WebDriverWait(browser, 5).until(
+        lambda d: "show" in d.find_element(By.ID, "modal_email").get_attribute("class"))
+    to = browser.find_element(By.CSS_SELECTOR, '#modal_email input[x-model="email.to"]')
+    WebDriverWait(browser, 5).until(lambda d: to.get_attribute("value") == "billing@acme.de")
+    assert not browser.find_element(By.ID, "email_attach_document").is_displayed()
+    submit = browser.find_element(
+        By.XPATH, f"//div[@id='modal_email']//button[contains(., {U('email.send')!r})]")
+    assert submit.is_enabled()
+    assert severe_console(browser) == []

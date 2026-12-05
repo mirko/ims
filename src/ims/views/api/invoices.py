@@ -765,6 +765,9 @@ def invoice_email_draft(request):
 @view_config(route_name="api.invoice_email", renderer="json", request_method="POST", permission="edit")
 def send_invoice_email(request):
     """Send an issued invoice to the given recipient over the user's SMTP.
+    `attachments` picks the parts like the download menu does: any
+    non-empty subset of "document" (for e-invoices the hybrid PDF) and
+    "xml" (e-invoices only); absent means everything the invoice has.
     Refuses when SMTP is unconfigured or the recipient is missing."""
     user = request.identity
     cfg = email_service.config_from_user(user)
@@ -780,10 +783,22 @@ def send_invoice_email(request):
     to = (body.get("to") or "").strip()
     if not to:
         return json_error(request, 422, errors={"to": ["A recipient is required"]})
+    attachments = body.get("attachments", list(email_service.ATTACHMENTS))
+    if (not isinstance(attachments, list) or not attachments
+            or not all(isinstance(a, str) and a in email_service.ATTACHMENTS
+                       for a in attachments)):
+        return json_error(request, 422, errors={"attachments": [
+            "Choose at least one of: " + ", ".join(email_service.ATTACHMENTS)]})
+    if "xml" in attachments and not invoice.einvoice:
+        if body.get("attachments") is not None:
+            return json_error(request, 422, errors={"attachments": [
+                "Only e-invoices have an XRechnung XML"]})
+        attachments = ["document"]
     try:
         email_service.send_invoice_email(
             cfg, user, invoice, to,
             body.get("subject") or "", body.get("body") or "",
+            attachments,
         )
     except email_service.EmailError as exc:
         return json_error(request, 422, error=str(exc))

@@ -335,11 +335,29 @@
                 <label class="form-label">{{ ui["email.body"] }}</label>
                 <textarea class="form-control" rows="8" x-model="email.body"></textarea>
               </div>
+              {# e-invoices: pick the parts like the download menu offers
+                 them - hybrid PDF and/or bare XML, both by default #}
+              <div class="mb-3" x-show="inv.has_einvoice">
+                <label class="form-label d-block">{{ ui["email.attachments"] }}</label>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" id="email_attach_document"
+                         x-model="emailAttach.document">
+                  <label class="form-check-label" for="email_attach_document">{{ ui["detail.download_einvoice_pdf"] }}</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" id="email_attach_xml"
+                         x-model="emailAttach.xml">
+                  <label class="form-check-label" for="email_attach_xml">{{ ui["email.attach_xml"] }}</label>
+                </div>
+                {# no d-block here: its !important would defeat x-show #}
+                <div class="form-text text-danger" x-show="!emailAttachments.length">{{ ui["email.attachments_none"] }}</div>
+              </div>
               <p class="form-text mb-0" x-show="user.smtp_bcc_self">{{ ui["email.bcc_note"] }}</p>
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ ui["common.cancel"] }}</button>
-              <button type="button" class="btn btn-primary" :disabled="emailBusy || !email.to"
+              <button type="button" class="btn btn-primary"
+                      :disabled="emailBusy || !email.to || !emailAttachments.length"
                       @click="sendEmail()" x-text="emailBusy ? t('email.sending') : t('email.send')"></button>
             </div>
           </div>

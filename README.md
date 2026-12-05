@@ -50,8 +50,9 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   or as one merged PDF for printing.
 - **E-mail delivery** (optional): with per-user SMTP configured
   (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
-  an issued invoice is sent to the client with the PDF attached (plus
-  the bare XRechnung XML for e-invoices). Subject and body come from a
+  an issued invoice is sent to the client with the PDF attached; for
+  e-invoices you tick the parts like in the download menu - hybrid
+  PDF and/or the bare XRechnung XML (both by default). Subject and body come from a
   localized default (or a per-client override), pre-filled with
   placeholders and editable per send; the recipient defaults to the
   client but can be redirected to yourself for reference, and every

@@ -1554,3 +1554,18 @@ visible highlight.
   that empty glue, nothing prints past the margin.
 - Plain-text output (the text template, the e-invoice XML BT-20)
   drops the marks like all others.
+
+## 2026-12-05 (e-mail: choose the e-invoice attachments)
+
+- The e-mail dialog offers e-invoices the same parts as the download
+  menu, as two independent checkboxes: hybrid PDF and XRechnung XML,
+  both ticked by default (the previous fixed behaviour). User decision,
+  chosen over a PDF/XML/both selector and over the download menu's
+  either-or. Sending needs at least one part - an e-mail without the
+  invoice is refused (Send disabled in the dialog, 422 from the API).
+- Plain invoices have one document and show no choice.
+- API: POST /api/invoices/{id}/email takes `attachments`, a non-empty
+  list from "document" (the issued document; for e-invoices the hybrid
+  PDF) and "xml". Absent means everything the invoice has, so existing
+  callers keep their behaviour; asking a plain invoice for "xml" is a
+  422, not silently dropped.
