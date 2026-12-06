@@ -1586,3 +1586,12 @@ visible highlight.
 - Native `title` tooltips, as in the invoice form. The versions named
   are those the code produces; a test ties the XRechnung version to
   `einvoice.GUIDELINE_URN`.
+
+## 2026-12-06 (README: two limitations dropped)
+
+- The Limitations section no longer lists "E-invoices are B2B-oriented"
+  and "E-mail is send-only and manual". User decision. No behaviour
+  changed: IMS still issues and sends only - it does not receive or
+  parse inbound e-invoices or mail, has no scheduled dispatch and no
+  portal workflows. The B2G scope is recorded under 2026-07-13
+  (e-invoices), the federal portal's e-mail rules in VAT.md section 7b.

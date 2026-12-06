@@ -148,15 +148,6 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Limitations (deliberate or not-yet)
 
-- **E-invoices are B2B-oriented**: the hybrid targets the German B2B
-  mandate (EN 16931 via the XRechnung CIUS). B2G submission portals
-  often demand naked XML with a Leitweg-ID - the XML download covers
-  that, but portal workflows are out of scope, as is receiving/parsing
-  inbound e-invoices.
-- **E-mail is send-only and manual**: with SMTP configured, IMS sends
-  an invoice when you click send; it never polls, receives, or parses
-  inbound mail, and there is no automatic/scheduled dispatch. Without
-  SMTP configured, documents are downloaded and sent by you.
 - **Server-generated error messages are English** even in the German
   UI (API validation texts; localizing them needs an error-code
   contract, not a string sweep).
