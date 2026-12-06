@@ -253,3 +253,11 @@ The plain-text invoice template works without either.
       static/       app.js/app.css + vendored, version-pinned libraries
       migrations/   Alembic environment and revisions
     tests/          pytest + WebTest suite
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+Vendored third-party files keep their own licenses:
+the frontend libraries under `src/ims/static/vendor/` (MIT),
+the `g-brief2` LaTeX class (LPPL),
+and the reference data listed in [SOURCES.md](src/ims/data/SOURCES.md).

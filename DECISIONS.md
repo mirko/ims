@@ -1644,3 +1644,14 @@ visible highlight.
 - Earlier entries in this log that point to HISTORY.md refer to that
   removed file. ARCHITECTURE.md, CLAUDE.md and DEVELOPMENT.md no longer
   list it.
+
+## 2026-12-06 (license: MIT)
+
+- IMS is published under the MIT license (user decision): LICENSE in
+  the repository root, `license = "MIT"` in pyproject.toml, a License
+  section in the README. Copyright years 2015-2026: the first version's
+  commits start in 2015, and the current code ports parts of it.
+- The license covers IMS's own code. Vendored third-party files keep
+  theirs: Bootstrap, Alpine.js and Chart.js (MIT), the g-brief2 LaTeX
+  class (LPPL 1.1 or later) and the reference data (per file in
+  src/ims/data/SOURCES.md).
