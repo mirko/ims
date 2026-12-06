@@ -1,7 +1,9 @@
 # IMS
 
+## Description
+
 A small self-hosted invoice management system for freelancers and
-one-person businesses invoicing under German VAT law: clients, invoices
+small businesses invoicing under German VAT law: clients, invoices
 (items with quantities and per-line VAT rates, cancellations, recurring
 invoices), payment reminders and dunning notices, e-invoices
 (EN 16931: XRechnung XML in a ZUGFeRD/Factur-X hybrid PDF), PDF
@@ -9,11 +11,24 @@ generation from LaTeX or HTML/CSS templates, and strictly gap-free
 per-business-year invoice numbering. **The server needs no internet
 access** - it runs the same on an air-gapped host.
 
-Second generation: Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend,
-server-rendered pages with Alpine.js and Bootstrap 5 (no build step).
-The first generation is preserved on the `master` branch; see
-[HISTORY.md](HISTORY.md) for the review and
+Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend, server-rendered
+pages with Alpine.js and Bootstrap 5 (no build step); see
 [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+
+## Disclaimer
+
+**Large chunks of this project are LLM-generated!** Over the last
+literal decades of being a freelancer, I have always wanted to write
+my own invoice management tool. Each of the many attempts failed due
+to my narrow-minded ideas of the perfect solution clashing with
+reality (edge and corner cases, misunderstood and/or changing tax
+laws, obvious cases I did not think about which would have needed
+large redesigns and tossing months of work, etc.). Luckily I kept all
+those attempts, documented my ideas and how I'd like it to be solved
+ideally, my frustrations and why I was shelving it all once again.
+That's what I started feeding different LLMs with in mid '26 and
+slowly - over once again quite a few iterations - came up with a
+solution I'm actually using by now.
 
 ## Features
 
@@ -101,14 +116,14 @@ The first generation is preserved on the `master` branch; see
   authoring checklist) - adding a letterhead or a numbering scheme
   means writing one class; a conformance test suite runs against every
   registered template, and a plugin can be restricted to named users
-  (a personal letterhead stays personal). Shipped: LaTeX letterheads (g-brief2, scrlttr2),
-  two HTML/CSS designs (a classic DIN 5008 letter and the modern
-  "Nova", both rendered in-process by WeasyPrint - optional
-  `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
-  plain-text example template; number generators ship a zero-padded
-  incremental scheme plus two non-linear demonstrations (Fibonacci and
-  prime), each invertible back to its sequence position. Previews and
-  drafts render with a DRAFT watermark.
+  (a personal letterhead stays personal). Shipped: LaTeX letterheads
+  (g-brief2, scrlttr2), two HTML/CSS designs (a classic DIN 5008
+  letter and the modern "Nova", both rendered in-process by
+  WeasyPrint - optional `ims[html]` extra - incl. PDF/A-3b e-invoice
+  output) and a plain-text example template; number generators ship a
+  zero-padded incremental scheme plus two non-linear demonstrations
+  (Fibonacci and prime), each invertible back to its sequence
+  position. Previews and drafts render with a DRAFT watermark.
 - **E-mail delivery** (optional): with per-user SMTP configured
   (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
   an issued invoice is sent to the client with the PDF attached; for
@@ -122,9 +137,10 @@ The first generation is preserved on the `master` branch; see
   for reference, and every send can be BCC'd to your own address. Off
   until you set up SMTP.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
-  dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
-  - escalation by preset, no rigid enum) render on the same letterhead,
-  keep an audit trail, and snooze/mute bookkeeping stays internal.
+  dashboard cards; reminder letters (Zahlungserinnerung, 1./2.
+  Mahnung - escalation by preset, no rigid enum) render on the same
+  letterhead, keep an audit trail, and snooze/mute bookkeeping stays
+  internal.
   Reminder actions unlock only once an invoice is actually overdue:
   past its printed due date or, when none is printed, 30 days after the
   invoice date - approximating the latest statutory default point

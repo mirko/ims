@@ -1610,3 +1610,15 @@ visible highlight.
 - "Self-contained and small" becomes "Small footprint" (what remains of
   it); the e-mail bullet moves behind the e-invoice and template
   bullets it refers to.
+
+## 2026-12-06 (README: disclaimer; no references to the old version)
+
+- The README opens with the description, followed by a disclaimer: large
+  parts of the project are LLM-generated, and how it came about. User's
+  text and decision.
+- The README no longer mentions the first version, its `master` branch
+  or HISTORY.md: only the current branch is to be published (probably
+  as `master`). Other files still refer to gen1/gen2 and HISTORY.md;
+  whether they change is open.
+- Target audience widened from "one-person businesses" to "small
+  businesses" (user decision).
