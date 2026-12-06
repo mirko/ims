@@ -33,6 +33,40 @@
 %%                            <m.lenzen@t-online.de>
 %% 
 %% 
+%% =======================================================================
+%% 
+%% MODIFIED VERSION - this is NOT the original g-brief2.cls.
+%% 
+%% This file was modified for IMS, an invoice management system, and is
+%% distributed as part of it. Like the original, it may be distributed
+%% under the terms of the LPPL, version 1.1 or any later version.
+%% 
+%% The author of the original provides no support for this version: do
+%% not send error reports for this file to the addresses above, report
+%% them to the IMS project.
+%% 
+%% The unmodified G-BRIEF package is available from CTAN:
+%% 
+%%          https://ctan.org/pkg/g-brief
+%% 
+%% Changes to the original (G-BRIEF 4.0.3 of 2019/03/14); where a
+%% change is local, a comment starting with "IMS:" marks it in the code:
+%% 
+%%  - footer: block labels without the trailing colon, set in bold small
+%%    caps; a combined contact block (\KontaktZeileA ... \KontaktZeileF,
+%%    \kontakttext) replaces the separate phone and internet blocks;
+%%    \ZeilenLabel aligns the labels within a block in one column
+%%  - header: the first two name lines (\NameZeileA, \NameZeileB) are
+%%    printed right-aligned beside the name, in small caps or, with
+%%    \klassisch, slanted; the separator rule is wider
+%%  - \InfoBlock: a free-form block to the right of the address window
+%%  - \fussueberall: the footer on every page instead of the first only
+%%  - babel: the default language is "german" and babel is loaded with
+%%    provide=*
+%% 
+%% =======================================================================
+%% 
+%% 
 \def\filedate{2019/03/14}
 \def\fileversion{4.0.3}
 \def\filedate{2008/07/15}
@@ -40,7 +74,8 @@
 \def\filename{g-brief2.cls}
 \NeedsTeXFormat{LaTeX2e}[2001/06/01]
 
-\ProvidesClass{g-brief2}[\filedate\space v\fileversion\space g-brief2 class]
+% IMS: the class identifies itself as modified (LPPL 1.3c, clause 6a)
+\ProvidesClass{g-brief2}[\filedate\space v\fileversion\space g-brief2 class, modified for IMS]
 
 \IfFileExists{ifthen.sty}
   {\RequirePackage{ifthen}}

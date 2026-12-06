@@ -1655,3 +1655,15 @@ visible highlight.
   theirs: Bootstrap, Alpine.js and Chart.js (MIT), the g-brief2 LaTeX
   class (LPPL 1.1 or later) and the reference data (per file in
   src/ims/data/SOURCES.md).
+
+## 2026-12-06 (g-brief2.cls: marked as a modified version)
+
+- The vendored g-brief2.cls is a modified copy of an LPPL-licensed
+  class and now says so, as LPPL 1.3c clause 6 requires for a modified
+  file (read from the license text): a prominent notice in the header
+  listing the changes, a statement that the original's author does not
+  support this version, where to get the unmodified package (CTAN),
+  and "modified for IMS" in the `\ProvidesClass` banner the class
+  prints when loaded.
+- The file keeps its name, so the templates' `\documentclass{g-brief2}`
+  is unchanged.
