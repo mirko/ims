@@ -1632,3 +1632,28 @@ How forms surface server errors, unified:
   (2026-07-14, packaging). User decision: a fix is not a decision; what
   was broken and how it was fixed belongs in the commit message. The
   header states the rule.
+
+## 2026-12-06 (decisions moved here from DEVELOPMENT.md)
+
+DEVELOPMENT.md listed these under its open items. They are decisions,
+taken in 2026-07, and belong here:
+
+- **No bank-directory autofill.** Bank name, IBAN and BIC stay free
+  fields with ISO 13616 mod-97 IBAN validation and ISO 9362 BIC format
+  checks; the BIC is optional (SEPA is IBAN-only). Why: the
+  money-critical field (IBAN) is fully covered by the checksum; bank
+  name and BIC are informational (payments route by IBAN); the only
+  free registry (Bundesbank Bankleitzahlen, quarterly) covers DE only
+  and goes stale between updates (German bank mergers), so it would
+  misvalidate; and it is the issuer's OWN account, entered once.
+  Revisit trigger: handling CLIENT bank data at volume (e.g. SEPA
+  direct-debit mandates) - then via the `schwifty` library (bundles
+  national registries and their updates), not a hand-maintained
+  vendored file.
+- **Recurring invoices: stopping is deleting** - there is no pause
+  flag. Schedule and template (template, interval, first date,
+  pre/post billing) freeze once the periodic has issued an invoice;
+  name and internal note stay editable.
+- **Recurring invoices bill one sum.** Items are not supported: the
+  template draft is rejected at periodic creation when it has items,
+  and the issue path guards it again.

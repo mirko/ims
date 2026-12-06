@@ -8,7 +8,7 @@ cold and continue with the same priorities.
 
 | File | Role |
 |---|---|
-| README.md | Quickstart, run/test/deploy basics |
+| README.md | Description, features, limitations, screenshots; quickstart, test and production notes |
 | ARCHITECTURE.md | Current-state design: numbering integrity, business-year arithmetic, ownership, domain semantics, API contract |
 | TEMPLATES.md | Plugin and render contract: registries, `features` schema, render context, string ownership, authoring checklist |
 | VAT.md | **Single point of truth** for VAT: law (with verified links), model, enforcement, statute-backed print obligations. Law > VAT.md > code; update in the same commit as any VAT change |
@@ -36,16 +36,16 @@ cold and continue with the same priorities.
    libraries vendored and integrity-verified, no CDN at runtime, no
    build step.
 5. **Consistency over islands.** One template engine, one locale
-   vocabulary, one language for the UI (English, until translated
-   wholesale - see ARCHITECTURE.md "UI language").
+   vocabulary, and a UI that is localized wholesale or not at all
+   (English and German today - see ARCHITECTURE.md "UI language").
 
 ## Process conventions
 
 - **Commit messages tell the story**: what, why, and - where behaviour
-  deviates from gen1 or from an earlier gen2 decision - an explicit
-  "changed from ..." explanation. The git history doubles as the design
-  log; never squash development history ("greenfield" refers to runtime
-  installations only).
+  deviates from an earlier decision - an explicit "changed from ..."
+  explanation. Design decisions additionally get an entry in
+  DECISIONS.md, because the history may be squashed before a release;
+  a bug fix is explained in its commit message only.
 - **Docs travel in the same commit** as the change they describe
   (VAT.md especially - its own rule). Pitfall, hit twice: scripted doc
   patches (`python - <<EOF ... assert old in s`) fail silently on stale
@@ -68,8 +68,9 @@ cold and continue with the same priorities.
   acceptance); (2) full conformance is a MANUAL acceptance step, the
   suite pins structure only: run the KoSIT validator
   (github.com/itplr-kosit/validator, Java) against the XML and veraPDF
-  against the hybrid whenever the XML builder, the embed step or the
-  LaTeX PDF/A setup change; (3) the e-mail dialog's attachment
+  against the hybrid whenever the XML builder, the embed step or a
+  template's PDF/A setup (LaTeX pdfx, WeasyPrint `pdf_variant`)
+  change; (3) the e-mail dialog's attachment
   tooltips name the ZUGFeRD/XRechnung versions and the federal
   portal's (OZG-RE) acceptance rules - re-check them against VAT.md
   section 7b on a version bump or when the BMF/OZG-RE rules change
@@ -94,6 +95,16 @@ cold and continue with the same priorities.
   (`TestApp(get_app("development.ini"))`) over background `pserve` +
   curl for smoke checks - the harness reaps background processes and
   stray servers on port 6543 have produced misleading results twice.
+- **Browser tests** (tests/test_browser.py) drive the DISTRO chromium
+  through the DISTRO chromedriver (apt-signed; the pip selenium package
+  is only the client, and the explicit driver path keeps
+  selenium-manager from downloading binaries). They need a
+  once-initialized browser profile in tests/chrome-profile-template/
+  (gitignored, machine-generated; recipe and background in the module
+  docstring) or one named by IMS_CHROME_PROFILE_TEMPLATE;
+  IMS_WEBDRIVER_URL connects to an external driver instead. Without
+  these the browser tests skip. Extend them whenever frontend logic
+  changes; the net/gross entry-mode conversion is not covered yet.
 
 ## Pitfall catalog (things that already bit once)
 
@@ -170,15 +181,15 @@ re-learns them:
   dropped silently. Check `badInput` before building any request
   (`invoiceFormPage._datesValid`); the server never sees the bad value.
 - **LaTeX packages lie about their age**: `draftwatermark` breaks inside
-  both g-brief classes' output routines (unbalanced colour group at
+  the g-brief classes' output routine (unbalanced colour group at
   shipout: "Extra }" / keyval errors) - the draft watermark is drawn
   with `eso-pic` + `graphicx` + `xcolor` instead. And a minimal TeX Live
-  has no `ngerman.ldf`, so German documents failed to compile while
-  English ones passed; both class forks now load babel with
-  `provide=*` (falls back to babel's bundled locale data). The fallback
-  hyphenates German with ENGLISH patterns - install `texlive-lang-german`
-  for correct hyphenation. Both bugs hid behind tests that monkeypatched
-  `latex_to_pdf`; `test_latex_template.py` now really compiles every
+  lacks the legacy babel language files, so both LaTeX templates load
+  babel with `provide=*` (babel's bundled locale data). The German
+  hyphenation patterns still come from `texlive-lang-german`; without
+  it documents compile, but German text is not hyphenated by German
+  rules. Tests that monkeypatch `latex_to_pdf` cannot see such
+  failures; `test_latex_template.py` really compiles every
   template x language x draft combination (skips without a toolchain).
 - **babel `german`, not `ngerman`** (since 2026-12-03): both LaTeX
   templates load babel with `provide=*` (the ini mechanism), and babel
@@ -197,68 +208,31 @@ re-learns them:
   `.UTF-8` codesets (gen1's mistake), never scatter per-consumer
   fallback ladders.
 
-## Known gaps and open items (agreed, prioritized roughly)
+## Known gaps and open items
 
 - **User management / admin**: the `admin` flag and `role:admin`
   principal exist but gate nothing; `ims-initialize-db` marks every
-  created user admin; there is **no password reset** (manual
-  `pshell` + `hash_password` today). Natural first admin feature: user
+  created user admin; a user changes the password in the settings, but
+  there is **no reset for a forgotten password** (manual `pshell` +
+  `hash_password` today). Natural first admin feature: user
   list / create / deactivate / reset behind `permission="admin"`, plus
   first-user-only admin default in the init script.
-- **Dunning / overdue view**: the data basis exists by design
-  (`date_cleared IS NULL AND date_due < today`, due dates stored per
-  invoice, NULL = no due date = never overdue). The list already badges
-  overdue; a dedicated filter view is the next step.
-- **Periodic invoices - management UI DONE (2026-07)**: top-level page
-  with create/edit/stop; a periodic references a template DRAFT (edited
-  via the normal invoice form; placeholders re-resolve per issue).
-  Referenced drafts are protected from manual issue/delete. Decisions:
-  stopping = deleting (no pause flag); schedule/template freeze once
-  invoices were issued; ITEMS remain unsupported (rejected at periodic
-  creation, guarded at issue).
-- **Gross aggregation**: dashboard/summary figures are net sums and
-  labeled "(net)"; true gross aggregation needs a stored gross/vat
-  column or an items join - decide when the need is real.
-- **UI translation**: wholesale or not at all (ARCHITECTURE.md "UI
-  language"); the l10n mechanism extends naturally (`ui.*` namespace by
-  `locale_interface`), the bulk of work is the full string surface.
-- **JS test harness - DONE (2026-07)**: tests/test_browser.py drives
-  the DISTRO chromium through the DISTRO chromedriver (apt-signed; the
-  pip selenium package is only the client, and the explicit driver path
-  keeps selenium-manager from auto-downloading binaries). Two browser
-  bugs escaped review-and-smoke before this existed. Caveat: on the
-  reference host Debian chromium 150 CHECK-traps (silently) whenever a
-  FRESH profile is initialized with first-run suppressed - which both
-  headless mode and chromedriver do. Workaround: a
-  once-initialized profile lives in tests/chrome-profile-template/
-  (gitignored, ~2.6 MB, machine-generated; recreation recipe in the
-  test_browser.py docstring); the tests copy it per session and run
-  headless. IMS_CHROME_PROFILE_TEMPLATE overrides the location;
-  without either the tests skip. Full diagnosis in the module
-  docstring of tests/test_browser.py; IMS_WEBDRIVER_URL connects to an
-  external driver instead. Grow coverage here whenever frontend logic changes
-  (entry-mode conversion, due-date prefill, treatment filtering are
-  still uncovered).
+- **Recurring invoices with items**: unsupported. A periodic's template
+  draft must be a one-sum invoice - items are rejected when the
+  periodic is created and guarded again at issue.
+- **Gross aggregation**: dashboard figures are net sums and labeled
+  "(net)"; true gross aggregation needs a stored gross/vat column or an
+  items join - decide when the need is real.
 - **VAT roadmap**: further treatments (intra-community supply of goods,
   export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
   and W-IdNr watch are recorded in VAT.md.
-- **Bank directory autofill - DECIDED AGAINST (2026-07)**: bank
-  name/IBAN/BIC stay free fields with ISO 13616 mod-97 IBAN validation
-  and ISO 9362 BIC format checks; BIC optional (SEPA is IBAN-only).
-  Rationale: the money-critical field (IBAN) is fully covered by the
-  checksum; bank name/BIC are informational (payments route by IBAN);
-  the only free registry (Bundesbank Bankleitzahlen, quarterly) covers
-  DE only - a partial-coverage island - and rots between updates
-  (constant German bank mergers), so a stale registry would actively
-  misvalidate; and it is the issuer's OWN account, entered once per
-  lifetime. Revisit trigger: handling CLIENT bank data at volume (e.g.
-  SEPA direct-debit mandates) - then via the `schwifty` library (bundles
-  national registries, shoulders the update burden), not a
-  hand-maintained vendored file.
-- **Deployment**: TLS/rate limiting/login throttling belong to the
-  reverse proxy; Alpine needs `unsafe-eval` if a CSP is ever added
-  (swap to `@alpinejs/csp`); PDF rendering needs latexmk/pdflatex plus
-  `eso-pic`, `graphicx` and `xcolor` at runtime (all in
-  texlive-latex-recommended/base), and `texlive-lang-german` for proper
-  German hyphenation (documents compile without it via the classes'
-  babel `provide=*` fallback, but hyphenate with English patterns).
+
+## Deployment notes
+
+- TLS and rate limiting belong to the reverse proxy. Login throttling
+  is built in, but per process (ARCHITECTURE.md "Known limitations").
+- Alpine's standard build needs `unsafe-eval` if a
+  Content-Security-Policy is ever added (swap to `@alpinejs/csp`).
+- What the render engines need at runtime - the LaTeX packages for the
+  LaTeX templates, WeasyPrint and pango for the HTML templates - is
+  listed in the README ("Getting started").
