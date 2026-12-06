@@ -344,8 +344,8 @@ throttling. All DELETEs return `204` without a body.
   partial index carries a `sqlite_where`; add a `postgresql_where` when
   moving).
 - PDF output needs a render engine at runtime: for the LaTeX templates
-  a LaTeX toolchain (`latexmk` or `pdflatex`) plus the `eso-pic`
-  package (the customized `g-brief2` class ships vendored), for the
+  a LaTeX toolchain (`latexmk` or `pdflatex`) with the packages the
+  README lists (the customized `g-brief2` class ships vendored), for the
   HTML/CSS templates WeasyPrint (the optional `html` extra plus the
   pango system libraries). Without its engine a template's PDF requests
   fail with a clean 409; the plain-text template needs neither.

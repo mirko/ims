@@ -176,12 +176,17 @@ came up with a solution I'm actually using by now.
 - **One currency and one VAT scheme per profile**;
   no per-invoice currency, no historical restatement.
 - **No partial payments** - an invoice is open or paid.
+- **Recurring invoices cannot have items**:
+  a recurring invoice bills one sum, and a template draft with items is refused.
 - **No advance/final invoice pairs** (§ 14 Abs. 5 UStG)
   and no interest/collection-cost calculation on dunning
   (deliberately: reminder letters chase exactly the invoiced amount).
 - **Single instance, simple multi-user**:
   per-user data isolation exists, but there is no admin UI;
   users are created via CLI.
+- **No password reset**:
+  users change their password in the settings;
+  a forgotten one has to be reset by hand on the server.
 - **Cross-border VAT is advisory only**:
   IMS validates identifiers and notices, and warns -
   it does not decide place-of-supply questions.
@@ -214,7 +219,9 @@ PDF invoices come from two template families, each with its own runtime requirem
 install either or both:
 
 - **LaTeX templates** (g-brief2, scrlttr2):
-  `latexmk` or `pdflatex` and the `eso-pic` package (Debian: `texlive-latex-extra`);
+  `latexmk` or `pdflatex`, with KOMA-Script and the packages `csquotes`, `eso-pic`, `lmodern` and `xltabular`,
+  plus `pdfx` for e-invoices
+  (Debian: `texlive-latex-extra` and `lmodern`; `texlive-lang-german` adds German hyphenation);
   the customized `g-brief2` class ships vendored.
 - **HTML/CSS templates** (DIN 5008 letter, Nova):
   the `html` extra (`pip install -e ".[dev,html]"`), which installs WeasyPrint,
@@ -225,6 +232,10 @@ The plain-text invoice template works without either.
 ## Tests
 
     .venv/bin/python -m pytest
+
+Tests that compile documents or drive a browser are skipped when their tool is missing:
+a LaTeX toolchain, WeasyPrint, or the distribution's `chromium` and `chromium-driver`
+(browser-test setup: [DEVELOPMENT.md](DEVELOPMENT.md)).
 
 ## Production
 
