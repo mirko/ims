@@ -7,8 +7,8 @@
   cited statutes overrule VAT.md; VAT.md overrules the code.
 - ARCHITECTURE.md is the current-state design reference (numbering
   integrity, business-year arithmetic, ownership, domain semantics);
-  TEMPLATES.md owns the plugin/render contract; HISTORY.md archives the
-  gen1 review. Keep the affected file current when those areas change.
+  TEMPLATES.md owns the plugin/render contract. Keep the affected file
+  current when those areas change.
 - DECISIONS.md is the dated decision log: every design decision or
   reversal gets an entry in the same commit - it must survive even if
   the git history is squashed before release.

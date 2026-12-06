@@ -3,8 +3,7 @@
 Current-state design reference: how the system is built and which
 invariants hold. Companion files: TEMPLATES.md (document rendering and
 plugin contract), VAT.md (legal single point of truth), DEVELOPMENT.md
-(process, pitfalls, roadmap), DECISIONS.md (dated decision log),
-HISTORY.md (gen1 review and what the rewrite changed).
+(process, pitfalls, roadmap), DECISIONS.md (dated decision log).
 
 ## Ownership enforcement
 

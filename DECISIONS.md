@@ -1634,3 +1634,13 @@ visible highlight.
   dash-space (Markdown would read a list item - the old reminders
   bullet had that bug), and no trailing spaces (hard break).
 - The other .md files keep the 72-column wrap for now.
+
+## 2026-12-06 (HISTORY.md removed)
+
+- HISTORY.md - the review of the first version, what the rewrite
+  changed, and the dependency baseline of 2026-07-04 - is no longer
+  part of the repository. User decision: fewer documents, and only the
+  current branch is to be published.
+- Earlier entries in this log that point to HISTORY.md refer to that
+  removed file. ARCHITECTURE.md, CLAUDE.md and DEVELOPMENT.md no longer
+  list it.

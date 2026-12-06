@@ -13,7 +13,6 @@ cold and continue with the same priorities.
 | TEMPLATES.md | Plugin and render contract: registries, `features` schema, render context, string ownership, authoring checklist |
 | VAT.md | **Single point of truth** for VAT: law (with verified links), model, enforcement, statute-backed print obligations. Law > VAT.md > code; update in the same commit as any VAT change |
 | DECISIONS.md | Dated decision log - append an entry with every decision/reversal (survives history squashes) |
-| HISTORY.md | Static archive: gen1 review, what the rewrite changed, dependency baseline |
 | CLAUDE.md | Short binding rules for assistant sessions |
 | DEVELOPMENT.md | This file: process, pitfalls, roadmap |
 
