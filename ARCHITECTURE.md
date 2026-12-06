@@ -1,4 +1,4 @@
-# IMS gen2 - architecture
+# IMS - architecture
 
 Current-state design reference: how the system is built and which
 invariants hold. Companion files: TEMPLATES.md (document rendering and
@@ -16,12 +16,9 @@ to audit; the isolation tests pin the behaviour.
 
 ## Plugin scoping
 
-Invoice templates and number generators are available to everybody by
-default; a `users` attribute restricts a plugin to listed user ids or
-usernames. Enforced at three layers (refdata listing, endpoint
-validation reporting restricted ids as *unknown*, and a re-check in the
-issuing pipeline for stored references). Authoring guide and registry
-mechanics: TEMPLATES.md.
+Invoice templates and number generators can be restricted to named
+users. The mechanism, its three enforcement layers and the authoring
+guide are in TEMPLATES.md ("Registries").
 
 ## Numbering and transactional integrity
 
@@ -95,8 +92,8 @@ inversion) - same family as the party snapshots. The table is
 the cost of keeping two freedoms at once; giving up either opens a
 documented way out (position-injective generators -> the number index
 suffices; no deletion -> a never-restarting `UNIQUE seq_position`
-guards the position itself, generators stay free). Challenged and
-re-affirmed 2026-07-11; both exits recorded in DECISIONS.md.
+guards the position itself, generators stay free). Both exits are
+recorded in DECISIONS.md (2026-07-11).
 
 `tests/test_numbering.py` pins each of these, including a two-thread
 race asserting distinct, consecutive numbers and the out-of-date-order
@@ -237,7 +234,8 @@ built-in default or a per-client override (`clients.email_subject/
 body`), `::placeholder::`-substituted once at draft time and editable
 per send; the default's language is the user's own invoice locale
 (standard catalog fallback, no country/language table). Attachments:
-the document PDF, plus the bare XRechnung XML for e-invoices. The
+the issued document; for an e-invoice the sender picks the hybrid PDF
+and/or the bare XRechnung XML (both by default, at least one). The
 recipient defaults to the client but can be sent to the user instead,
 and every send optionally BCCs the user (`users.smtp_bcc_self`).
 
@@ -329,8 +327,7 @@ the only consumer needing BCP 47, served by exactly one conversion
 
 UI strings live in flat catalogs under `data/l10n/ui/{en,de}.json` -
 SEPARATE from the document catalogs (product wording vs document
-wording; the wholesale translation happened 2026-07-13, reversing the
-earlier English-only decision through its own revisit trigger). The
+wording; DECISIONS.md 2026-07-13). The
 language part of `users.locale_interface` selects the catalog (the
 full locale still drives number/date formatting); anonymous pages use
 Accept-Language. Delivery: `l10n.ui_catalog(lang)` merges English as
@@ -341,15 +338,21 @@ JSON file. CAVEATS: server-generated API error messages and
 marshmallow validation messages remain English (an error-code redesign
 - revisit trigger); Alpine `x-for` loop variables must never be named
 `t` (they would shadow the lookup helper). Tests assert wording-free
-via `l10n.ui_string(key, lang)`. Document localization is unchanged
-and separate (see TEMPLATES.md).
+via `l10n.ui_string(key, lang)`. Document localization is separate
+(see TEMPLATES.md).
 
 ## API surface
 
 - `GET/PUT /api/user` - current user profile/settings
+- `POST /api/user/smtp-test` - tests the SMTP config the settings form
+  is still editing (connection or a test mail to the user), before it
+  is saved
 - `GET /api/refdata` - countries, currencies, VAT schemes, locales,
-  UN/ECE Rec 20 unit codes, number generators, invoice templates
-- `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`
+  UN/ECE Rec 20 unit codes, number generators, invoice templates,
+  placeholder lists
+- `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/{id}`,
+  `POST /api/clients/{id}/vat-check` (takes the register response the
+  browser fetched and stores the verdict derived from it)
 - `GET /api/invoices?year=` (envelope with `has_prev`/`has_next` - the
   "page" is one business year), `POST /api/invoices` (direct issue),
   `POST /api/invoices/preview`, `GET/PUT/PATCH/DELETE
@@ -358,13 +361,18 @@ and separate (see TEMPLATES.md).
   `POST /api/invoices/{id}/issue`,
   `POST /api/invoices/{id}/cancel`,
   `GET/POST /api/invoices/{id}/email` (GET = the editable draft the send
-  dialog pre-fills; POST = send)
-- `POST /api/user/smtp-test` - tests the SMTP config the settings form
-  is still editing (connection or a test mail to the user), before it
-  is saved
+  dialog pre-fills; POST = send),
+  `GET /api/invoices/{id}/einvoice` (the bare XRechnung XML; 404 for an
+  invoice that is not an e-invoice)
+- `GET /api/invoices/archive?year=` (the year's issued documents as one
+  ZIP), `GET /api/invoices/printout?year=` (the year's PDFs merged into
+  one, for printing)
 - `GET/POST /api/invoices/drafts` - drafts are year-independent stencils
   with their own collection (creation deliberately NOT a flag on the
   invoice POST: different validation, different side effects)
+- `GET /api/invoices/reminders-due` (overdue invoices to offer a
+  reminder for), `POST /api/invoices/{id}/notices` (create a reminder
+  letter), `GET/PUT/DELETE /api/payment-notices/{id}`
 - `GET/POST /api/periodics`, `PUT/DELETE /api/periodics/{id}`,
   `POST /api/periodics/{id}/issue`
 - `GET/POST /api/text-presets`, `PUT/DELETE /api/text-presets/{id}`;
