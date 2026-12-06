@@ -50,19 +50,22 @@ The first generation is preserved on the `master` branch; see
 - **Invoices**: drafts (raw stencils, freely editable) are consumed
   into immutable issued documents - or kept as reusable stencils
   ("issue, keep draft"; "save as new draft", also from an issued
-  invoice under edit, which stays untouched); items with quantities, units and
-  multiple VAT rates per invoice, or a plain one-sum amount;
-  placeholder substitution (client/user names, due date, one-sum
-  item description, e-invoice buyer reference and order number) frozen
-  at issue time, with a notice when a text
-  uses a placeholder the document has no value for; basic inline formatting in
-  every prose field (`**bold**`, `*italic*`, `++underlined++`,
-  `` `monospace` `` - CommonMark subset - plus `[larger]{.large}`,
-  `[smaller]{.small}` and centered lines `->text<-`), rendered natively by LaTeX, HTML and plain-text
+  invoice under edit, which stays untouched); items with quantities,
+  units and multiple VAT rates per invoice, or a plain one-sum amount;
+  amounts are entered net or gross (by default following the client -
+  organisation: net, person: gross - or fixed in the settings), while
+  every document states net, VAT and gross; placeholder substitution
+  (client/user names, due date, one-sum item description, e-invoice
+  buyer reference and order number) frozen at issue time, with a
+  notice when a text uses a placeholder the document has no value for;
+  basic inline formatting in every prose field (`**bold**`, `*italic*`,
+  `++underlined++`, `` `monospace` `` - CommonMark subset - plus
+  `[larger]{.large}`, `[smaller]{.small}` and centered lines
+  `->text<-`), rendered natively by LaTeX, HTML and plain-text
   templates alike and stripped from the e-invoice XML; corrections via
-  cancellation (Stornorechnung) - or, for
-  slips that never left the building, deletion/re-issue of the LAST
-  invoice with loud GoBD warnings. The list view shows everything
+  cancellation (Stornorechnung) - or, for slips that never left the
+  building, deletion/re-issue of the LAST invoice with loud GoBD
+  warnings. The list view shows everything
   belonging to a year (issued, created, service period, paid, or still
   open - filterable) and exports a whole year's documents as one ZIP
   or as one merged PDF for printing.
@@ -97,7 +100,8 @@ The first generation is preserved on the `master` branch; see
   documented contract ([TEMPLATES.md](TEMPLATES.md), incl. an
   authoring checklist) - adding a letterhead or a numbering scheme
   means writing one class; a conformance test suite runs against every
-  registered template. Shipped: LaTeX letterheads (g-brief2, scrlttr2),
+  registered template, and a plugin can be restricted to named users
+  (a personal letterhead stays personal). Shipped: LaTeX letterheads (g-brief2, scrlttr2),
   two HTML/CSS designs (a classic DIN 5008 letter and the modern
   "Nova", both rendered in-process by WeasyPrint - optional
   `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
@@ -144,6 +148,12 @@ The first generation is preserved on the `master` branch; see
   valid); a refused or failed query is reported and stores nothing,
   and any edit of the attested data voids the verdict. Never
   automatic, and queried by your browser, not by the server.
+- **Access protection**: Argon2id password hashes; login throttling
+  (five failures lock a username for five minutes) whose response time
+  does not reveal whether an account exists; a CSRF token on every
+  state-changing request; HttpOnly cookies and a login that expires
+  after 24 hours of inactivity; every query is scoped to the logged-in
+  user, so another user's data answers 404.
 - **Small footprint**: SQLite by default; a standard WSGI app
   (pserve/waitress, uwsgi, gunicorn, ...) light enough for router-class
   hardware - it runs, LaTeX rendering included, on a 128 MB MIPS
