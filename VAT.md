@@ -469,43 +469,33 @@ catalog notice the paper document prints as the exemption reason
 | non_taxable_abroad | O | none (BR-O-5) | `vat_notice.non_taxable_abroad` |
 
 Category O invoices carry NO VAT identifiers (BR-O-2..4): the seller is
-identified by the Steuernummer (scheme FC) alone. Document type codes:
-380 (invoice), 384 with negative amounts + BG-3 preceding-invoice
-reference for Stornorechnungen (decision 2026-07-13: 381 credit notes
-demand positive amounts and would contradict the printed PDF inside the
-same hybrid). One-sum invoices emit a synthetic line: quantity 1, unit
-LS ("lump sum"), name = `invoices.amount_desc`. Since 2026-07-15
-`amount_desc` is also a prose placeholder (`::amount_desc::`,
-`issuing.replace_placeholders`; empty on itemised invoices), and the
-shipped lump-sum body baseline (`prose_default.body_lump_sum`, picked by
-the form's prefill chain when the item table is empty) references it -
-so the supply description printed on paper (§ 14 Abs. 4 Nr. 5) and the
-XML line name (BT-153) come from ONE entry and cannot diverge. The
-description must identify the supply (§ 1 above, Nr. 5): a generic
-constant would validate against BR-25 (any non-empty name) but fail
-Nr. 5 - which is why there is no canned prefill for the field itself.
-The invoice form forces the field on (checkbox disabled, input
-`:required`) while `user.einvoice` is enabled; otherwise it is optional
-via its checkbox like the prose fields. Unstated item units
-default to C62. Requiredness beyond § 14 Abs. 4 is XRechnung CIUS (BR-DE
-rules), enforced where each datum lives. The seller's contact number
-(phone or mobile) and IBAN payment means are required when `user.einvoice`
-is saved on (`schemas.user.check_einvoice_requirements`), so the toggle
-cannot be enabled - nor those fields cleared while it is on - without
-them, and the issue path never re-checks the seller. The per-client and
-per-invoice parts (client e-mail = BT-49, buyer reference = BT-10, a named
-line, a due date or payment terms, a PDF/A-3-capable template) are
-enforced before the number claim (`issuing._check_einvoice_requirements`).
-The buyer reference is an invoice property: the client carries only a
-default, which the invoice form prefills and the invoice may override
-(issue() freezes the resolved value; a draft's NULL takes the client's
-default at issue time). Without a client default the form prefills
-"-": BR-DE-15 only demands a non-empty BT-10, B2B buyers often have no
-reference, and a missing BT-10 is a business-rule error without VAT
-consequence (BMF 15.10.2025, Rn. 6b, 35a). The "-" is sent like a
-typed value; the API keeps refusing an empty buyer reference. The optional purchase order reference (BT-13)
-is per invoice. Both are XML-only - no template prints them - and are
-not stored on invoices issued without e-invoicing.
+identified by the Steuernummer (scheme FC) alone.
+
+Document type codes: 380 (invoice), and 384 with negative amounts plus a
+BG-3 preceding-invoice reference for Stornorechnungen - not 381: credit
+notes demand positive amounts and would contradict the printed PDF
+inside the same hybrid.
+
+Lines: a one-sum invoice emits one synthetic line - quantity 1, unit LS
+("lump sum"), name = `invoices.amount_desc` (BT-153). Unstated item
+units default to C62. The line name must identify the supply (§ 1
+above, Nr. 5): a generic constant would validate against BR-25 (any
+non-empty name) but fail Nr. 5, so the field has no canned prefill. The
+same entry is available to prose as `::amount_desc::`, and the shipped
+one-sum body default prints it - the supply description on paper (§ 14
+Abs. 4 Nr. 5) and the XML line name come from ONE entry and cannot
+diverge.
+
+Requiredness beyond § 14 Abs. 4 - client e-mail (BT-49), buyer
+reference (BT-10), the seller's phone number and IBAN, a named line, a
+due date or payment terms - comes from the XRechnung CIUS (BR-DE
+rules), not from VAT law. What IMS requires, where it is enforced and
+how the buyer reference and the order number (BT-13) are handled:
+ARCHITECTURE.md, "E-invoices". One legal point belongs here: BR-DE-15
+only demands a NON-EMPTY BT-10, and a missing BT-10 is a business-rule
+error without VAT consequence (BMF 15.10.2025, Rn. 6b, 35a) - the basis
+for IMS prefilling "-" where a client has no reference (which is not a
+Leitweg-ID, see 7b).
 
 ## 7b. E-invoice delivery: which part satisfies what
 

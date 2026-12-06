@@ -241,6 +241,47 @@ the document PDF, plus the bare XRechnung XML for e-invoices. The
 recipient defaults to the client but can be sent to the user instead,
 and every send optionally BCCs the user (`users.smtp_bcc_self`).
 
+### E-invoices (ZUGFeRD hybrid, profile XRECHNUNG)
+
+With `users.einvoice` on, every issued invoice is a hybrid: the template
+renders a PDF/A-3, and `services/einvoice.py` builds an XRechnung CII
+XML from the STORED invoice and embeds it (`embed_xml`: attachment
+`xrechnung.xml`, Factur-X XMP). The bare XML is kept on the invoice
+(`invoices.einvoice`) and served by `GET /api/invoices/{id}/einvoice`.
+Previews and drafts get neither the PDF/A-3 wrapper nor the XML. The
+VAT category mapping and the legal side are specified in VAT.md § 7a
+and 7b, what a template must do for it in TEMPLATES.md (`pdfa3`).
+
+The XRechnung CIUS requires more than § 14 UStG. Each requirement is
+enforced where its datum lives:
+
+- **Seller** (a phone or mobile number, an IBAN): when `users.einvoice`
+  is saved on (`schemas.user.check_einvoice_requirements`) - the toggle
+  cannot be enabled, nor those fields cleared while it is on, without
+  them; the issue path does not re-check the seller.
+- **Client and invoice** (client e-mail, buyer reference, a named line,
+  a due date or payment terms, a PDF/A-3-capable template): before the
+  number claim (`issuing._check_einvoice_requirements`).
+
+The buyer reference (BT-10) and the buyer's order number (BT-13) are
+invoice properties (`invoices.buyer_reference`,
+`invoices.order_reference`). The client carries only a DEFAULT buyer
+reference: the form prefills it, the invoice may override it, a draft's
+NULL takes the client's default at issue time, and `issue()` freezes
+the resolved value. Without a client default the form prefills "-",
+sent like a typed value; the API refuses an empty buyer reference. The
+order number has no client default. Both are XML-only - no template
+prints them, prose may quote them through their placeholders - and are
+not stored on invoices issued without e-invoicing.
+
+The one-sum line name (`invoices.amount_desc`) is forced on in the
+invoice form while e-invoicing is enabled (checkbox disabled, input
+required); otherwise it is optional via its checkbox like the prose
+fields. It is also the prose placeholder `::amount_desc::` (empty on
+itemised invoices); the one-sum body baseline
+`prose_default.body_lump_sum`, which the prefill chain picks when the
+item table is empty, prints it.
+
 ## Business-year arithmetic
 
 Business years start on any day (`date_businessyear_start` anchors
