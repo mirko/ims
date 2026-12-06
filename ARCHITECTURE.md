@@ -49,7 +49,8 @@ explicit manager, `commit_veto` aborting on any 4xx/5xx):
 - Deleting is further restricted to the current business year (a freed
   position in a closed year could never be reclaimed) and warns loudly
   in the UI (GoBD/§ 14b: for anything that ever reached a recipient, a
-  Stornorechnung is the correct instrument).
+  Stornorechnung is the correct instrument - the law behind this is in
+  VAT.md § 7c).
 - EDITING the last invoice follows the same eligibility and warnings:
   an atomic release-and-reissue on the same row (position handed back
   and immediately reclaimed inside one transaction - the number stays,

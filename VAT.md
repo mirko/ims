@@ -1,8 +1,8 @@
-# VAT treatment - single point of truth
+# VAT and invoicing law - single point of truth
 
-This document specifies how IMS handles VAT (Umsatzsteuer) on invoices:
-the legal requirements, the domain model, where each rule is implemented,
-and what overrules what. It is the **authoritative reference for the
+This document specifies how IMS handles VAT (Umsatzsteuer) and the
+invoicing rules of German tax law: the legal requirements, the domain
+model, where each rule is implemented, and what overrules what. It is the **authoritative reference for the
 implementation**. Rules:
 
 1. **The law overrules this document.** If a statement here contradicts
@@ -23,7 +23,7 @@ invoicing law regardless of the recipient's country.
 
 | Norm | What it says (for this tool) |
 |---|---|
-| [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 5: quantity and kind of the supply (**"Menge und Art (handelsübliche Bezeichnung)"** for goods, "Umfang und Art" for services) - the description must identify the supply; per BFH XI R 28/18 (10.07.2019) and BMF v. 01.12.2021 (UStAE 14.5/15.2a) "handelsüblich" is no extra hurdle, adequacy follows trade level and value, but a bare generic label ("Leistung") is not enough. Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
+| [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Mandatory invoice contents. Nr. 2: the issuer's **Steuernummer or USt-IdNr** ("oder" - one suffices). Nr. 4: a **consecutive number** from one or more number series, assigned ONCE by the issuer to identify the invoice ("fortlaufende Nummer mit einer oder mehreren Zahlenreihen, die ... einmalig vergeben wird") - see § 7c. Nr. 5: quantity and kind of the supply (**"Menge und Art (handelsübliche Bezeichnung)"** for goods, "Umfang und Art" for services) - the description must identify the supply; per BFH XI R 28/18 (10.07.2019) and BMF v. 01.12.2021 (UStAE 14.5/15.2a) "handelsüblich" is no extra hurdle, adequacy follows trade level and value, but a bare generic label ("Leistung") is not enough. Nr. 6: the **time of the supply** - IMS prints the service period. Nr. 7: the consideration **broken down by tax rate** and by individual exemptions. Nr. 8: the tax rate and amount, **or a notice that an exemption applies**. |
 | [§ 16 UStG](https://www.gesetze-im-internet.de/ustg_1980/__16.html) | Soll-Versteuerung is the DEFAULT: "Die Steuer ist, soweit nicht § 20 gilt, nach vereinbarten Entgelten zu berechnen" - VAT by agreed consideration (invoice/supply date). |
 | [§ 20 UStG](https://www.gesetze-im-internet.de/ustg_1980/__20.html) | Ist-Versteuerung (by payment received) ON APPLICATION to the Finanzamt; eligible: prior-year Gesamtumsatz <= 800 000 EUR, no bookkeeping duty, or freie Berufe - IMS's audience virtually always qualifies. |
 | [§ 19 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) | Kleinunternehmer (small business): no VAT charged at all. Thresholds since 2025: prior-year turnover <= 25 000 EUR and current-year <= 100 000 EUR. A property of the **issuer**, not of an individual invoice. |
@@ -34,6 +34,14 @@ invoicing law regardless of the recipient's country.
 | [§ 139c AO](https://www.gesetze-im-internet.de/ao_1977/__139c.html) | Wirtschafts-Identifikationsnummer (W-IdNr), rolling out since 2024 to all businesses. Currently **not** a § 14 invoice identifier; watch for future changes before adding it. |
 | [§ 31 Abs. 5 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html) | A correcting document that specifically and unambiguously references the original invoice need only carry the changed information - the legal basis for terse cancellations (the printed reference imports the original's supply description). Verified 2026-07-08. |
 | [§ 3a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html) | Place of supply for services: B2B at the recipient's seat (Abs. 2), third-country B2C catalog services at the recipient (Abs. 4) - the legal basis of `non_taxable_abroad`. Verified 2026-07-07. |
+| [§ 14 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | The duty to invoice attaches to the individual supply: for a supply to another business the invoice is due within six months, and as an **e-invoice** when supplier and recipient are both domestic. Hence e-invoicing is a per-invoice matter, not a yearly status. Verified 2026-12-06. |
+| [§ 14 Abs. 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Authenticity of origin, **integrity of content** and legibility of an invoice must be ensured; integrity means the particulars this law requires were not changed. Verified 2026-12-06. |
+| [§ 14 Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) | Payments received before the supply are invoiced under the same rules; a final invoice must deduct the payments on account and the tax on them. **Not modelled by IMS** (§ 8). Verified 2026-12-06. |
+| [§ 14b Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html) | The issuer keeps a **copy of every invoice issued for eight years**, counted from the end of the calendar year of issue; for the whole period it must satisfy § 14 Abs. 3 Satz 1. Verified 2026-12-06. |
+| [§ 17 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html) | When the taxable amount of a supply changes or the supply is reversed (Abs. 2 Nr. 3), the supplier corrects the tax owed and the recipient the input tax deducted - why a cancellation still prints the negated per-rate VAT breakdown. Verified 2026-12-06. |
+| [§ 146 Abs. 4 AO](https://www.gesetze-im-internet.de/ao_1977/__146.html) | A record must not be changed in a way that the original content can no longer be determined, nor so that it stays uncertain whether a change is original or later. Verified 2026-12-06. |
+| [§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html) | General retention of records (Abs. 3: accounting vouchers eight years); § 14b UStG is the specific rule for invoices. Verified 2026-12-06. |
+| [GoBD](https://ao.bundesfinanzministerium.de/ao/2026/Anhaenge/BMF-Schreiben-und-gleichlautende-Laendererlasse/Anhang-33/anhang-33.html) | BMF letter of 28.11.2019 (IV A 4 - 0316/19/10003:001, BStBl I S. 1269), amended 11.3.2024 - the administration's reading of §§ 145-147 AO for IT-based records; not a statute. Rz. 36: business transactions are recorded completely and without gaps. Rz. 58/107: the § 146 Abs. 4 AO rule. Rz. 59 with Beispiel 4: an invoicing system must be able to show outgoing invoices with their ORIGINAL content even after master data changed. Rz. 108: information once entered must not be overwritten, deleted or changed without marking. It says nothing about invoice numbers. Verified 2026-12-06. |
 
 Terminology, because it is chronically confused:
 
@@ -545,6 +553,58 @@ are the ones `services/einvoice.py` produces; a test ties the
 XRechnung version to `GUIDELINE_URN`. Conformance itself rests on the
 manual KoSIT/veraPDF acceptance step (DEVELOPMENT.md).
 
+## 7c. Numbering, retention and immutability of issued invoices
+
+Verified 2026-12-06 against the sources in § 1. The mechanics are
+specified in ARCHITECTURE.md ("Numbering and transactional integrity",
+"Invoice lifecycle"); this section states what the law asks and where
+IMS goes beyond it.
+
+**Numbering.** § 14 Abs. 4 Nr. 4 UStG asks for a consecutive number
+from one or more number series, assigned once. IMS runs one series per
+user and business year - a new series each year is covered by "one or
+more number series" - and claims each number inside the transaction
+that issues the invoice; number generators (TEMPLATES.md) only shape
+the printed string. Two properties are **design decisions, not
+statute**:
+
+- *Gap-free*: the statute's wording demands consecutive and unique
+  numbers, not an unbroken series, and the GoBD do not mention invoice
+  numbers. IMS guarantees an unbroken series anyway, so that the
+  completeness of the issued invoices (GoBD Rz. 36) can be shown from
+  the numbers alone.
+- *Nothing consumes a number but an issued invoice*: every check runs
+  before the claim, and a failure after it rolls the claim back.
+
+**Retention.** § 14b Abs. 1 UStG: a copy of every issued invoice, kept
+eight years, authentic, intact and legible throughout. IMS stores the
+issued DOCUMENT itself with the invoice - the rendered file, for
+e-invoices including the XML - and serves that stored file ever after;
+it is never rendered again from current client or profile data. This
+is the situation GoBD Rz. 59, Beispiel 4 describes. IMS does not
+enforce a retention period and is not an archive: keeping the database
+and its backups for the required time is the operator's task, and the
+per-year ZIP export hands out the stored originals.
+
+**Immutability.** § 146 Abs. 4 AO, GoBD Rz. 58, 107 and 108 and the
+integrity requirement of § 14 Abs. 3 UStG: an issued invoice is not
+changed. In IMS an issued invoice is immutable; it is corrected by a
+cancellation - a document of its own that references the original
+(§ 31 Abs. 5 UStDV; tax effect § 17 UStG) - followed by a new invoice.
+What stays editable after issue never appears on the document: the
+payment date, the reminder schedule and the internal note.
+
+One path is NOT traceable, by design decision: the invoice holding the
+highest number of the current business year may be deleted or
+re-issued under the same number, which removes or replaces the stored
+document. It exists for slips noticed before the invoice went
+anywhere. Once an invoice was sent, handed over or booked, using this
+path removes the copy § 14b requires to be kept and changes a record
+without trace; the cancellation is then the lawful instrument. IMS
+cannot know whether an invoice has left, so it warns before both
+actions (UI strings `confirm.delete_invoice`, `confirm.reissue`,
+`invoice.edit_banner_2`) and leaves the decision to the user.
+
 ---
 
 ## 8. Extending
@@ -566,5 +626,6 @@ manual KoSIT/veraPDF acceptance step (DEVELOPMENT.md).
 reviewed by a competent speaker - these are statements with legal effect.
 
 **Out of scope (deliberate)**: mixed treatments on one invoice,
-Kleinbetragsrechnungen (§ 33 UStDV), OSS/destination-country VAT,
-W-IdNr as identifier (not yet lawful for § 14), non-German issuer law.
+Kleinbetragsrechnungen (§ 33 UStDV), advance-payment and final invoices
+(§ 14 Abs. 5 UStG), OSS/destination-country VAT, W-IdNr as identifier
+(not yet lawful for § 14), non-German issuer law.
