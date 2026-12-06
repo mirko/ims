@@ -107,8 +107,7 @@ receive under `invoice.`:
   produce the PDF/A-3 e-invoice container), `date_issued`, `date_service`
   (ONE formatted string, printed verbatim: a single date for a one-day
   period, named period labels for whole calendar months/years
-  ("Juni 2026", "2026"), otherwise "start - end"; was a length-1/2
-  list until 2026-07-22), `date_due`,
+  ("Juni 2026", "2026"), otherwise "start - end"), `date_due`,
   `businessyear_start`, `latex_language` (LaTeX plugins).
 - **Parties**: `user` / `client` dicts (name variants, address,
   contact/bank fields, `country` `{id, name}`, `currency`,
@@ -143,8 +142,8 @@ receive under `invoice.`:
   `desc` are user captions; `amount` is ALWAYS the catalog label for
   what the column holds - `doc_label.column_sum` ("Summe") in quantity
   mode (line totals), `doc_label.column_price` ("Preis") otherwise -
-  never user text (since 2026-07-16; stored/submitted amount captions
-  are accepted-and-dropped).
+  never user text (stored or submitted amount captions are accepted
+  and dropped).
 - **Prose**: `salutation`, `body`, `footer`, `valediction`,
   `payment_terms`, `signature` - resolved, substituted, escaped; empty
   string when deselected. Print what is there; no fallbacks in the
@@ -161,8 +160,8 @@ receive under `invoice.`:
   so the prose's own line breaks still separate it: it centers within
   the width the template gives the field - a template that sets a
   field in a narrow box (g-brief2's 3.5in closing) centers it there.
-- **Labels**: `labels` dict (`invoice`, `cancellation`, `date`, `total`,
-  `service_period`, `bank`, `iban`, `bic`, `invoice_number`,
+- **Labels**: `labels` dict (`invoice`, `cancellation`, `date`, `draft`,
+  `total`, `service_period`, `bank`, `iban`, `bic`, `invoice_number`,
   `invoice_number_short`) from the `doc_label.*` catalog entries. On
   cancellations `labels.cancellation` arrives FORMATTED with the
   original's number and date - printing it is a legal obligation
@@ -187,15 +186,16 @@ Plugins declaring `features["reminders"]` provide
 `LatexTemplateBase` (renders `reminder.tex` from the plugin directory,
 escaping the notice fields). The context is `notice.{name, re_line,
 date_created, salutation, body, valediction, signature,
-labels, user, client}` - prose arrives pre-substituted
-(`::invoice_number::`, `::invoice_date::`, `::amount_due::` - what is
+labels, user, client}` - prose arrives pre-substituted. The
+placeholder set is `services.reminders.REMINDER_PLACEHOLDERS` (the UI
+gets it through `/api/refdata`); beyond the chased invoice's own data
+and the client/user name set it offers `::amount_due::` - what is
 owed, today always the full gross -, `::amount_net::`/`::amount_gross::`
-- the invoiced amounts -,
-`::date_due::` - the chased invoice's original due date -,
-`::reminder_count::` - notices already created for the invoice before
-this one -, `::reminder_ordinal::` - count + 1, the number of the
-letter being written - and the full client/user name placeholder set
-as on invoices). There is NO deadline concept: once overdue, payment
+- the invoiced amounts -, `::date_due::` - the chased invoice's
+original due date, empty without one -, `::reminder_count::` - notices
+already created for the invoice before this one - and
+`::reminder_ordinal::` - count + 1, the number of the letter being
+written. There is NO deadline concept: once overdue, payment
 is expected immediately; the only schedule is the internal
 `invoices.remind_after` (when to nag the USER again, never printed). The letter must print the name
 (subject/escalation label) and the reference line to the chased
@@ -244,9 +244,6 @@ invoice; it carries NO amounts table and no VAT content.
 - `3460dc0e` (simple_text) - plain text, language-neutral (catalog
   labels only); doubles as the fast test target.
 
-(The gen1-era `latex_gbrief` fork was purged pre-release - see
-DECISIONS.md.)
-
 ## Number generators
 
 A generator provides `id`, `name`, `desc`, example outputs, and
@@ -279,7 +276,8 @@ Shipped: `YearPaddedSequence` (zero-padded incremental),
 
 ## Authoring checklist
 
-1. Pick a stable 8-char `id`; register in `load_builtin_plugins()` (or
+1. Pick a stable `id` - an opaque short string that must never change
+   once invoices reference it; register in `load_builtin_plugins()` (or
    your own include).
 2. Declare `features` honestly - the conformance suite will hold you to
    them, and the pipeline enforces them per invoice.
