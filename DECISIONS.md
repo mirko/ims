@@ -1622,3 +1622,15 @@ visible highlight.
   whether they change is open.
 - Target audience widened from "one-person businesses" to "small
   businesses" (user decision).
+
+## 2026-12-06 (README: semantic line breaks)
+
+- README.md uses semantic line breaks instead of hard wrapping at 72
+  columns: a new line at each sentence, long sentences also at clause
+  boundaries (semicolons, colons, parentheses, dash-set asides). User
+  request: the README is meant to be edited by hand, and an edit should
+  touch only its own lines instead of re-flowing a paragraph.
+- Rules that keep the rendering stable: a line never starts with a
+  dash-space (Markdown would read a list item - the old reminders
+  bullet had that bug), and no trailing spaces (hard break).
+- The other .md files keep the 72-column wrap for now.
