@@ -32,6 +32,8 @@ invoicing law regardless of the recipient's country.
 | [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html), § 34 UStDV | Exceptions (small-amount invoices <= 250 EUR, tickets): no identifier/recipient/number required. **IMS never produces these** - it always issues full invoices; stating more than required is always permitted, so IMS enforces the full rules unconditionally. |
 | [§ 139b AO](https://www.gesetze-im-internet.de/ao_1977/__139b.html) | The personal 11-digit "Steuer-ID" (steuerliche Identifikationsnummer) exists for **natural persons only** and is **not** a valid invoice identifier. Do not confuse it with the Finanzamt-issued Steuernummer. A GmbH has no Steuer-ID but always has a Steuernummer. |
 | [§ 139c AO](https://www.gesetze-im-internet.de/ao_1977/__139c.html) | Wirtschafts-Identifikationsnummer (W-IdNr), rolling out since 2024 to all businesses. Currently **not** a § 14 invoice identifier; watch for future changes before adding it. |
+| [§ 31 Abs. 5 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html) | A correcting document that specifically and unambiguously references the original invoice need only carry the changed information - the legal basis for terse cancellations (the printed reference imports the original's supply description). Verified 2026-07-08. |
+| [§ 3a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html) | Place of supply for services: B2B at the recipient's seat (Abs. 2), third-country B2C catalog services at the recipient (Abs. 4) - the legal basis of `non_taxable_abroad`. Verified 2026-07-07. |
 
 Terminology, because it is chronically confused:
 
@@ -46,18 +48,6 @@ Terminology, because it is chronically confused:
   invoices**. IMS has no field for it, deliberately.
 
 ---
-
-- **§ 31 Abs. 5 UStDV** - a correcting document that specifically and
-  unambiguously references the original invoice need only carry the
-  changed information - the legal basis for terse cancellations (the
-  printed reference imports the original's supply description).
-  <https://www.gesetze-im-internet.de/ustdv_1980/__31.html>
-  (verified 2026-07-08)
-- **§ 3a UStG** - place of supply for services: B2B at the recipient's
-  seat (Abs. 2), third-country B2C catalog services at the recipient
-  (Abs. 4) - the legal basis of `non_taxable_abroad`.
-  <https://www.gesetze-im-internet.de/ustg_1980/__3a.html>
-  (verified 2026-07-07)
 
 ## 2. Domain model
 
@@ -116,7 +106,7 @@ OSS/destination-country B2C.
 
 Both `vat_id` columns are stored **canonical**: separators of any kind
 dropped, upper-cased (`fr 40 303.265.045` -> `FR40303265045`), however
-typed (since 2026-12-03, existing rows migrated) - the form printed on
+typed - the form printed on
 documents, sent to the BZSt and written to the e-invoice XML. The
 Steuernummer and the KU-IdNr keep their separators (they are part of
 the format).
@@ -144,19 +134,7 @@ because the EU small business scheme presupposes a § 19-type exemption.
 Whether the stored EU identifier fits a given treatment is checked at
 issue time.
 
-#### 2.2b Taxation basis (`users.taxation_basis`, § 16 / § 20 UStG)
-
-"issued" (Soll, § 16 - default) or "paid" (Ist, § 20). Models the
-user's ACTUAL, Finanzamt-sanctioned status - IMS follows it, it cannot
-grant it (the settings hint says so). Decides which date places an
-invoice in a BUSINESS year for the year exports (ZIP, print) and the
-revenue summary: issue date vs payment date. It never affects
-numbering (sequences are claimed at issue, per business year, always),
-document content, or the VAT figures on any document. Frozen while the
-business year is active - a mid-year switch would tear the year's
-exports in two; § 20 permissions take effect at year boundaries anyway.
-
-## 2.2a Verifying a client's USt-IdNr (BZSt eVatR, § 18e UStG)
+### 2.2a Verifying a client's USt-IdNr (BZSt eVatR, § 18e UStG)
 
 The client editor and the invoice form offer a **user-triggered**
 qualified confirmation (qualifizierte Bestätigungsabfrage) of the
@@ -227,14 +205,26 @@ Constraints and semantics:
 - eVatR confirms **foreign EU ids only** and requires the requester's
   own German USt-IdNr - both are guarded before any request is sent
   (the Swiss register needs neither).
-- The check runs ONLY on button press, never implicitly (offline-first
-  rule; this is the single outbound network call around IMS, and it
-  originates in the browser).
+- The check runs ONLY on button press, never implicitly, and the
+  request originates in the browser - the IMS server needs no internet
+  access for it.
 - Editing any attested field (VAT id, names, entity, address) voids
   the stored verification; unrelated edits keep it.
 - The status is **advisory bookkeeping**: issuing does not require or
   consult it (reverse-charge enforcement remains § 3.1/3.2 - presence
   and format of identifiers, not register confirmation).
+
+### 2.2b Taxation basis (`users.taxation_basis`, § 16 / § 20 UStG)
+
+"issued" (Soll, § 16 - default) or "paid" (Ist, § 20). Models the
+user's ACTUAL, Finanzamt-sanctioned status - IMS follows it, it cannot
+grant it (the settings hint says so). Decides which date places an
+invoice in a BUSINESS year for the year exports (ZIP, print) and the
+revenue summary: issue date vs payment date. It never affects
+numbering (sequences are claimed at issue, per business year, always),
+document content, or the VAT figures on any document. Frozen while the
+business year is active - a mid-year switch would tear the year's
+exports in two; § 20 permissions take effect at year boundaries anyway.
 
 ### 2.3 Issuer type
 
@@ -257,10 +247,10 @@ authority.
 
 Check order in `issue()`:
 
-1. `user.set_up` (else `PluginError` -> 412: profile incomplete)
-2. template exists and is available to the user (else 412; the API view
+1. `user.set_up` (else `PluginError` -> 409: profile incomplete)
+2. template exists and is available to the user (else 409; the API view
    pre-checks and answers 422 "unknown template")
-3. number generator exists/available (else 412)
+3. number generator exists/available (else 409)
 4. `_check_vat_consistency` (§ 3.1)
 5. `_check_template_capabilities` (§ 3.3)
 6. `resolve_tax_ids` (§ 3.2)
@@ -300,7 +290,7 @@ Abs. 4 Nr. 2 and § 34a). Resolution order:
 
 ### 3.3 Template capabilities (`_check_template_capabilities`)
 
-Templates declare `features` (see § 6); declarations are **load-bearing**:
+Templates declare `features` (see TEMPLATES.md); declarations are **load-bearing**:
 an invoice a template cannot render correctly is rejected (422 on
 `template_id`), never rendered incompletely. Checked:
 
@@ -315,12 +305,12 @@ an invoice a template cannot render correctly is rejected (422 on
 Cancellations copy `vat_treatment` from the original and re-run the full
 validation at issue time (so e.g. removing a client's VAT ID after a
 reverse-charge invoice makes the *cancellation* fail with 422 - fix the
-client first). They do NOT copy prose (2026-07-08): the rendered
+client first). They do NOT copy prose: the rendered
 reference to the original invoice imports its supply description per
-§ 31 Abs. 5 UStDV, copied footer prose requesting payment was
+§ 31 Abs. 5 UStDV, copied footer prose requesting payment would be
 misleading, and salutation/valediction read oddly on a purely
 informative document. Items, service period, signature and the
-treatment notice are kept. The cancellation FORM (2026-07-09) may add
+treatment notice are kept. The cancellation form may add
 fresh prose: the cancel endpoint accepts a whitelist of the five
 prose fields and rejects anything else - amounts, treatment and
 parties always derive from the original by construction. Periodic issuance copies
@@ -335,8 +325,8 @@ All language-specific document strings live in
 language conditionals in code**. Lookup (`src/ims/l10n.py`) falls back
 full locale -> language -> English; adding a language = adding a file.
 Selected by the **user's invoice locale** (`users.locale_invoices`),
-escaped by the active renderer (LaTeX escaping for the g-brief template,
-none for plain text).
+escaped by the active renderer (LaTeX or HTML escaping; none for plain
+text).
 
 Keys relevant to VAT:
 
@@ -387,9 +377,9 @@ deliberately advisory: the pipeline's hard rules run regardless, but
 correctness of a cross-border invoice beyond those basics is explicitly
 the user's responsibility - IMS must never suggest otherwise.
 
-Like the rest of the web interface, the dialog's strings are English
-only (see "UI language" in ARCHITECTURE.md) - the l10n catalogs localize
-document strings, not UI text.
+Like the rest of the web interface, the dialog's strings come from the
+UI catalogs (English and German; see "UI language" in ARCHITECTURE.md),
+not from the document catalogs of § 4.
 
 ---
 
