@@ -257,7 +257,7 @@ a LaTeX toolchain, WeasyPrint, or the distribution's `chromium` and `chromium-dr
     src/ims/
       models/       SQLAlchemy 2 models (request-scoped sessions)
       schemas/      marshmallow schemas (validation/serialisation)
-      services/     invoice issuing pipeline
+      services/     issuing pipeline, e-invoices, reminders, e-mail, VAT-ID checks
       plugins/      number generators, invoice templates, renderers
       views/        pages (Jinja2) and JSON API under /api/
       templates/    page templates

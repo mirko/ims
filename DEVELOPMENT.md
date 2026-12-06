@@ -4,17 +4,35 @@ How this project is worked on: conventions, hard-won pitfalls, and the
 agreed open items. Written so a human or an LLM can pick up the project
 cold and continue with the same priorities.
 
-## Document map
+## Document map: what goes where
 
-| File | Role |
-|---|---|
-| README.md | Description, features, limitations, screenshots; quickstart, test and production notes |
-| ARCHITECTURE.md | Current-state design: numbering integrity, business-year arithmetic, ownership, domain semantics, API contract |
-| TEMPLATES.md | Plugin and render contract: registries, `features` schema, render context, string ownership, authoring checklist |
-| VAT.md | **Single point of truth** for VAT: law (with verified links), model, enforcement, statute-backed print obligations. Law > VAT.md > code; update in the same commit as any VAT change |
-| DECISIONS.md | Dated decision log - append an entry with every decision/reversal (survives history squashes) |
-| CLAUDE.md | Short binding rules for assistant sessions |
-| DEVELOPMENT.md | This file: process, pitfalls, roadmap |
+Three rules apply to every file below:
+
+1. **One home per fact.** A statement lives in the file that owns its
+   subject; other files link to it instead of repeating it.
+2. **Reference files describe the current state.** README.md,
+   ARCHITECTURE.md, TEMPLATES.md and VAT.md say how things ARE. How
+   they came to be is DECISIONS.md's subject; what was broken and how
+   it was fixed is told in the commit message and nowhere else.
+3. **The owning file changes in the same commit** as the code it
+   describes.
+
+| File | Owns | Does not hold |
+|---|---|---|
+| README.md | What IMS is and does, for someone deciding to use or install it: description, features, product limitations, screenshots, setup, production notes. Features and Limitations are updated whenever a feature lands, a limitation appears or one is lifted | design rationale, contributor process |
+| ARCHITECTURE.md | How IMS is built: invariants (ownership, numbering), domain semantics (invoice lifecycle, reminders, e-mail, e-invoices), business-year arithmetic, locale handling, the API surface, technical limitations | tax law (VAT.md), the template contract (TEMPLATES.md) |
+| TEMPLATES.md | The contract for authors of invoice templates and number generators: registries, the `features` schema, the render context, string ownership, the built-in inventory, the authoring checklist | what a document must state by law (VAT.md § 6) |
+| VAT.md | **Single point of truth** for tax and e-invoice law and how IMS maps it: statutes (linked, with verification dates), treatments, identifiers, enforcement of the VAT rules, print obligations, e-invoice category mapping and delivery rules. Law > VAT.md > code | mechanics that are not legal requirements (ARCHITECTURE.md) |
+| DECISIONS.md | Dated design decisions and reversals, each with its reason and, where one exists, a revisit trigger | bug fixes; descriptions of the current state |
+| DEVELOPMENT.md | This file: how the project is worked on - conventions, the pitfall catalog, open items | |
+| src/ims/data/SOURCES.md | Provenance, license and refresh procedure of the vendored reference data and frontend libraries | |
+| CLAUDE.md | Entry point for assistant sessions; it only loads this file | rules of its own |
+
+Limitations come in three kinds, each with one home: what a user
+cannot do with IMS is a **product limitation** (README.md); what the
+implementation constrains for whoever runs it is a **technical
+limitation** (ARCHITECTURE.md, "Known limitations"); work that is
+planned or agreed is an **open item** (below).
 
 ## Mindset and priorities (in order)
 
@@ -47,7 +65,8 @@ cold and continue with the same priorities.
   DECISIONS.md, because the history may be squashed before a release;
   a bug fix is explained in its commit message only.
 - **Docs travel in the same commit** as the change they describe
-  (VAT.md especially - its own rule). Pitfall, hit twice: scripted doc
+  (VAT.md especially - its own rule), in the file the document map
+  names as the owner. Pitfall, hit twice: scripted doc
   patches (`python - <<EOF ... assert old in s`) fail silently on stale
   anchors while the surrounding shell keeps going and the commit
   proceeds without the doc. Either chain with `&&` across the heredoc,
@@ -80,7 +99,16 @@ cold and continue with the same priorities.
   units). Provenance, licenses and the refresh procedure per file:
   src/ims/data/SOURCES.md. Refreshes are diffed like dependency bumps
   (supply-chain rule); no runtime network access.
-- **Tests before commit**, and every found bug gets a pinning test.
+- **Formatting**: README.md uses semantic line breaks - a new line at
+  each sentence, long sentences also at clause boundaries - so that an
+  edit touches only its own lines. A line never starts with a
+  dash-space (Markdown would read a list item) and never ends in
+  spaces (hard break). The other documents wrap at 72 columns.
+- **Screenshots** live in docs/screenshots/ and are regenerated from
+  seeded demo data with docs/screenshots/generate.py when views change
+  materially.
+- **Tests before commit** (`.venv/bin/python -m pytest`), and every
+  found bug gets a pinning test.
   Assertions go against *rendered documents* (decoded base64 output)
   where the contract is the document, not just the model.
 - **Wording-free assertions**: catalog strings are product wording and
@@ -217,22 +245,12 @@ re-learns them:
   `hash_password` today). Natural first admin feature: user
   list / create / deactivate / reset behind `permission="admin"`, plus
   first-user-only admin default in the init script.
-- **Recurring invoices with items**: unsupported. A periodic's template
-  draft must be a one-sum invoice - items are rejected when the
-  periodic is created and guarded again at issue.
+- **Recurring invoices with items** (a README limitation): the issue
+  path of a periodic handles one sum only; a template draft with items
+  is rejected when the periodic is created and guarded again at issue.
 - **Gross aggregation**: dashboard figures are net sums and labeled
   "(net)"; true gross aggregation needs a stored gross/vat column or an
   items join - decide when the need is real.
 - **VAT roadmap**: further treatments (intra-community supply of goods,
   export) via VAT.md § 8 checklist; KU-IdNr exclusivity revisit trigger
   and W-IdNr watch are recorded in VAT.md.
-
-## Deployment notes
-
-- TLS and rate limiting belong to the reverse proxy. Login throttling
-  is built in, but per process (ARCHITECTURE.md "Known limitations").
-- Alpine's standard build needs `unsafe-eval` if a
-  Content-Security-Policy is ever added (swap to `@alpinejs/csp`).
-- What the render engines need at runtime - the LaTeX packages for the
-  LaTeX templates, WeasyPrint and pango for the HTML templates - is
-  listed in the README ("Getting started").
