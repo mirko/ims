@@ -11,7 +11,9 @@
   current when those areas change.
 - DECISIONS.md is the dated decision log: every design decision or
   reversal gets an entry in the same commit - it must survive even if
-  the git history is squashed before release.
+  the git history is squashed before release. Bug fixes are not
+  decisions: what was broken and how it was fixed goes into the commit
+  message, not into DECISIONS.md.
 - Migration convention (since v0.1.0): installations exist and user
   data must survive. Every schema change ships its OWN Alembic revision
   with a data-preserving upgrade path, in the same commit. Revision

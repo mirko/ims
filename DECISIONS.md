@@ -8,6 +8,9 @@ and link here instead of narrating their own past.
 
 Format: date - decision - why (and revisit trigger where one exists).
 
+Bug fixes are not decisions: what was broken and how it was fixed
+belongs in the commit message, not here.
+
 ## 2026-07-04
 
 - **Pyramid stays.** Mature, maintained, migration buys nothing for a
@@ -80,8 +83,7 @@ Format: date - decision - why (and revisit trigger where one exists).
   missing elsewhere ON PURPOSE: misuse fails loudly at render time
   rather than silently printing the short label).
 - **Tax-id naming unified on "issuer"** (kind `issuer_vat_id`, function
-  `resolve_tax_ids`): the issuer/supplier vocabulary mix had produced a
-  real template bug.
+  `resolve_tax_ids`): one vocabulary instead of the issuer/supplier mix.
 
 ## 2026-07-10
 
@@ -138,7 +140,6 @@ Format: date - decision - why (and revisit trigger where one exists).
   approximation of the latest point default begins, § 286 Abs. 3 -
   WITHOUT stamping a date_due the user chose not to print). NULL =
   muted; snoozing and each created notice bump it.
-  (Corrected 2026-12-04: this said "the implicit statutory due point".
   The 30 days are no payment term: without an agreed time, payment is
   due immediately (§ 271 Abs. 1 BGB), and § 286 Abs. 3 only caps how
   long default can be delayed without a Mahnung - "spätestens", counted
@@ -146,7 +147,7 @@ Format: date - decision - why (and revisit trigger where one exists).
   the invoice pointed that out. Issue + 30 is slightly early by the
   delivery time, as IMS does not record receipt. Waiting 30 days before
   offering a reminder is an IMS courtesy, not a legal requirement: a
-  Mahnung is possible as soon as payment is due, § 286 Abs. 1.)
+  Mahnung is possible as soon as payment is due, § 286 Abs. 1.
 - **The reminder offer is dashboard cards + an inline detail composer,
   never a modal** (user preference): one concise card per overdue
   invoice (`/api/invoices/reminders-due`) summarizing client / amount /
@@ -232,9 +233,8 @@ Format: date - decision - why (and revisit trigger where one exists).
   Presentation streamlined as the entry's description: a muted second
   line under the name in the catalog lists, an "Internal note" textarea
   at the bottom of both editors. Item presets: no note field in BULK
-  authoring (notes are per-preset; add via edit) - and the bulk list
-  got its own four-column grid (item-preset-rows), fixing the
-  pre-existing 2x2 cell wrap under the two-column client-rows class.
+  authoring (notes are per-preset; add via edit); the bulk list has
+  its own four-column grid (item-preset-rows).
 - **One internal-note idiom everywhere** (follow-up): `clients.notes`
   renamed to `clients.comment` (SQLite `RENAME COLUMN`, data kept) so
   every note-bearing record - invoices, clients, text presets, item
@@ -320,11 +320,8 @@ Format: date - decision - why (and revisit trigger where one exists).
   is the FROZEN baseline - never regenerate it; every schema change now
   ships its own Alembic revision with a data-preserving upgrade path in
   the same commit (CLAUDE.md/DEVELOPMENT.md updated; the greenfield
-  purge-freely allowance for stored data ends with it). Before
-  tagging, the dev database - evolved by hand-applied ALTERs - was
-  reconciled against the baseline (missing NOT NULLs on
-  item_presets.quantities / text_presets.reminder, missing
-  ix_item_presets_user_id) and verified drift-free via an empty
+  purge-freely allowance for stored data ends with it). The dev
+  database was verified drift-free against the baseline via an empty
   autogenerate. Package version 2.0.0.dev0 -> 0.0.1a0 (the "gen2"
   numbering was aspirational; the tag says what it is).
 - **E-invoice groundwork (minimal data prep, no XML generation yet).**
@@ -503,34 +500,26 @@ never touches the network); API tests submit canned raw responses.
 
 ## 2026-07-13 (LaTeX fonts: Latin Modern for embeddable outlines)
 
-**Both invoice templates (and the g-brief2 reminder) now load
-`\usepackage[T1]{fontenc}` + `\usepackage{lmodern}`.** Previously they
-loaded neither, leaving the default OT1 Computer Modern plus, via the
-kernel's TS1 support and German typography (babel ngerman, csquotes
-quotes, small-caps letterhead), EC/TS1 companion faces (`tcrm…`,
-`ecrm…`) that exist only as Metafont-generated **PK bitmaps**.
+**Both invoice templates (and the g-brief2 reminder) load
+`\usepackage[T1]{fontenc}` + `\usepackage{lmodern}`.** Without them
+LaTeX uses the default OT1 Computer Modern plus, via the kernel's TS1
+support and German typography (babel, csquotes quotes, small-caps
+letterhead), EC/TS1 companion faces (`tcrm…`, `ecrm…`) that exist only
+as Metafont-generated **PK bitmaps**.
 
-Why this matters beyond aesthetics:
+Why:
 
-- **PK bitmaps are invalid in PDF/A.** A PDF/A-3 e-invoice that embeds
-  bitmap fonts is not conformant, so the e-invoice output was not
-  actually valid PDF/A. Latin Modern ships Type-1 outlines for the T1
-  and TS1 encodings, which embed as real font programs - a
-  precondition for PDF/A-3. (Full conformance still depends on the
-  OutputIntent/XMP that pdfx provides and should be confirmed with
-  veraPDF; that remains a documented manual step. This change removes
-  the font blocker, which was the concrete defect.)
+- **PK bitmaps are invalid in PDF/A.** Latin Modern ships Type-1
+  outlines for the T1 and TS1 encodings, which embed as real font
+  programs - a precondition for the PDF/A-3 e-invoice. (Full
+  conformance still depends on the OutputIntent/XMP that pdfx provides
+  and should be confirmed with veraPDF; that remains a documented
+  manual step.)
 - **It makes offline, compiler-free rendering possible.** PK fonts are
   generated on demand by Metafont into a writable cache. With outline
   fonts the document needs no font generation at render time - relevant
   for the OpenWrt port (read-mostly target, no Metafont packaged) and
   simply faster/cleaner everywhere.
-
-Discovered while porting IMS to OpenWrt: the cross-built pdfTeX (which
-cannot silently fall back to PK generation) refused to render until the
-fonts were outline. On the developer host the fallback was invisible
-because Metafont + a writable cache were present, which is why the
-latent PDF/A issue went unnoticed.
 
 ## 2026-07-13 (pikepdf floor lowered to 8 for the OpenWrt port)
 
@@ -551,28 +540,21 @@ code starts needing a 9+/nanobind-only API.
 
 ## 2026-07-13 (form error handling: naming + a no-silent-failure guard)
 
-Unified how forms surface server errors, after a validation error on a
-field with no inline element (the invoice `amount_desc`) failed with no
-visible highlight.
+How forms surface server errors, unified:
 
 - **Naming:** the general error banner is `this.error` in every Alpine
-  component; the per-field dict is `this.errors`. Previously the banner
-  was `this.error` in some components and `this.alert` in others - three
-  names (`error`/`alert`/`errors`) for two concepts. (Kept `error` for
-  the banner per the maintainer's call, though it stays one character
-  from `errors`; the guard below is what actually prevents the failure
-  mode.)
-- **No silent failure (the real fix):** `parseError` now builds the 422
-  banner from the actual field messages instead of a generic "Please
-  check the highlighted fields." So a validation error is always
-  readable even when a field lacks its own inline error element - the
-  systemic guard, not just per-field patches.
+  component; the per-field dict is `this.errors` (kept `error` for the
+  banner per the maintainer's call, though it stays one character from
+  `errors`).
+- **No silent failure:** `parseError` builds the 422 banner from the
+  actual field messages, so a validation error is readable even when a
+  field lacks its own inline error element. (Changed the next day, see
+  "validation banner" below.)
 - **Coverage:** every field that can return a 422 has an inline
-  `field-error` bound to `errors.<field>`. Added the two that were
-  missing: invoice `amount_desc` and settings `name_first`. Fields that
-  never validate (prose `salutation`/`body`/..., internal `comment`,
-  UI toggles) deliberately have none. Line items still surface via the
-  general `errors.items` box (per-cell highlighting is future work).
+  `field-error` bound to `errors.<field>`. Fields that never validate
+  (prose `salutation`/`body`/..., internal `comment`, UI toggles)
+  deliberately have none. Line items surface via the general
+  `errors.items` box (per-cell highlighting is future work).
 - Every form submit handler sets both `errors` (inline) and `error`
   (banner); the invoice-form preview goes through the same `_submit`.
 
@@ -594,17 +576,6 @@ visible highlight.
   = 32768`. An existing hash keeps the cost embedded in it, so changing the
   setting only affects newly created/changed hashes - the seed had to be
   regenerated for the shipped `admin` hash to be 32 MiB.
-
-## 2026-07-14 (packaging: UI translations missing from the wheel)
-
-- **`[tool.setuptools.package-data]` `data/l10n/*.json` -> `data/l10n/**/*.json`.**
-  The non-recursive glob shipped `data/l10n/{de,en}.json` but silently
-  dropped the `data/l10n/ui/` subtree, so any *wheel* install (not just
-  OpenWrt) lacked the interface translations; `ui_languages()` then crashed
-  the first rendered view with FileNotFoundError on `.../data/l10n/ui`. The
-  editable dev install reads from `src/` and masked it. Made the glob
-  recursive to match the `static/**/*` and `plugins/**/*` entries and to
-  catch any future nested l10n data.
 
 ## 2026-07-14 (validation banner: generic pointer, not echoed messages)
 
@@ -1088,8 +1059,7 @@ visible highlight.
   and corrections. The schema rule changes from "strictly positive" to
   "not zero" - a zero-quantity line zeroes any price and can only be a
   typo, so it stays refused, now on both sides (the form mirrors the
-  rule with a row-scoped error instead of the historical silent 0->1
-  coercion). Cancellation math is sign-neutral (it negates unit
+  rule with a row-scoped error). Cancellation math is sign-neutral (it negates unit
   prices, keeping quantities), as is the e-invoice line mapping
   (EN 16931 permits negative line amounts).
 
@@ -1101,9 +1071,8 @@ visible highlight.
   0.00. Quantities are therefore unrestricted (0, negative, fractional;
   None still means "no quantity"), and the whole client-side quantity
   guard is gone again. What SURVIVES from the zero-refusal commit is
-  its actual point: a typed value stands as typed - the historical
-  `|| 1` fallback that silently rewrote 0 into 1 on the issued
-  document remains dead; only a BLANKED field counts as 1 mid-edit.
+  its actual point: a typed value stands as typed; only a BLANKED
+  field counts as 1 mid-edit.
 
 ## 2026-07-22 (date_service: one string, not a list)
 
@@ -1148,19 +1117,17 @@ visible highlight.
 
 ## 2026-07-22 (reminder letters format prose too)
 
-- The "reminder letters keep plain prose for now" gap above lasted a
-  few hours: the first real reminder showed literal markers. The same
-  converter now runs in every engine's render_reminder over the same
-  semantic prose subset - salutation, body, valediction, signature;
-  `name` and `re_line` are heading lines and stay plain. The reminder
-  and reminder-preset hints mention the syntax.
-- Same-day follow-up: ::service_period:: substitutes in reminders too
-  (their replacement set in services/reminders is separate from the
-  issue-time substitution - the second one-sided prose feature within
-  a day). CONVENTION going forward: prose capabilities (placeholders,
-  formatting) land on BOTH pipelines - invoice prose and reminder
-  prose - including the four hint strings and tests on both sides, or
-  the divergence is documented here.
+- Reminder letters format prose like invoices: the same converter
+  runs in every engine's render_reminder over the same semantic prose
+  subset - salutation, body, valediction, signature; `name` and
+  `re_line` are heading lines and stay plain. The reminder and
+  reminder-preset hints mention the syntax.
+- ::service_period:: substitutes in reminders too (their replacement
+  set in services/reminders is separate from the issue-time
+  substitution). CONVENTION going forward: prose capabilities
+  (placeholders, formatting) land on BOTH pipelines - invoice prose and
+  reminder prose - including the four hint strings and tests on both
+  sides, or the divergence is documented here.
 
 ## 2026-07-22 (prose formatting: monospace joins)
 
@@ -1247,26 +1214,22 @@ visible highlight.
   uses one stored on the row: the issue request's `date_issued` applies
   (the form sends its date field, which stays freely selectable within
   the pipeline's bounds), else today. Changed from: issue_draft fell back
-  to the row's date_issued, which the form always filled with the day
-  the draft was last saved - so an invoice issued from an older draft
-  was silently backdated. Drafts saved before this change keep their
-  stored value, but it is ignored on issue.
+  to the date stored on the draft row. Drafts saved before this change
+  keep their stored value, but it is ignored on issue.
 
 ## 2026-12-03 (prose prefill: ask only when a default changed)
 
 - The "replace edited fields?" question is asked only
   when a field's computed DEFAULT changed since the previous pass (and
   the field holds hand-edited text). Changed from: comparing the edited
-  text against the new default, which flagged every edited field on
-  every recompute trigger and re-asked after "keep mine".
+  text against the new default.
 
 ## 2026-12-03 (static assets: cache key includes the build revision)
 
 - The cache-busting query token is `<version>-<revision>` (the revision
   baked into the wheel, see buildinfo), version only when no revision is
-  known. Changed from: version only - deploys without a version bump
-  served fresh templates with day-old cached app.js until a hard reload
-  (e.g. the July "card shows, Edit button missing" incident).
+  known. Changed from: version only, which a deploy without a version
+  bump does not change.
 
 ## 2026-12-03 (VAT ids stored canonical)
 
@@ -1325,9 +1288,8 @@ visible highlight.
 ## 2026-12-04 (reminders without a due date; empty placeholders flagged)
 
 - The built-in reminder body names the due date ("Die Zahlung war zum
-  ::date_due:: fällig"); on an invoice without one it printed
-  "zum **** fällig" (bold markers around the empty placeholder). A
-  second default, `reminder_body_no_due`, is used instead - same split
+  ::date_due:: fällig"). For an invoice without one a second default,
+  `reminder_body_no_due`, is used - same split
   as `payment_terms` / `payment_terms_no_due`, chosen by the invoice's
   due date in the composer prefill and in the server's fallback for an
   unset body. It states "Die Rechnung vom ::invoice_date:: ist seitdem
@@ -1463,12 +1425,8 @@ visible highlight.
   invoice. A draft is issued later than it was saved, so a stored due
   date would be stale. User decision; documented so the lost "no due
   date" choice is not mistaken for a bug.
-- Fixed alongside: with the profile default off, re-ticking the
-  checkbox brought back the draft's stored date (the loader still
-  copied it into the field); it now computes the fresh date as well.
-  Removed the draft loader's dead `dueEnabled = !!src.date_due`, which
-  the prefill always overwrote and which suggested the opposite intent.
-  Edit-last is unaffected: it keeps the ISSUED due-date decision.
+- Re-ticking the checkbox computes the fresh date as well. Edit-last
+  is unaffected: it keeps the ISSUED due-date decision.
 
 ## 2026-12-05 (EN 16931 codes: tooltips instead of badges)
 
@@ -1482,12 +1440,12 @@ visible highlight.
 
 ## 2026-12-05 (Nova: service period wraps, captions on the baseline)
 
-- Nova's facts panel kept every value on one line; month-name periods
-  ("September 2026 - Dezember 2026") and exact ranges were wider than
-  the space beside the caption and ran over it. The service period now
-  wraps - ONLY between "from" and "to" (user decision; every other
+- Nova's facts panel keeps number and date on one line. The service
+  period may wrap, because month-name periods ("September 2026 -
+  Dezember 2026") and exact ranges are wider than the space beside the
+  caption - ONLY between "from" and "to" (user decision; every other
   space is a no-break space, so month names, years and dates never
-  split). Number and date stay single-line.
+  split).
 - Caption and value are aligned on their text baseline; top alignment
   left the smaller caption visibly higher.
 - Pinned by a layout test on WeasyPrint's real box geometry (no
@@ -1513,8 +1471,7 @@ visible highlight.
   text WITHOUT its inline formatting markers (**bold**, *italic*,
   ++underline++, `mono`), converted exactly like the plain-text
   template does (backslash-escapes resolve). The PDF shows the
-  formatting, the XML the same words. Before, the markers went into the
-  XML literally. User decision.
+  formatting, the XML the same words. User decision.
 - Item names / the one-sum line name (BT-153) stay verbatim: no
   template formats them, so the PDF prints them literally too -
   stripping them would make XML and PDF diverge (BMF 15.10.2025: the
@@ -1631,8 +1588,8 @@ visible highlight.
   request: the README is meant to be edited by hand, and an edit should
   touch only its own lines instead of re-flowing a paragraph.
 - Rules that keep the rendering stable: a line never starts with a
-  dash-space (Markdown would read a list item - the old reminders
-  bullet had that bug), and no trailing spaces (hard break).
+  dash-space (Markdown would read a list item), and no trailing spaces
+  (hard break).
 - The other .md files keep the 72-column wrap for now.
 
 ## 2026-12-06 (HISTORY.md removed)
@@ -1667,3 +1624,11 @@ visible highlight.
   prints when loaded.
 - The file keeps its name, so the templates' `\documentclass{g-brief2}`
   is unchanged.
+
+## 2026-12-06 (this log: decisions only)
+
+- Passages that narrated bug fixes were removed or reduced to the
+  decision they contained, and one entry was dropped entirely
+  (2026-07-14, packaging). User decision: a fix is not a decision; what
+  was broken and how it was fixed belongs in the commit message. The
+  header states the rule.
