@@ -1595,3 +1595,18 @@ visible highlight.
   parse inbound e-invoices or mail, has no scheduled dispatch and no
   portal workflows. The B2G scope is recorded under 2026-07-13
   (e-invoices), the federal portal's e-mail rules in VAT.md section 7b.
+
+## 2026-12-06 (README: the offline note leads the feature list)
+
+- "Offline-capable by default" moves from the end of the feature list
+  to its first position, and the intro states it in one sentence. User
+  request: the property was understated for what sets IMS apart.
+- The offline facts previously spread over the intro, the e-mail, the
+  VAT-ID and the "self-contained" bullets (vendored assets, local
+  rendering, mirrored reference data, browser-side register queries,
+  SMTP as the only server-side outbound) are stated once, there. The
+  framing of 2026-07-22 is unchanged: "by default", with SMTP as the
+  optional, operator-enabled exception.
+- "Self-contained and small" becomes "Small footprint" (what remains of
+  it); the e-mail bullet moves behind the e-invoice and template
+  bullets it refers to.

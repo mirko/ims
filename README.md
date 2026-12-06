@@ -6,16 +6,34 @@ one-person businesses invoicing under German VAT law: clients, invoices
 invoices), payment reminders and dunning notices, e-invoices
 (EN 16931: XRechnung XML in a ZUGFeRD/Factur-X hybrid PDF), PDF
 generation from LaTeX or HTML/CSS templates, and strictly gap-free
-per-business-year invoice numbering.
+per-business-year invoice numbering. **The server needs no internet
+access** - it runs the same on an air-gapped host.
 
 Second generation: Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend,
-server-rendered pages with Alpine.js and Bootstrap 5 (all assets
-vendored, no build step, no CDN at runtime). The first generation is
-preserved on the `master` branch; see [HISTORY.md](HISTORY.md) for the
-review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+server-rendered pages with Alpine.js and Bootstrap 5 (no build step).
+The first generation is preserved on the `master` branch; see
+[HISTORY.md](HISTORY.md) for the review and
+[ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Features
 
+- **Offline-capable by default**: out of the box the IMS server opens
+  no outbound connection and its pages load nothing from other hosts.
+  - Frontend: all libraries are vendored and verified against registry
+    integrity hashes - no CDN assets, no external fonts.
+  - Documents: PDFs are rendered on the host - by a local LaTeX
+    toolchain, or in-process by WeasyPrint for the HTML/CSS templates.
+  - Reference data (country, currency, VAT-rate and unit-code lists)
+    is mirrored as replaceable files with documented provenance
+    ([SOURCES.md](src/ims/data/SOURCES.md)) - nothing is looked up at
+    runtime.
+  - No telemetry; no API calls leave the machine.
+
+  Two optional functions use the network, each only when a user
+  triggers it. VAT-ID verification queries the register from the
+  user's browser, not from the server. E-mail delivery is the single
+  server-side exception: the server talks to an SMTP host only once you
+  configure one, and never otherwise.
 - **Accounting integrity first**: invoice numbers are claimed
   transactionally per business year - no duplicates, no gaps, even
   under concurrent issuing; anything that would produce a legally
@@ -48,19 +66,6 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   belonging to a year (issued, created, service period, paid, or still
   open - filterable) and exports a whole year's documents as one ZIP
   or as one merged PDF for printing.
-- **E-mail delivery** (optional): with per-user SMTP configured
-  (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
-  an issued invoice is sent to the client with the PDF attached; for
-  e-invoices you tick the parts like in the download menu - hybrid
-  PDF and/or the bare XRechnung XML (both by default); their tooltips
-  name the standard each part follows and where it is accepted (B2B
-  per § 14 UStG, the federal portal OZG-RE wants the XML alone).
-  Subject and body come from a
-  localized default (or a per-client override), pre-filled with
-  placeholders and editable per send; the recipient defaults to the
-  client but can be redirected to yourself for reference, and every
-  send can be BCC'd to your own address. Off until you set up SMTP -
-  see the offline note below.
 - **VAT treatments** as an explicit, enforced model: standard, small
   business (§ 19 UStG), exempt, reverse charge, non-taxable abroad -
   each with its statutory notice on the document and its identifier
@@ -98,9 +103,20 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   `ims[html]` extra - incl. PDF/A-3b e-invoice output) and a
   plain-text example template; number generators ship a zero-padded
   incremental scheme plus two non-linear demonstrations (Fibonacci and
-  prime), each invertible back to its sequence position. Document
-  language is separate from the UI language; previews and drafts render
-  with a DRAFT watermark.
+  prime), each invertible back to its sequence position. Previews and
+  drafts render with a DRAFT watermark.
+- **E-mail delivery** (optional): with per-user SMTP configured
+  (STARTTLS / SSL-TLS / cleartext, connection- and test-mail checks),
+  an issued invoice is sent to the client with the PDF attached; for
+  e-invoices you tick the parts like in the download menu - hybrid
+  PDF and/or the bare XRechnung XML (both by default); their tooltips
+  name the standard each part follows and where it is accepted (B2B
+  per § 14 UStG, the federal portal OZG-RE wants the XML alone).
+  Subject and body come from a localized default (or a per-client
+  override), pre-filled with placeholders and editable per send; the
+  recipient defaults to the client but can be redirected to yourself
+  for reference, and every send can be BCC'd to your own address. Off
+  until you set up SMTP.
 - **Payment reminders / Mahnungen**: overdue invoices surface as
   dashboard cards; reminder letters (Zahlungserinnerung, 1./2. Mahnung
   - escalation by preset, no rigid enum) render on the same letterhead,
@@ -116,7 +132,8 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   reminder presets with printed subjects) and item presets (column
   captions form item "types", bulk authoring, unit codes).
 - **Localized UI** (English and German, proper invoicing terminology)
-  and localized documents (separate catalogs; de/en shipped).
+  and localized documents (separate catalogs; de/en shipped); the
+  document language is independent of the UI language.
 - **VAT-ID verification (BZSt eVatR, Swiss UID register)**: one
   button in the client editor and on the invoice form checks the
   client's id against the register its prefix belongs to. Foreign EU
@@ -126,26 +143,12 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   real verdicts (verified / details not confirmed / mismatch / not
   valid); a refused or failed query is reported and stores nothing,
   and any edit of the attested data voids the verdict. Never
-  automatic - and the call is made by **your browser**, not by the
-  server.
-- **Offline-capable by default**: out of the box the IMS server needs
-  no internet access - no CDN assets, no external fonts, no telemetry,
-  no API calls leave the machine; PDFs are rendered on the host (a
-  local LaTeX toolchain, or WeasyPrint in-process for the HTML/CSS
-  templates), and it runs the same on an air-gapped host. The
-  user-triggered VAT-ID verification keeps to this even when used: the
-  register queries originate in the user's browser, not the server. The single
-  optional exception is outbound e-mail (below): the server talks to an
-  SMTP host only once you configure one, and never otherwise.
-- **Self-contained and small**: SQLite by default, vendored frontend
-  libraries verified against registry integrity hashes, reference data
-  (country, currency, VAT-rate and unit-code lists) mirrored as
-  replaceable files with documented provenance
-  ([SOURCES.md](src/ims/data/SOURCES.md)). Light enough for
-  router-class hardware: a standard WSGI app (pserve/waitress, uwsgi,
-  gunicorn, ...) that runs - LaTeX rendering included - on a 128 MB
-  MIPS device; the Argon2 password-hash memory cost is configurable
-  for small-RAM hosts (`ims.argon2_memory_cost`).
+  automatic, and queried by your browser, not by the server.
+- **Small footprint**: SQLite by default; a standard WSGI app
+  (pserve/waitress, uwsgi, gunicorn, ...) light enough for router-class
+  hardware - it runs, LaTeX rendering included, on a 128 MB MIPS
+  device. The Argon2 password-hash memory cost is configurable for
+  small-RAM hosts (see Production).
 
 ## Limitations (deliberate or not-yet)
 
