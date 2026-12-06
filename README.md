@@ -228,10 +228,11 @@ The plain-text invoice template works without either.
   a reverse proxy and keep the `trusted_proxy` settings in sync.
 - Schema upgrades: `alembic -c production.ini upgrade head` (idempotent;
   replays the whole pending chain, however many releases were skipped).
-- On memory-constrained hosts, lower the Argon2 password-hash memory
-  cost via `ims.argon2_memory_cost` (KiB; e.g. 32768 = 32 MiB instead
-  of the 64 MiB library default). Applies to newly set passwords;
-  existing hashes keep their embedded cost.
+- The Argon2id password-hash memory cost defaults to 32 MiB (half the
+  library default of 64 MiB). On memory-constrained hosts, lower it
+  further via `ims.argon2_memory_cost` (KiB; the default is 32768).
+  Applies to newly set passwords; existing hashes keep their embedded
+  cost.
 
 ## Layout
 
