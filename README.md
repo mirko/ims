@@ -5,8 +5,8 @@ one-person businesses invoicing under German VAT law: clients, invoices
 (items with quantities and per-line VAT rates, cancellations, recurring
 invoices), payment reminders and dunning notices, e-invoices
 (EN 16931: XRechnung XML in a ZUGFeRD/Factur-X hybrid PDF), PDF
-generation via LaTeX, and strictly gap-free per-business-year invoice
-numbering.
+generation from LaTeX or HTML/CSS templates, and strictly gap-free
+per-business-year invoice numbering.
 
 Second generation: Pyramid 2 / SQLAlchemy 2 / marshmallow 4 backend,
 server-rendered pages with Alpine.js and Bootstrap 5 (all assets
@@ -130,8 +130,9 @@ review and [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
   server.
 - **Offline-capable by default**: out of the box the IMS server needs
   no internet access - no CDN assets, no external fonts, no telemetry,
-  no API calls leave the machine; PDF generation runs through a local
-  LaTeX toolchain, and it runs the same on an air-gapped host. The
+  no API calls leave the machine; PDFs are rendered on the host (a
+  local LaTeX toolchain, or WeasyPrint in-process for the HTML/CSS
+  templates), and it runs the same on an air-gapped host. The
   user-triggered VAT-ID verification keeps to this even when used: the
   register queries originate in the user's browser, not the server. The single
   optional exception is outbound e-mail (below): the server talks to an
@@ -187,12 +188,17 @@ Regenerate against seeded demo data with
     .venv/bin/pserve development.ini
     # -> http://127.0.0.1:6543
 
-For PDF invoices a LaTeX toolchain is required at runtime: `latexmk` or
-`pdflatex` and the `eso-pic` package (the customized `g-brief2` class ships vendored)
-(Debian: `texlive-latex-extra`). The HTML template instead needs the
-`html` extra (`pip install -e ".[dev,html]"`) plus the pango system
-libraries (Debian: `libpango-1.0-0 libpangoft2-1.0-0`). The plain-text
-invoice template works without either.
+PDF invoices come from two template families, each with its own
+runtime requirement - install either or both:
+
+- **LaTeX templates** (g-brief2, scrlttr2): `latexmk` or `pdflatex` and
+  the `eso-pic` package (Debian: `texlive-latex-extra`); the customized
+  `g-brief2` class ships vendored.
+- **HTML/CSS templates** (DIN 5008 letter, Nova): the `html` extra
+  (`pip install -e ".[dev,html]"`), which installs WeasyPrint, plus the
+  pango system libraries (Debian: `libpango-1.0-0 libpangoft2-1.0-0`).
+
+The plain-text invoice template works without either.
 
 ## Tests
 
